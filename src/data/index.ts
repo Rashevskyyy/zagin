@@ -104,8 +104,8 @@ export const DAILY=[
  {k:'dun:mines',n:'Пройди Кришталеві копальні',need:1,rw:{ore:25}},
  {k:'dun:temple',n:'Пройди Затоплений храм',need:1,rw:{ore:25}},
  {k:'dun:crypt',n:'Пройди Склеп Забутих',need:1,rw:{ore:25}},
- {k:'epic',n:'Здобудь 3 епічні або кращі речі',need:3,rw:{ore:10,cry:2}},
- {k:'salv',n:'Розбери 8 речей',need:8,rw:{ore:15}},
+ {k:'epic',n:'Здобудь 2 епічні або кращі речі',need:2,rw:{ore:10,cry:2}},
+ {k:'salv',n:'Розбери 4 речі',need:4,rw:{ore:15}},
  {k:'up',n:'Покращ 2 речі',need:2,rw:{cry:2}}];
 // gear from dungeons caps at item level 10-12, so the recommendation plateaus: higher keys are about upgrades, talents and play
 export const recPow=L=>Math.round(100*Math.pow(1.1,Math.min(L,12)-1));
