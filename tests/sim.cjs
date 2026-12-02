@@ -8,6 +8,7 @@ eval(code);const X=globalThis.__T;X.getG().tut=true;
 for(const k of (process.env.SPECS||'').split(',').filter(Boolean))X.getG().spec[k.split('.')[0]]=k;
 if(process.env.PARTY)X.getG().party=process.env.PARTY.split(',');
 if(process.env.DUN)X.setDun(process.env.DUN);
+if(process.env.TAL!=null){const G=X.getG(),T=X.TALENTS;G.maxLvl=99;G.tal={};for(const sp in T)G.tal[sp]=[0,1,2].map(()=>process.env.TAL==='r'?Math.floor(Math.random()*3):+process.env.TAL)}
 function gear(L,r){const G=X.getG();if(r==='w'){for(const h of X.ORDER){G.eq[h]={weapon:X.starter(h,'weapon'),armor:X.starter(h,'armor'),trinket:null}}return}for(const h of X.ORDER)for(const sl of X.SLOTS){let it;do{it=X.genItem(Math.max(1,L),'mob',h)}while(it.slot!==sl||it.r!==r);G.eq[h][sl]=it}}
 function run(L,policy){X.start(L);let res=null,lastMark=null,lastSoak=null,lastSpike=null,react=0;
   for(let i=0;i<60*400;i++){T+=16.7;const S=X.getS();if(!S)break;

@@ -8,7 +8,8 @@
     "build": "vite build",
     "build:test": "esbuild src/main.ts --bundle --format=iife --outfile=.test/game.js --log-level=warning",
     "test": "npm run build:test && node tests/smoke.cjs && node tests/tutorial.cjs && node tests/meta.cjs",
-    "sim": "npm run build:test && node tests/sim.cjs"
+    "sim": "npm run build:test && node tests/sim.cjs",
+    "test:talents": "npm run build:test && node tests/talents.cjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",
