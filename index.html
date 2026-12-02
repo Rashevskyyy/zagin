@@ -91,6 +91,14 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
 button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 @media (prefers-reduced-motion:reduce){.item.rev,.hot{animation:none}}
 .pt{width:48px;height:48px;border-radius:12px;flex:none;background:linear-gradient(#2c2447,#1c1830);box-shadow:0 0 0 2px var(--line);object-fit:cover}
+.rl{white-space:nowrap;font-style:normal;font-size:11px;font-weight:800;letter-spacing:.02em;padding:2px 7px;border-radius:999px;margin-left:6px;vertical-align:2px;background:#2b2442;color:#c2bbdb}
+.rl.r-tank{background:#243a66;color:#a9c1f3}.rl.r-heal{background:#1f4a33;color:#8dffb0}.rl.r-mdps{background:#4a2238;color:#ffa0c8}.rl.r-rdps{background:#4a3a1c;color:#ffd38a}
+.bench{color:#ffb35a}.comp{margin:-6px 0 2px;font-size:14px;color:var(--mut)}.comp .warn{color:#ffb35a;font-weight:700}
+.specs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}
+.spec{display:flex;flex-direction:column;gap:5px;text-align:left;border:0;border-radius:14px;background:var(--pnl);box-shadow:0 0 0 2px var(--line);padding:10px 11px;color:var(--ink);font:inherit}
+.spec.on{box-shadow:0 0 0 2px #ffcf4a,0 0 18px rgba(255,207,74,.18)}.spec .st{display:flex;align-items:center;flex-wrap:wrap;gap:2px}.spec .st b{font-size:16px}.spec .st i{font-style:normal;margin-left:auto;font-size:11px;color:#ffcf4a;font-weight:800}
+.spec small{font-size:12px;line-height:1.35;color:var(--mut)}.spec small b{color:var(--ink)}
+#go.dim{filter:saturate(.3) brightness(.75)}
 </style>
 </head>
 <body>
@@ -109,6 +117,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 </div>
 <div class="btnrow"><button class="sm" id="bestAll" type="button">Вдягнути найкраще</button><button class="sm" id="codexBtn" type="button">Кодекс аспектів</button></div>
 <h2>Герої</h2>
+<p class="comp" id="comp"></p>
 <div id="party" style="display:flex;flex-direction:column;gap:8px"></div>
 <div class="row"><span id="bagInfo" style="color:var(--mut);font-size:14px"></span><button class="sm" id="clean" type="button">Розібрати слабкі</button></div>
 <p class="note">У бою тапай по небезпеці: по ворогу з помаранчевою смугою касту — перерив (Страж чи Тінь самі стрибнуть до нього, Лучниця стріляє здалеку), по фіолетовій мітці — розійтись, по жовтому уламку — збір, по будь-якому ворогу — череп-ціль. Якщо перерив не готовий, тап ставить його в чергу. Від конусів і калюж герої ухиляються самі, свої скіли кастують теж самі. Героя можна тягнути пальцем на місце або на ворога. Картки внизу — ульти, героїзм — кнопка на полі.</p>
@@ -120,6 +129,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <button class="sm back" id="back" type="button">← Табір</button>
 <div class="top"><span style="display:flex;align-items:center;gap:10px"><img id="shPt" class="pt" alt="" hidden><h2 id="shName" style="margin:0"></h2></span><span class="pw" id="shPow"></span></div>
 <p class="mats" id="shMats"></p>
+<div id="shSpec"></div>
 <div class="btnrow"><button class="sm" id="shBest" type="button">Вдягнути найкраще для героя</button></div>
 <p class="note">Покращення (+1…+5) піднімає силу предмета на 5% і всі характеристики на 8% за рівень. ↻ перековує одну характеристику на випадкову іншу.</p>
 <div class="stats" id="shStats"></div>

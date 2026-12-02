@@ -26,7 +26,10 @@ export const CLOTH = {
   stalk: { f: '#c9783a', s: '#93522a', h: '#eeac72' },
   fore: { f: '#9a4636', s: '#6c2e23', h: '#c97a68' },
   big: { f: '#6a5a48', s: '#4a3e31', h: '#97866f' },
+  seer: { f: '#3f8f80', s: '#2a6358', h: '#7ccdb9' },
 };
+const FUR = { f: '#6f5f52', s: '#4a3f36', h: '#a3927f' };
+const FURW = { f: '#9a8f86', s: '#6b625c', h: '#d6cec5' };
 const GK = c => c === 'gob' || c === 'stalk' || c === 'fore' || c === 'big';
 const HAIR = { heal: { f: '#f4d077', s: '#cf9a3c', h: '#fff0b8' }, hunt: { f: '#d4693c', s: '#a2462a', h: '#f6a179' }, mage: { f: '#7b4b33', s: '#55301f', h: '#b07a58' } };
 
@@ -197,6 +200,27 @@ export function hairF(cls, t) {
       paint(x, x => P.poly(x, [[-46, -14], [-38, -40], [-8, -54], [24, -52], [46, -36], [50, -12]], 12), { f: '#8a8f9c', s: '#5f6470', h: '#c9cdd6', lw: 5, sx: 4, sy: 6, hl: x => { P.ell(x, -10, -40, 16, 5, -0.3); x.fill(); } });
       x.fillStyle = OUT; for (const rx of [-30, -6, 18, 40]) { P.ell(x, rx, -18, 2.5, 2.5); x.fill(); }
     }
+    if (cls === 'seer') {
+      // war paint on the cheeks
+      line(x, [[14, 14], [26, 18]], 3.5, '#3f8f80', 0.9); line(x, [[38, 12], [48, 15]], 3, '#3f8f80', 0.9);
+      if (t >= 3) for (const sg of [-1, 1]) { // antlers
+        const ac = t >= 4 ? T.f : '#efe6d2', as = t >= 4 ? T.s : '#bfae8d';
+        paint(x, x => P.blob(x, [[sg * 10 - 6, -44], [sg * 22 - 4, -82], [sg * 36 - 2, -106], [sg * 32, -84], [sg * 50, -96], [sg * 38, -70], [sg * 24, -52]]), { f: ac, s: as, lw: 4, sx: 2, sy: 3 });
+      }
+      const hood = x => P.blob(x, [[-56, 30], [-60, -10], [-44, -44], [-8, -58], [30, -52], [54, -30], [58, -6], [44, -10], [22, -24], [-4, -22], [-24, -4], [-30, 34]]);
+      paint(x, hood, { ...FUR, lw: 5.5, sx: 6, sy: 8, hl: x => { P.ell(x, -12, -46, 22, 6, -0.3); x.globalAlpha = 0.6; x.fill(); x.globalAlpha = 1; }, detail: x => { x.strokeStyle = FUR.s; x.lineWidth = 2.5; x.globalAlpha = 0.7; for (const [a, b] of [[-40, -30], [-30, -42], [-46, -6], [-44, 14], [-18, -50], [36, -40]]) { x.beginPath(); x.moveTo(a, b); x.lineTo(a + 5, b + 7); x.lineTo(a + 10, b); x.stroke(); } x.globalAlpha = 1; } });
+      // fur tufts along the rim
+      for (const [a, b] of [[-50, 22], [-54, 0], [-46, -26], [40, -16], [52, -20]]) { P.poly(x, [[a - 5, b], [a, b - 9], [a + 5, b]], 1); x.fillStyle = FUR.h; x.fill(); }
+      // wolf ears
+      for (const ex of [-30, 4]) paint(x, x => P.poly(x, [[ex - 10, -50], [ex + 2, -74], [ex + 12, -48]], 3), { ...FUR, lw: 4.5, sx: 2, sy: 3, detail: x => { P.poly(x, [[ex - 3, -52], [ex + 2, -66], [ex + 6, -52]], 1); x.fillStyle = '#d98a7a'; x.fill(); } });
+      // muzzle over the forehead + eyes of the pelt
+      paint(x, x => P.blob(x, [[-6, -28], [30, -32], [52, -22], [48, -14], [20, -16], [0, -16]]), { ...FUR, lw: 4.5, sx: 2, sy: 3 });
+      P.ell(x, 50, -20, 4, 3); x.fillStyle = OUT; x.fill();
+      x.fillStyle = '#f4e6c8'; for (const [a, b] of [[8, -30], [20, -32]]) { P.ell(x, a, b, 2.5, 2.5); x.fill(); }
+      if (t >= 1) for (const bx of [-44, -36, -28]) { P.ell(x, bx, 26 + (bx + 36) * 0.2, 3.2, 3.2); x.fillStyle = '#efe6d2'; x.fill(); x.lineWidth = 1.5; x.strokeStyle = OUT; x.stroke(); }
+      if (t >= 2) gem(x, 18, -22, 4 + t, T.g);
+      if (t === 5) glow(x, 18, -22, 50, '#ff4f8b', 0.5);
+    }
     if (cls === 'sham') {
       // bone mask + feathers
       for (const [a, c] of [[-0.7, '#e65a4a'], [-0.35, '#f2c14a'], [0, '#5fd0c0']]) {
@@ -216,6 +240,7 @@ export function hairB(cls) {
     if (cls === 'heal') paint(x, x => P.blob(x, [[-52, -20], [-30, -44], [20, -40], [40, -10], [30, 40], [10, 96], [-30, 104], [-58, 70], [-64, 20]]), { ...HAIR.heal, lw: 5, sx: 4, sy: 6 });
     if (cls === 'hunt') { paint(x, x => P.blob(x, [[-50, -30], [-72, -20], [-96, 10], [-100, 56], [-84, 40], [-78, 8], [-56, -4]]), { ...HAIR.hunt, lw: 5, sx: 3, sy: 5 }); paint(x, x => P.rr(x, -64, -24, 14, 18, 5), { f: '#e5d6b8', s: '#bfae8d', lw: 3.5, sx: 1, sy: 2 }); }
     if (cls === 'mage') paint(x, x => P.blob(x, [[-50, -14], [-60, 20], [-48, 40], [-30, 26], [-36, 0]]), { ...HAIR.mage, lw: 5, sx: 3, sy: 4 });
+    if (cls === 'seer') paint(x, x => P.blob(x, [[-44, -30], [-62, -4], [-70, 40], [-62, 92], [-46, 110], [-40, 70], [-34, 20], [-30, -10]]), { ...FUR, lw: 5, sx: 4, sy: 6, detail: x => { line(x, [[-56, 20], [-58, 70]], 2.5, OUT, 0.3); } });
   });
 }
 
@@ -245,6 +270,17 @@ export function torso(cls, t) {
       if (t >= 2) gem(x, 2, -8, 5 + t, T.g);
       if (t >= 4) { line(x, [[-26, -44], [-24, -12]], 3, T.tr, 0.9); }
       if (t === 5) glow(x, 2, -8, 40, '#ff4f8b', 0.55);
+    } else if (cls === 'seer') {
+      paint(x, body, { ...C, sx: 6, sy: 7, lw: 5.5 });
+      line(x, [[0, -30], [0, 2]], 3, OUT, 0.35);
+      paint(x, x => P.rr(x, -28, -12, 56, 10, 4), { ...LEATHER, lw: 4, sx: 1, sy: 2 });
+      paint(x, x => P.blob(x, [[-30, -40], [-26, -56], [0, -60], [26, -56], [30, -40], [16, -34], [0, -38], [-16, -34]], 0.5), { ...FUR, lw: 5, sx: 3, sy: 4 });
+      for (const [a, b] of [[-24, -42], [-10, -38], [10, -38], [24, -42]]) { P.poly(x, [[a - 4, b], [a, b + 7], [a + 4, b]], 1); x.fillStyle = FUR.h; x.fill(); }
+      x.beginPath(); x.moveTo(-14, -40); x.quadraticCurveTo(0, -24, 14, -40); x.lineWidth = 2; x.strokeStyle = '#efe6d2'; x.stroke();
+      for (const [a, b] of [[-10, -33], [10, -33]]) { P.poly(x, [[a - 2, b], [a, b + 7], [a + 2, b]], 1); x.fillStyle = '#efe6d2'; x.fill(); }
+      if (t) gem(x, 0, -27, 4 + t, T.g); else { P.ell(x, 0, -27, 5, 5); x.fillStyle = '#c9a46a'; x.fill(); x.lineWidth = 2; x.strokeStyle = OUT; x.stroke(); }
+      if (t >= 3) paint(x, x => P.rr(x, -6, -14, 12, 14, 3), { f: T.f, s: T.s, lw: 3, sx: 1, sy: 2 });
+      if (t === 5) glow(x, 0, -27, 40, '#ff4f8b', 0.5);
     } else if (cls === 'rogue') {
       paint(x, body, { ...C, sx: 6, sy: 7, lw: 5.5 });
       // leather straps crossing
@@ -308,7 +344,7 @@ export function hand(cls) {
   return part(60, 60, 30, 30, x => { paint(x, x => P.ell(x, 0, 5, 10, 10), { ...S, lw: 4.5, sx: 3, sy: 3 }); });
 }
 export function leg(cls, t) {
-  const pants = cls === 'tank' ? { f: '#4c5f9a', s: '#33416d' } : GK(cls) || cls === 'sham' ? CLOTH.gob : cls === 'rogue' ? { f: '#3a2c4f', s: '#271c38' } : cls === 'hunt' ? { f: '#6b5a3e', s: '#4a3d29' } : { f: '#5a4a6b', s: '#3d3049' };
+  const pants = cls === 'tank' ? { f: '#4c5f9a', s: '#33416d' } : GK(cls) || cls === 'sham' ? CLOTH.gob : cls === 'rogue' ? { f: '#3a2c4f', s: '#271c38' } : cls === 'hunt' ? { f: '#6b5a3e', s: '#4a3d29' } : cls === 'seer' ? { f: '#2a5a52', s: '#1c3e39' } : { f: '#5a4a6b', s: '#3d3049' };
   const boot = cls === 'tank' ? { f: TIER[t].f, s: TIER[t].s, h: TIER[t].h } : GK(cls) || cls === 'sham' ? GOB : LEATHER;
   return part(90, 90, 40, 20, x => {
     paint(x, x => P.rr(x, -10, -6, 20, 30, 7), { ...pants, lw: 5, sx: 3, sy: 3 });
@@ -392,6 +428,49 @@ export function weapon(kind, t) {
   if (kind === 'pick') return part(160, 200, 80, 120, x => {
     paint(x, x => P.rr(x, -4, -76, 9, 96, 4), { ...WOOD, lw: 4.5, sx: 2, sy: 0 });
     paint(x, x => { x.beginPath(); x.moveTo(-40, -58); x.quadraticCurveTo(0, -92, 42, -60); x.quadraticCurveTo(0, -78, -40, -58); x.closePath(); }, { f: '#a7abb8', s: '#777b8c', h: '#e4e7ef', lw: 4.5, sx: 2, sy: 3 });
+  });
+  if (kind === 'greatsword') return part(180, 340, 90, 240, x => {
+    const L = 136 + t * 6, BF = t === 5 ? { f: '#f6f2ff', s: '#c7b9f0', h: '#ffffff' } : t >= 2 ? { f: lite(T.f, 0.35), s: T.s, h: '#fff' } : { f: '#d6dae4', s: '#9aa0b0', h: '#fff' };
+    const blade = x => P.poly(x, [[-13, -12], [-14, -L + 22], [0, -L], [14, -L + 22], [13, -12]], [2, 5, 2, 5, 2]);
+    paint(x, blade, { ...BF, lw: 5.5, sx: 6, sy: 0, hl: x => x.fillRect(-7, -L + 26, 4, L - 44) });
+    line(x, [[0, -16], [0, -L + 26]], 3, OUT, 0.35);
+    if (t >= 3) { x.save(); blade(x); x.clip(); x.globalAlpha = 0.5; x.fillStyle = T.g; for (let i = 0; i < 4; i++) { P.poly(x, [[0, -36 - i * 26], [5, -28 - i * 26], [0, -20 - i * 26], [-5, -28 - i * 26]], 0); x.fill(); } x.restore(); }
+    const gw = 34 + t * 3;
+    paint(x, x => P.blob(x, [[-gw, -16], [-gw * 0.5, -22], [0, -26], [gw * 0.5, -22], [gw, -16], [gw * 0.5, -8], [0, -10], [-gw * 0.5, -8]]), { f: t ? T.f : '#8d7356', s: t ? T.s : '#5f4a35', lw: 5, sx: 2, sy: 3 });
+    paint(x, x => P.rr(x, -6, -10, 12, 48, 5), { ...LEATHER, lw: 4.5, sx: 2, sy: 2 });
+    paint(x, x => P.ell(x, 0, 42, 9, 9), { f: t ? T.f : '#8d7356', s: t ? T.s : '#5f4a35', lw: 4, sx: 2, sy: 2 });
+    if (t >= 1) gem(x, 0, -17, 5 + t, T.g);
+    if (t >= 4) glow(x, 0, -L / 2, L * 0.55, T.g, t === 5 ? 0.5 : 0.32);
+  });
+  if (kind === 'scepter') return part(180, 300, 90, 140, x => {
+    paint(x, x => P.rr(x, -5, -96, 10, 126, 5), { f: '#e8c76a', s: '#b08a34', h: '#fff2c0', lw: 4.5, sx: 2, sy: 0 });
+    const sc = t ? T.f : '#f2cf5a', ss = t ? T.s : '#b8902e';
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; paint(x, x => P.poly(x, [[Math.cos(a) * 14, -112 + Math.sin(a) * 14], [Math.cos(a + 0.2) * 28, -112 + Math.sin(a + 0.2) * 28], [Math.cos(a + 0.4) * 14, -112 + Math.sin(a + 0.4) * 14]], 1), { f: sc, s: ss, lw: 3, sx: 1, sy: 1 }); }
+    glow(x, 0, -112, 40 + t * 6, t ? T.g : '#ffe08a', 0.55);
+    paint(x, x => P.ell(x, 0, -112, 15, 15), { f: '#fff3c4', s: sc, lw: 4.5, sx: 3, sy: 3 });
+    if (t >= 2) gem(x, 0, -112, 6 + t * 0.6, T.g);
+    paint(x, x => P.ell(x, 0, -88, 9, 5), { f: sc, s: ss, lw: 3.5, sx: 1, sy: 2 });
+  });
+  if (kind === 'icestaff') return part(180, 320, 90, 130, x => {
+    paint(x, x => P.rr(x, -5, -104, 10, 136, 5), { f: '#9fb6c8', s: '#6c8496', h: '#e1eef7', lw: 4.5, sx: 2, sy: 0 });
+    const ic = '#c9eeff';
+    glow(x, 0, -124, 46 + t * 6, '#9fe8ff', 0.5);
+    for (const [dx, h, a] of [[-8, 26, -0.35], [0, 44, 0], [9, 30, 0.35]]) { x.save(); x.translate(dx, -106); x.rotate(a); paint(x, x => P.poly(x, [[-6, 0], [-5, -h * 0.7], [0, -h], [5, -h * 0.7], [6, 0]], 1.5), { f: ic, s: '#6fb6d8', h: '#ffffff', lw: 4, sx: 2, sy: 0, hl: x => x.fillRect(-3, -h * 0.7, 2, h * 0.6) }); x.restore(); }
+    if (t >= 2) gem(x, 0, -100, 4 + t * 0.6, T.g);
+  });
+  if (kind === 'stonemace') return part(180, 280, 90, 140, x => {
+    paint(x, x => P.rr(x, -5, -84, 10, 112, 5), { ...WOOD, lw: 4.5, sx: 2, sy: 0 });
+    paint(x, x => P.blob(x, [[-24, -88], [-20, -112], [0, -122], [22, -112], [26, -90], [12, -78], [-12, -78]], 0.5), { f: '#9a8f86', s: '#6b625c', h: '#d6cec5', lw: 5, sx: 4, sy: 5, hl: x => { P.ell(x, -8, -110, 8, 4, -0.4); x.fill(); } });
+    line(x, [[-22, -96], [24, -98]], 4, '#a07a4a', 0.9); line(x, [[-18, -86], [22, -86]], 4, '#a07a4a', 0.9);
+    const rc = t ? T.g : '#ffcf4a'; x.save(); x.globalAlpha = 0.9; line(x, [[-6, -112], [0, -104], [6, -112]], 3, rc, 1); x.restore();
+    if (t >= 3) glow(x, 0, -100, 40, rc, 0.45);
+  });
+  if (kind === 'springstaff') return part(180, 320, 90, 130, x => {
+    paint(x, x => { x.beginPath(); x.moveTo(-4, 30); x.quadraticCurveTo(-10, -40, 4, -96); x.lineTo(12, -94); x.quadraticCurveTo(-2, -40, 6, 30); x.closePath(); }, { ...WOOD, lw: 4.5, sx: 2, sy: 0 });
+    for (const sg of [-1, 1]) paint(x, x => P.blob(x, [[6, -96], [6 + sg * 18, -112], [6 + sg * 14, -134], [6 + sg * 8, -118]]), { ...WOOD, lw: 3.5, sx: 1, sy: 1 });
+    const oc = t ? T.g : '#7dffd0'; glow(x, 6, -120, 40 + t * 6, oc, 0.7);
+    paint(x, x => P.ell(x, 6, -120, 12, 12), { f: lite(oc, 0.45), s: oc, h: '#ffffff', lw: 4, sx: 2, sy: 2, hl: x => { P.ell(x, 2, -124, 4, 3); x.fill(); } });
+    for (const [a, b] of [[-4, -100], [16, -104]]) { P.ell(x, a, b, 2.5, 3.5); x.fillStyle = '#9fe8ff'; x.fill(); }
   });
   if (kind === 'hammer') return part(200, 260, 100, 140, x => {
     paint(x, x => P.rr(x, -5, -96, 10, 120, 5), { ...WOOD, lw: 4.5, sx: 2, sy: 0, hl: x => x.fillRect(-3, -92, 2, 110) });
@@ -484,4 +563,32 @@ export function bossPart(k) {
     crystal(x, 116, 8, 22, 44, Math.PI - 0.3); crystal(x, 90, 14, 18, 32, Math.PI - 0.1);
   });
   if (k === 'shadow') return part(420, 120, 210, 60, x => { P.ell(x, 0, 0, 170, 34); x.fillStyle = 'rgba(10,6,20,0.4)'; x.fill(); });
+}
+
+// ---------- wolf (hunter pet) on the quadruped rig ----------
+export function wolfPart(k) {
+  if (k === 'body') return part(420, 260, 210, 140, x => {
+    const b = x => P.blob(x, [[-130, 0], [-110, -42], [-40, -58], [50, -60], [118, -40], [134, 0], [104, 34], [20, 40], [-70, 38], [-124, 26]], 0.5);
+    paint(x, b, { ...FURW, lw: 6, sx: 10, sy: 12, hl: x => { P.ell(x, -10, -46, 70, 10); x.globalAlpha = 0.5; x.fill(); x.globalAlpha = 1; } });
+    x.save(); b(x); x.clip(); x.fillStyle = '#efe8e0'; P.ell(x, 10, 40, 110, 22); x.fill(); x.restore(); b(x); x.lineWidth = 6; x.strokeStyle = OUT; x.stroke();
+    for (const [a, c] of [[-100, -40], [-60, -54], [-20, -58], [20, -58], [60, -54]]) { P.poly(x, [[a - 7, c + 4], [a, c - 10], [a + 7, c + 4]], 1); x.fillStyle = FURW.s; x.fill(); }
+  });
+  if (k === 'head') return part(300, 240, 70, 130, x => {
+    for (const ex of [18, 52]) paint(x, x => P.poly(x, [[ex - 14, -40], [ex, -92], [ex + 16, -38]], 3), { ...FURW, lw: 5, sx: 2, sy: 3, detail: x => { P.poly(x, [[ex - 5, -44], [ex + 1, -76], [ex + 7, -44]], 1); x.fillStyle = '#d98a7a'; x.fill(); } });
+    const h = x => P.blob(x, [[-20, -20], [10, -50], [60, -52], [100, -30], [168, -14], [176, 4], [150, 22], [90, 30], [30, 34], [-12, 18]], 0.5);
+    paint(x, h, { ...FURW, lw: 6, sx: 6, sy: 9, hl: x => { P.ell(x, 50, -40, 34, 8, -0.1); x.globalAlpha = 0.5; x.fill(); x.globalAlpha = 1; } });
+    x.save(); h(x); x.clip(); x.fillStyle = '#efe8e0'; P.ell(x, 120, 24, 60, 14); x.fill(); x.restore(); h(x); x.lineWidth = 6; x.strokeStyle = OUT; x.stroke();
+    P.ell(x, 172, -6, 9, 7); x.fillStyle = OUT; x.fill();
+    P.ell(x, 84, -24, 9, 7, -0.2); x.fillStyle = '#ffcf4a'; x.fill(); x.lineWidth = 3; x.strokeStyle = OUT; x.stroke(); P.ell(x, 86, -24, 3, 5); x.fillStyle = OUT; x.fill();
+    x.beginPath(); x.moveTo(110, 16); x.quadraticCurveTo(140, 22, 168, 12); x.lineWidth = 3.5; x.strokeStyle = OUT; x.stroke();
+    P.poly(x, [[150, 14], [154, 24], [158, 14]], 0); x.fillStyle = '#fff'; x.fill();
+  });
+  if (k === 'leg') return part(120, 160, 60, 20, x => {
+    paint(x, x => P.poly(x, [[-16, -8], [16, -8], [12, 66], [22, 78], [-16, 80], [-12, 66]], [10, 10, 4, 6, 6, 4]), { ...FURW, lw: 5.5, sx: 4, sy: 4 });
+    for (const cx2 of [-8, 4, 14]) { P.poly(x, [[cx2 - 3, 80], [cx2, 86], [cx2 + 3, 80]], 0); x.fillStyle = '#efe7d8'; x.fill(); }
+  });
+  if (k === 'tail') return part(260, 160, 30, 80, x => {
+    paint(x, x => P.blob(x, [[0, -16], [60, -10], [120, 6], [160, 30], [128, 34], [70, 22], [0, 16]], 0.5), { ...FURW, lw: 5.5, sx: 5, sy: 7, detail: x => { P.ell(x, 146, 28, 14, 7); x.fillStyle = '#efe8e0'; x.fill(); } });
+  });
+  if (k === 'shadow') return part(360, 100, 180, 50, x => { P.ell(x, 0, 0, 140, 26); x.fillStyle = 'rgba(10,6,20,0.38)'; x.fill(); });
 }

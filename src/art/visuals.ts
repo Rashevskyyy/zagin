@@ -7,7 +7,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 let HD = null, BD = null, HSD = null, BSD = null, ATL = null, hum = null, boss = null;
 const renderers = new WeakMap();
-const TIP = { sword: 100, staff: 132, wand: 118, bow: 6, dagger: 50, pick: 80, totem: 140, hammer: 110 };
+const TIP = { sword: 100, staff: 132, wand: 118, bow: 6, dagger: 50, pick: 80, totem: 140, hammer: 110, greatsword: 134, scepter: 112, icestaff: 130, stonemace: 104, springstaff: 122 };
 
 function init() {
   if (HD) return true;
@@ -22,10 +22,10 @@ function init() {
   BSD = new spine.AnimationStateData(BD); BSD.defaultMix = 0.18;
   return true;
 }
-function skinFor(cls, a, w) {
-  const s = new spine.Skin(`${cls}-${a}-${w}`); s.addSkin(HD.findSkin('body/' + cls));
+function skinFor(cls, a, w, vr) {
+  const s = new spine.Skin(`${cls}-${a}-${w}-${vr || ''}`); s.addSkin(HD.findSkin('body/' + cls));
   if (CLASSES[cls].noTier) s.addSkin(HD.findSkin('gear/' + cls));
-  else { s.addSkin(HD.findSkin(`armor/${cls}/t${a}`)); s.addSkin(HD.findSkin(`weapon/${cls}/t${w}`)); }
+  else { s.addSkin(HD.findSkin(`armor/${cls}/t${a}`)); s.addSkin(HD.findSkin(vr && HD.findSkin(`weapon/${cls}/${vr}/t${w}`) ? `weapon/${cls}/${vr}/t${w}` : `weapon/${cls}/t${w}`)); }
   return s;
 }
 function vis(sk, st, sc, top, kind, cls) {
@@ -33,13 +33,13 @@ function vis(sk, st, sc, top, kind, cls) {
   setBase(v, 'idle');
   return v;
 }
-function hero(cls, armorTier = 0, weaponTier = 0, sc = 0.36) {
-  init(); const sk = new spine.Skeleton(HD); sk.setSkin(skinFor(cls, armorTier, weaponTier)); sk.setupPose();
-  const v = vis(sk, new spine.AnimationState(HSD), sc, 236, 'hum', cls); v.st.setAnimation(0, 'idle', true).trackTime = Math.random(); return v;
+function hero(cls, armorTier = 0, weaponTier = 0, sc = 0.36, vr = null) {
+  init(); const sk = new spine.Skeleton(HD); sk.setSkin(skinFor(cls, armorTier, weaponTier, vr)); sk.setupPose();
+  const v = vis(sk, new spine.AnimationState(HSD), sc, 236, 'hum', cls); v.vr = vr; v.st.setAnimation(0, 'idle', true).trackTime = Math.random(); return v;
 }
 function enemy(cls, sc) {
   init();
-  if (cls === 'boss' || cls === 'mini') { const sk = new spine.Skeleton(BD); sk.setSkin('default'); sk.setupPose(); return vis(sk, new spine.AnimationState(BSD), sc, 330, 'boss', cls); }
+  if (cls === 'boss' || cls === 'mini' || cls === 'wolf') { const sk = new spine.Skeleton(BD); sk.setSkin(cls === 'wolf' ? 'wolf' : 'boss'); sk.setupPose(); return vis(sk, new spine.AnimationState(BSD), sc, cls === 'wolf' ? 220 : 330, 'boss', cls); }
   const sk = new spine.Skeleton(HD); sk.setSkin(skinFor(cls, 0, 0)); sk.setupPose();
   return vis(sk, new spine.AnimationState(HSD), sc, cls === 'sham' ? 270 : 236, 'hum', cls);
 }
@@ -68,15 +68,15 @@ function draw(ctx, v, x, y, face, flash = 0, alpha = 1) {
 function boneAt(v, bone, lx = 0, ly = 0) { const b = v.sk.findBone(bone).appliedPose; return { x: b.a * lx + b.b * ly + b.worldX, y: b.c * lx + b.d * ly + b.worldY }; }
 function tip(v) {
   if (v.kind === 'boss') return boneAt(v, 'horn', 30, 70);
-  const def = CLASSES[v.cls], d = TIP[def.weapon[0]] || 60, t = def.weapon[1] * Math.PI / 180;
+  const def0 = CLASSES[v.cls], def = v.vr && def0.variants && def0.variants[v.vr] ? def0.variants[v.vr] : def0, d = TIP[def.weapon[0]] || 60, t = def.weapon[1] * Math.PI / 180;
   return boneAt(v, 'weapon', -d * Math.cos(t), -d * Math.sin(t));
 }
-function breakPart(v, part) { if (v.kind !== 'boss') return; if (part === 'horn') v.sk.setAttachment('horn', 'horn_b'); if (part === 'back') v.sk.setAttachment('crystals', 'crystals_b'); }
+function breakPart(v, part) { if (v.cls !== 'boss') return; if (part === 'horn') v.sk.setAttachment('horn', 'horn_b'); if (part === 'back') v.sk.setAttachment('crystals', 'crystals_b'); }
 // static portrait (head + chest) as a data URL, cached
 const pcache = {};
-function portrait(cls, a, w, size = 96) {
-  init(); const key = `${cls}-${a}-${w}-${size}`; if (pcache[key]) return pcache[key];
-  const v = hero(cls, a, w, 1); v.st.setAnimation(0, 'idle', true); v.st.update(0); v.st.apply(v.sk);
+function portrait(cls, a, w, size = 96, vr = null) {
+  init(); const key = `${cls}-${a}-${w}-${size}-${vr}`; if (pcache[key]) return pcache[key];
+  const v = hero(cls, a, w, 1, vr); v.st.setAnimation(0, 'idle', true); v.st.update(0); v.st.apply(v.sk);
   const c = document.createElement('canvas'); c.width = c.height = size * 2; const g = c.getContext('2d');
   const s = size * 2 / 175; v.sc = s; draw(g, v, size - 4 * s, size * 2 + 38 * s, 1);
   return (pcache[key] = c.toDataURL('image/png'));

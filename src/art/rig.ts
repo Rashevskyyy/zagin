@@ -58,11 +58,12 @@ export const HSLOTS = [
 const SLOT_BONE = Object.fromEntries(HSLOTS);
 
 export const CLASSES = {
-  tank: { weapon: ['sword', -32], off: ['shield', 0, 'off_f'], hairB: false },
-  heal: { weapon: ['staff', -26], skirt: true, hairB: true },
+  tank: { weapon: ['sword', -32], off: ['shield', 0, 'off_f'], hairB: false, variants: { fury: { weapon: ['greatsword', -38] } } },
+  heal: { weapon: ['staff', -26], skirt: true, hairB: true, variants: { smite: { weapon: ['scepter', -22] } } },
   rogue: { weapon: ['dagger', -70], off: ['dagger', 150, 'off_b'] },
   hunt: { weapon: ['bow', -34], back: 'quiver', hairB: true },
-  mage: { weapon: ['wand', -28], skirt: true, hairB: true },
+  mage: { weapon: ['wand', -28], skirt: true, hairB: true, variants: { frost: { weapon: ['icestaff', -24] } } },
+  seer: { weapon: ['stonemace', -30], hairB: true, variants: { spring: { weapon: ['springstaff', -22] } } },
   gob: { weapon: ['pick', -30], kind: 'gob', noTier: true },
   sham: { weapon: ['totem', -26], skirt: true, kind: 'sham', noTier: true },
   stalk: { weapon: ['dagger', -70], off: ['dagger', 150, 'off_b'], kind: 'gob', noTier: true },
@@ -113,7 +114,13 @@ export function buildHumanoid() {
       wp('weapon', 'weapon', add(`${nm}/weapon`, A.weapon(def.weapon[0], t)), `${nm}/weapon`, def.weapon[1]);
       if (def.off) wp(def.off[2], def.off[2], add(`${nm}/off`, A.weapon(def.off[0], t)), `${nm}/off`, def.off[1]);
       if (def.noTier) skin(`gear/${cls}`, a.concat(w));
-      else { skin(`armor/${cls}/t${t}`, a); skin(`weapon/${cls}/t${t}`, w); }
+      else { skin(`armor/${cls}/t${t}`, a); skin(`weapon/${cls}/t${t}`, w);
+        for (const [vn, vd] of Object.entries(def.variants || {})) {
+          const vw = [], vp = mkp(vw), vnm = `${cls}/${vn}/t${t}`;
+          vp('weapon', 'weapon', add(`${vnm}/weapon`, A.weapon(vd.weapon[0], t)), `${vnm}/weapon`, vd.weapon[1]);
+          if (vd.off) vp(vd.off[2], vd.off[2], add(`${vnm}/off`, A.weapon(vd.off[0], t)), `${vnm}/off`, vd.off[1]);
+          skin(`weapon/${cls}/${vn}/t${t}`, vw);
+        } }
     }
   }
   skins.unshift({ name: 'default', attachments: {} });
@@ -169,10 +176,14 @@ export function buildBoss() {
   put('horn', 'horn', B.horn, 'horn'); put('horn', 'horn_b', B.horn_b, 'horn_b');
   for (const l of ['leg_fb', 'leg_bb', 'leg_ff', 'leg_bf']) put(l, 'leg', B.leg, 'leg');
   put('tail', 'tail', B.tail, 'tail', 180);
+  const wat = {}, WP = {}; for (const k of ['body', 'head', 'leg', 'tail', 'shadow']) WP[k] = (parts['wolf/' + k] = A.wolfPart(k));
+  const wput = (slot, ph, p, path, tilt = 0) => ((wat[slot] = wat[slot] || {})[ph] = { ...att(p, W[SB[slot]], tilt), name: 'wolf/' + path });
+  wput('shadow', 'shadow', WP.shadow, 'shadow'); wput('body', 'body', WP.body, 'body'); wput('head', 'head', WP.head, 'head'); wput('tail', 'tail', WP.tail, 'tail', 180);
+  for (const l of ['leg_fb', 'leg_bb', 'leg_ff', 'leg_bf']) wput(l, 'leg', WP.leg, 'leg');
   const json = {
     skeleton: { spine: '4.3.13', images: './images/', hash: 'zagin-boss', width: 420, height: 360 },
     bones, slots: slots.map(([name, bone]) => ({ name, bone, attachment: name.startsWith('leg') ? 'leg' : name })),
-    skins: [{ name: 'default', attachments: at }],
+    skins: [{ name: 'default', attachments: {} }, { name: 'boss', attachments: at }, { name: 'wolf', attachments: wat }],
     animations: {
       idle: { bones: { body: { translate: tr([[0, 0, 0], [0.8, 0, -4], [1.6, 0, 0]]) }, head: { rotate: rot([[0, 0], [0.8, -3], [1.6, 0]]) }, tail: { rotate: rot([[0, 0], [0.8, 6], [1.6, 0]]) } } },
       walk: { bones: {

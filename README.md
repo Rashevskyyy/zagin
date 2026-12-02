@@ -3,6 +3,21 @@
 Mobile party autobattler: five heroes run M+-style dungeon keys; you lead the raid
 (interrupts, ults, positioning); Diablo-style loot decides the build.
 
+## Classes and specs
+A class owns gear and looks; a spec sets role, stats, basic attack, two skills and an ult.
+The party is 5 of 6 classes with exactly one tank and one healer.
+
+| Class | Spec 1 | Spec 2 |
+|---|---|---|
+| Страж | Оборона (tank) | Лють (melee) |
+| Жриця | Світло (heal) | Кара (ranged) |
+| Відун | Камінь (tank, totems) | Джерело (heal, chain heal, totems) |
+| Тінь | Отрута (melee) | Клинки (melee) |
+| Лучниця | Стрілець (ranged) | Звіролов (ranged, wolf pet) |
+| Маг | Вогонь (ranged) | Лід (ranged, control) |
+
+Bots: `PARTY=seer,heal,tank,hunt,mage SPECS=seer.stone,tank.fury npm run sim -- 6 0 5,9 b`
+
 ## Stack
 - TypeScript + Vite (single-file build via `vite-plugin-singlefile`)
 - Spine 4.3 runtime (`@esotericsoftware/spine-canvas`); characters are generated in code
