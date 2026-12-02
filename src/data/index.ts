@@ -16,19 +16,53 @@ export const SK={tank:[{id:'bash',n:'Удар щитом',s:'Удар щитом
  hunt:[{id:'aimed',n:'Прицільний постріл',s:'Прицільний',cd:7},{id:'multi',n:'Мультипостріл',s:'Мульти',cd:10}],
  mage:[{id:'frost',n:'Крижана стріла',s:'Крига',cd:6},{id:'blast',n:'Полум\'яний вибух',s:'Вибух',cd:11}]};
 export const EDEF={
+ // Кришталеві копальні
  brute:{n:'Гірник',c:'#c4524f',hp:300,dmg:14,cd:1.2,range:12,speed:90,r:15,drop:0.3},
- caster:{n:'Шаман',c:'#8a5cd6',hp:210,r:14,caster:true,drop:0.35},
+ caster:{n:'Шаман',c:'#8a5cd6',hp:210,r:14,caster:true,big:'shadow',drop:0.35},
  stalker:{n:'Нишпорка',c:'#e0913a',hp:240,dmg:20,cd:1.0,range:12,speed:135,r:13,stalker:true,drop:0.35},
  big:{n:'Громило',c:'#a8403c',hp:860,dmg:24,cd:1.6,range:14,speed:70,r:24,cleave:true,drop:0.8},
  crys:{n:'Уламок',c:'#3fb8c4',hp:260,dmg:10,cd:1.0,range:12,speed:85,r:13,drop:0.2},
- fore:{n:'Бригадир',c:'#b8563a',hp:1900,dmg:26,cd:1.5,range:14,speed:70,r:28,cleave:true,fore:true,drop:0},
- boss:{n:'Кристалоріг',c:'#3e4a66',hp:5000,dmg:30,cd:1.5,range:14,speed:60,r:42,boss:true,drop:0}};
-export const ROOMS=[
- {n:'Вхід до копалень',mobs:[['brute',200,300],['brute',300,290],['brute',250,240],['caster',265,215]]},
- {n:'Тунель нишпорок',mobs:[['stalker',170,280],['stalker',370,280],['brute',230,300],['brute',310,300],['caster',270,215]]},
- {n:'Бригадир',mobs:[['fore',270,290],['caster',160,215]]},
- {n:'Рудний склад',mobs:[['big',270,300],['brute',185,285],['stalker',380,260],['caster',150,220],['caster',390,220]]},
- {n:'Серце копалень',mobs:[['boss',270,260]]}];
+ fore:{n:'Бригадир',c:'#b8563a',hp:1900,dmg:26,cd:1.5,range:14,speed:70,r:28,cleave:true,fore:true,call:'brute',drop:0},
+ boss:{n:'Кристалоріг',c:'#3e4a66',hp:5000,dmg:30,cd:1.5,range:14,speed:60,r:42,boss:true,parts:true,abil:['cone','marks','soak','shout'],cone:{n:'Удар рогом',r:195,w:0.6},split:'crys',drop:0},
+ // Затоплений храм
+ deep:{n:'Глибинник',c:'#3fa7a0',hp:300,dmg:14,cd:1.2,range:12,speed:90,r:15,drop:0.3},
+ siren:{n:'Сирена',c:'#7fd6ff',hp:210,r:14,caster:true,big:'song',bolt:{n:'Водяна стріла',c:'#bfe9ff'},drop:0.35},
+ netter:{n:'Сіткар',c:'#5f9fb0',hp:240,dmg:18,cd:1.0,range:12,speed:130,r:13,stalker:true,net:true,drop:0.35},
+ turtle:{n:'Панцерник',c:'#5f9a5a',hp:880,dmg:23,cd:1.6,range:14,speed:65,r:24,cleave:true,shell:true,drop:0.8},
+ priest:{n:'Жриця глибин',c:'#4fc3d6',hp:1800,dmg:22,cd:1.4,range:14,speed:70,r:26,fore:true,mend:true,bubbles:true,drop:0},
+ naga:{n:'Нага-королева',c:'#2f8f9a',hp:4400,dmg:30,cd:1.5,range:14,speed:60,r:42,boss:true,abil:['cone','bubble','wave','song'],cone:{n:'Удар хвостом',r:185,w:0.75},split:'deep',drop:0},
+ bubble:{n:'Бульбашка',c:'#9fe8ff',hp:170,r:26,static:true,bubble:true,drop:0},
+ // Склеп Забутих
+ skel:{n:'Кістяк',c:'#d8d0bd',hp:290,dmg:14,cd:1.2,range:12,speed:90,r:15,drop:0.3},
+ necro:{n:'Некромант',c:'#9a7bd6',hp:220,r:14,caster:true,big:'raise',drop:0.35},
+ ghost:{n:'Привид',c:'#a8e6ff',hp:220,dmg:19,cd:1.0,range:12,speed:120,r:13,stalker:true,blink:true,drop:0.35},
+ ghoul:{n:'Гуль',c:'#7d8a62',hp:880,dmg:22,cd:1.5,range:14,speed:75,r:24,cleave:true,frenzy:true,drop:0.8},
+ exec:{n:'Кат',c:'#8a2f2f',hp:1900,dmg:26,cd:1.5,range:14,speed:70,r:28,cleave:true,fore:true,exec:true,drop:0},
+ lord:{n:'Кістяний Владика',c:'#6b5aa8',hp:4300,dmg:30,cd:1.5,range:14,speed:60,r:42,boss:true,abil:['cone','raise','nova','spikes'],cone:{n:'Мертвий розтин',r:180,w:0.65},ritual:0.5,drop:0},
+ phyl:{n:'Філактерія',c:'#b48cff',hp:300,r:20,static:true,phyl:true,drop:0}};
+export const DUNGEONS=[
+ {id:'mines',n:'Кришталеві копальні',s:'Гірники, шамани й Кристалоріг',c:'#5fe0e0',boss:'boss',
+  tip:'Мітки — розійтись, уламок — зібратись, рев — перервати.',rooms:[
+  {n:'Вхід до копалень',mobs:[['brute',200,300],['brute',300,290],['brute',250,240],['caster',265,215]]},
+  {n:'Тунель нишпорок',mobs:[['stalker',170,280],['stalker',370,280],['brute',230,300],['brute',310,300],['caster',270,215]]},
+  {n:'Бригадир',mobs:[['fore',270,290],['caster',160,215]]},
+  {n:'Рудний склад',mobs:[['big',270,300],['brute',185,285],['stalker',380,260],['caster',150,220],['caster',390,220]]},
+  {n:'Серце копалень',mobs:[['boss',270,260]]}]},
+ {id:'temple',n:'Затоплений храм',s:'Сирени, сіткарі й Нага-королева',c:'#4fb8ff',boss:'naga',
+  tip:'Бульбашку — тапнути й розбити, хвилю — тапнути й ухилитись, пісню — перервати.',rooms:[
+  {n:'Притвор',mobs:[['deep',200,300],['deep',300,290],['deep',250,240],['siren',265,215]]},
+  {n:'Галерея ловців',mobs:[['netter',170,280],['netter',370,280],['deep',230,300],['deep',310,300],['siren',270,215]]},
+  {n:'Жриця глибин',mobs:[['priest',270,290],['siren',160,215]]},
+  {n:'Затоплена зала',mobs:[['turtle',270,300],['deep',185,285],['netter',380,260],['siren',150,220],['siren',390,220]]},
+  {n:'Трон глибин',mobs:[['naga',270,260]]}]},
+ {id:'crypt',n:'Склеп Забутих',s:'Некроманти, привиди й Кістяний Владика',c:'#b48cff',boss:'lord',
+  tip:'Шипи — тапнути й зійти, нову — перервати, філактерії — розбити по черзі.',rooms:[
+  {n:'Брама склепу',mobs:[['skel',200,300],['skel',300,290],['skel',250,240],['necro',265,215]]},
+  {n:'Коридор привидів',mobs:[['ghost',170,280],['ghost',370,280],['skel',230,300],['skel',310,300],['necro',270,215]]},
+  {n:'Кат',mobs:[['exec',270,290],['necro',160,215]]},
+  {n:'Костниця',mobs:[['ghoul',270,300],['skel',185,285],['ghost',380,260],['necro',150,220],['necro',390,220]]},
+  {n:'Престол Владики',mobs:[['lord',270,260]]}]}];
+export const ROOMS=DUNGEONS[0].rooms;
 export const AFX=[{lv:3,id:'corr',n:'Корозія',c:'#ef6ac4',d:'атаки лишають калюжі'},{lv:5,id:'rage',n:'Лють',c:'#ff9b4a',d:'вороги на 30% HP б\'ють на 40% сильніше'},{lv:7,id:'bolster',n:'Підсилення',c:'#ffd166',d:'смерть ворога посилює інших'},{lv:9,id:'tyr',n:'Тиранія',c:'#ff5a6a',d:'бос +30% HP'}];
 export const recPow=L=>Math.round(100*Math.pow(1.1,L-1));
 

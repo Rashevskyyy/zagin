@@ -1,6 +1,7 @@
 // @ts-nocheck
 // Builds the atlas (one canvas page) and Spine 4.3 skeleton JSON for the shared humanoid rig.
 import * as A from './parts';
+import * as F from './foes';
 
 // ---------- atlas packing ----------
 export function buildAtlas(parts, pageW = 2048) {
@@ -69,7 +70,22 @@ export const CLASSES = {
   stalk: { weapon: ['dagger', -70], off: ['dagger', 150, 'off_b'], kind: 'gob', noTier: true },
   fore: { weapon: ['hammer', -30], kind: 'gob', noTier: true },
   big: { weapon: ['hammer', -30], kind: 'gob', noTier: true },
+  // Затоплений храм
+  deep: { weapon: ['trident', -30], kind: 'fish', noTier: true, foe: true },
+  siren: { weapon: ['coral', -24], skirt: true, hairB: true, kind: 'siren', noTier: true, foe: true },
+  netter: { weapon: ['hook', -40], off: ['hook', 150, 'off_b'], back: 'net', kind: 'fish', noTier: true, foe: true },
+  turtle: { weapon: ['club', -30], back: 'shell', kind: 'turtle', noTier: true, foe: true },
+  priest: { weapon: ['pearlstaff', -22], skirt: true, hairB: true, kind: 'siren', noTier: true, foe: true },
+  naga: { weapon: ['gtrident', -28], skirt: true, hairB: true, kind: 'siren', noLegs: true, noTier: true, foe: true },
+  // Склеп Забутих
+  skel: { weapon: ['rustsword', -34], kind: 'skel', noTier: true, foe: true },
+  necro: { weapon: ['skullstaff', -22], skirt: true, hairB: true, kind: 'skel', noTier: true, foe: true },
+  ghost: { weapon: ['sickle', -30], skirt: true, kind: 'ghost', noLegs: true, noTier: true, foe: true },
+  ghoul: { weapon: ['cleaver', -34], kind: 'ghoul', noTier: true, foe: true },
+  exec: { weapon: ['axe', -30], hairB: true, kind: 'human', noTier: true, foe: true },
+  lord: { weapon: ['runeblade', -36], back: 'tcape', kind: 'skel', noTier: true, foe: true },
 };
+const WPN = (kind, t) => (F.FOE_WEAPONS.includes(kind) ? F.weapon(kind) : A.weapon(kind, t));
 
 export function buildHumanoid() {
   const parts = {}, skins = [];
@@ -82,37 +98,38 @@ export function buildHumanoid() {
   };
   const sh = add('shadow', A.shadow());
   const heads = {};
-  for (const k of ['human', 'gob', 'sham']) {
-    heads[k] = { head: add(`${k}/head`, A.head(k)), open: add(`${k}/eyes`, A.eyes('open', k)), closed: add(`${k}/eyes_closed`, A.eyes('closed', k)), x: add(`${k}/eyes_x`, A.eyes('x', k)) };
+  for (const k of ['human', 'gob', 'sham', ...F.FOE_KINDS]) {
+    const HP = F.FOE_KINDS.includes(k) ? F : A;
+    heads[k] = { head: add(`${k}/head`, HP.head(k)), open: add(`${k}/eyes`, HP.eyes('open', k)), closed: add(`${k}/eyes_closed`, HP.eyes('closed', k)), x: add(`${k}/eyes_x`, HP.eyes('x', k)) };
   }
   for (const [cls, def] of Object.entries(CLASSES)) {
-    const kind = def.kind || 'human', H = heads[kind], e = [];
+    const kind = def.kind || 'human', H = heads[kind], e = [], PA = def.foe ? F : A;
     const put = (slot, ph, p, path, tilt = 0) => e.push([slot, ph, att(p, WROT[SLOT_BONE[slot]], tilt), path]);
     put('shadow', 'shadow', sh, 'shadow');
     put('head', 'head', H.head, `${kind}/head`);
     put('eyes', 'eyes', H.open, `${kind}/eyes`); put('eyes', 'eyes_closed', H.closed, `${kind}/eyes_closed`); put('eyes', 'eyes_x', H.x, `${kind}/eyes_x`);
-    const hf = add(`${cls}/hand`, A.hand(cls));
+    const hf = add(`${cls}/hand`, PA.hand(cls));
     put('hand_f', 'hand_f', hf, `${cls}/hand`); put('hand_b', 'hand_b', hf, `${cls}/hand`);
-    const lg = add(`${cls}/leg`, A.leg(cls, 0));
-    put('leg_f', 'leg_f', lg, `${cls}/leg`); put('leg_b', 'leg_b', lg, `${cls}/leg`);
-    if (cls !== 'tank') { const ab = add(`${cls}/arm`, A.arm(cls, 0, false)); put('arm_b', 'arm_b', ab, `${cls}/arm`); put('arm_f', 'arm_f', ab, `${cls}/arm`); }
-    if (def.hairB) put('hair_b', 'hair_b', add(`${cls}/hair_b`, A.hairB(cls)), `${cls}/hair_b`);
+    if (!def.noLegs) { const lg = add(`${cls}/leg`, PA.leg(cls, 0)); put('leg_f', 'leg_f', lg, `${cls}/leg`); put('leg_b', 'leg_b', lg, `${cls}/leg`); }
+    if (cls !== 'tank') { const ab = add(`${cls}/arm`, PA.arm(cls, 0, false)); put('arm_b', 'arm_b', ab, `${cls}/arm`); put('arm_f', 'arm_f', ab, `${cls}/arm`); }
+    if (def.hairB) put('hair_b', 'hair_b', add(`${cls}/hair_b`, PA.hairB(cls)), `${cls}/hair_b`);
     skin(`body/${cls}`, e);
     const tiers = def.noTier ? [0] : [0, 1, 2, 3, 4, 5];
     for (const t of tiers) {
       const a = [], w = [], mkp = list => (slot, ph, p, path, tilt = 0) => list.push([slot, ph, att(p, WROT[SLOT_BONE[slot]], tilt), path]);
       const ap = mkp(a), wp = mkp(w), nm = def.noTier ? cls : `${cls}/t${t}`;
-      ap('hair_f', 'hair_f', add(`${nm}/hair_f`, A.hairF(cls, t)), `${nm}/hair_f`);
-      ap('torso', 'torso', add(`${nm}/torso`, A.torso(cls, t)), `${nm}/torso`);
-      if (def.skirt) ap('skirt', 'skirt', add(`${nm}/skirt`, A.skirt(cls, t)), `${nm}/skirt`);
+      ap('hair_f', 'hair_f', add(`${nm}/hair_f`, PA.hairF(cls, t)), `${nm}/hair_f`);
+      ap('torso', 'torso', add(`${nm}/torso`, PA.torso(cls, t)), `${nm}/torso`);
+      if (def.skirt) ap('skirt', 'skirt', add(`${nm}/skirt`, PA.skirt(cls, t)), `${nm}/skirt`);
       if (def.back === 'quiver') ap('back', 'back', add(`${nm}/back`, A.quiver(t)), `${nm}/back`);
+      else if (def.back) ap('back', 'back', add(`${nm}/back`, F.back(def.back)), `${nm}/back`);
       if (cls === 'tank') {
         ap('arm_f', 'arm_f', add(`${nm}/arm_f`, A.arm(cls, t, true)), `${nm}/arm_f`);
         ap('arm_b', 'arm_b', add(`${nm}/arm_b`, A.arm(cls, t, false)), `${nm}/arm_b`);
         if (t >= 3) ap('back', 'back', add(`${nm}/back`, A.cape(t)), `${nm}/back`);
       }
-      wp('weapon', 'weapon', add(`${nm}/weapon`, A.weapon(def.weapon[0], t)), `${nm}/weapon`, def.weapon[1]);
-      if (def.off) wp(def.off[2], def.off[2], add(`${nm}/off`, A.weapon(def.off[0], t)), `${nm}/off`, def.off[1]);
+      wp('weapon', 'weapon', add(`${nm}/weapon`, WPN(def.weapon[0], t)), `${nm}/weapon`, def.weapon[1]);
+      if (def.off) wp(def.off[2], def.off[2], add(`${nm}/off`, WPN(def.off[0], t)), `${nm}/off`, def.off[1]);
       if (def.noTier) skin(`gear/${cls}`, a.concat(w));
       else { skin(`armor/${cls}/t${t}`, a); skin(`weapon/${cls}/t${t}`, w);
         for (const [vn, vd] of Object.entries(def.variants || {})) {

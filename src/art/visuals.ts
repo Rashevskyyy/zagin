@@ -7,7 +7,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 
 let HD = null, BD = null, HSD = null, BSD = null, ATL = null, hum = null, boss = null;
 const renderers = new WeakMap();
-const TIP = { sword: 100, staff: 132, wand: 118, bow: 6, dagger: 50, pick: 80, totem: 140, hammer: 110, greatsword: 134, scepter: 112, icestaff: 130, stonemace: 104, springstaff: 122 };
+const TIP = { trident: 172, gtrident: 172, coral: 120, pearlstaff: 124, hook: 66, club: 112, rustsword: 90, skullstaff: 124, sickle: 84, cleaver: 90, axe: 120, runeblade: 166, sword: 100, staff: 132, wand: 118, bow: 6, dagger: 50, pick: 80, totem: 140, hammer: 110, greatsword: 134, scepter: 112, icestaff: 130, stonemace: 104, springstaff: 122 };
 
 function init() {
   if (HD) return true;
@@ -37,11 +37,12 @@ function hero(cls, armorTier = 0, weaponTier = 0, sc = 0.36, vr = null) {
   init(); const sk = new spine.Skeleton(HD); sk.setSkin(skinFor(cls, armorTier, weaponTier, vr)); sk.setupPose();
   const v = vis(sk, new spine.AnimationState(HSD), sc, 236, 'hum', cls); v.vr = vr; v.st.setAnimation(0, 'idle', true).trackTime = Math.random(); return v;
 }
+const TOPS = { sham: 270, priest: 262, naga: 266, siren: 246, necro: 258, lord: 272, deep: 248, ghost: 250, exec: 244 };
 function enemy(cls, sc) {
   init();
   if (cls === 'boss' || cls === 'mini' || cls === 'wolf') { const sk = new spine.Skeleton(BD); sk.setSkin(cls === 'wolf' ? 'wolf' : 'boss'); sk.setupPose(); return vis(sk, new spine.AnimationState(BSD), sc, cls === 'wolf' ? 220 : 330, 'boss', cls); }
   const sk = new spine.Skeleton(HD); sk.setSkin(skinFor(cls, 0, 0)); sk.setupPose();
-  return vis(sk, new spine.AnimationState(HSD), sc, cls === 'sham' ? 270 : 236, 'hum', cls);
+  return vis(sk, new spine.AnimationState(HSD), sc, TOPS[cls] || 236, 'hum', cls);
 }
 function has(v, name) { return !!(v.kind === 'boss' ? BD : HD).findAnimation(name); }
 function setBase(v, name) {
@@ -81,7 +82,114 @@ function portrait(cls, a, w, size = 96, vr = null) {
   const s = size * 2 / 175; v.sc = s; draw(g, v, size - 4 * s, size * 2 + 38 * s, 1);
   return (pcache[key] = c.toDataURL('image/png'));
 }
-function floor(W, H, BF, k) {
+// shared floor helpers
+function bricks(x, BF, fy, wallH, col, sh = 0.3) {
+  for (let r = 0; r < 4; r++) for (let i = -1; i < 12; i++) {
+    const bx = BF.x + i * 50 + (r % 2) * 25, by = fy + r * 23, v = 1 - sh / 2 + Math.random() * sh;
+    x.fillStyle = `rgba(${Math.round(col[0] * v)},${Math.round(col[1] * v)},${Math.round(col[2] * v)},1)`; P.rr(x, bx + 2, by + 2, 46, 19, 5); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.07)'; x.fillRect(bx + 5, by + 3, 38, 3);
+  }
+}
+function flags(x, BF, y0, fh, col, spread = 10) {
+  const GW = 92, GH = 66;
+  for (let r = 0; r * GH < fh + GH; r++) for (let i = -1; i < 7; i++) {
+    const cxp = BF.x + i * GW + (r % 2) * GW * 0.45 + rnd(-10, 10), cyp = y0 + r * GH + rnd(-8, 8), v = Math.random();
+    const pts = []; for (let q = 0; q < 7; q++) { const a = q / 7 * 6.283 + rnd(-0.2, 0.2); pts.push([cxp + GW / 2 + Math.cos(a) * GW * rnd(0.36, 0.46), cyp + GH / 2 + Math.sin(a) * GH * rnd(0.34, 0.44)]); }
+    P.blob(x, pts, 0.6); x.fillStyle = `rgb(${col[0] + v * spread},${col[1] + v * spread * 0.8},${col[2] + v * spread})`; x.fill();
+    x.save(); P.blob(x, pts, 0.6); x.clip(); x.fillStyle = 'rgba(255,255,255,.05)'; x.fillRect(cxp, cyp, GW, 8); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(cxp, cyp + GH * 0.72, GW, GH); x.restore();
+  }
+}
+function lightAt(x, X, Y, r, rgb, a) { const gl = x.createRadialGradient(X, Y, 0, X, Y, r); gl.addColorStop(0, `rgba(${rgb},${a})`); gl.addColorStop(1, `rgba(${rgb},0)`); x.fillStyle = gl; x.fillRect(X - r, Y - r, r * 2, r * 2); }
+function finishFloor(x, W, BF, fy, fh, wallH, edge) {
+  const ws = x.createLinearGradient(0, fy + wallH, 0, fy + wallH + 40); ws.addColorStop(0, 'rgba(8,5,16,.55)'); ws.addColorStop(1, 'rgba(8,5,16,0)'); x.fillStyle = ws; x.fillRect(0, fy + wallH, W, 40);
+  const vg = x.createRadialGradient(W / 2, fy + fh * 0.55, fh * 0.3, W / 2, fy + fh * 0.55, fh * 0.85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(6,3,12,.55)'); x.fillStyle = vg; x.fillRect(0, fy, W, fh);
+  x.restore();
+  x.lineWidth = 2; x.strokeStyle = edge; P.rr(x, BF.x, fy, BF.w, fh, 18); x.stroke();
+}
+function floorTemple(W, H, BF, k) {
+  const [c, x] = mk(W * k, H * k); x.scale(k, k);
+  x.fillStyle = '#0b1420'; x.fillRect(0, 0, W, H);
+  const fy = BF.y, fh = BF.h, wallH = 92;
+  x.save(); P.rr(x, BF.x, fy, BF.w, fh, 18); x.clip();
+  const g = x.createLinearGradient(0, fy, 0, fy + wallH); g.addColorStop(0, '#132c42'); g.addColorStop(1, '#1d4058'); x.fillStyle = g; x.fillRect(0, fy, W, wallH);
+  bricks(x, BF, fy, wallH, [52, 98, 120]);
+  // carved wave frieze
+  x.fillStyle = '#1a3a50'; x.fillRect(BF.x, fy + wallH - 22, BF.w, 16);
+  x.strokeStyle = '#c9a75a'; x.lineWidth = 2.5; x.beginPath(); for (let px = BF.x; px < BF.x + BF.w; px += 24) { x.moveTo(px, fy + wallH - 10); x.quadraticCurveTo(px + 6, fy + wallH - 22, px + 12, fy + wallH - 14); x.quadraticCurveTo(px + 16, fy + wallH - 10, px + 12, fy + wallH - 8); } x.stroke();
+  // water stains + hanging kelp
+  for (let i = 0; i < 9; i++) { const sx = rnd(BF.x + 10, BF.x + BF.w - 10); x.fillStyle = 'rgba(120,200,220,.08)'; x.fillRect(sx, fy, rnd(3, 7), rnd(30, 80)); }
+  for (const kx of [BF.x + 96, BF.x + 230, BF.x + 330, BF.x + BF.w - 90]) for (let j = 0; j < 3; j++) { const ox = kx + j * 7, L = rnd(30, 70); x.beginPath(); x.moveTo(ox, fy); x.quadraticCurveTo(ox + rnd(-10, 10), fy + L * 0.5, ox + rnd(-6, 6), fy + L); x.lineWidth = 5; x.strokeStyle = OUT; x.stroke(); x.lineWidth = 3; x.strokeStyle = j % 2 ? '#4f9f6a' : '#3f8a5a'; x.stroke(); }
+  // ground
+  x.fillStyle = '#1c3442'; x.fillRect(0, fy + wallH, W, fh);
+  flags(x, BF, fy + wallH, fh, [40, 70, 84], 12);
+  // shallow water pools
+  for (let i = 0; i < 6; i++) { const px = rnd(BF.x + 60, BF.x + BF.w - 60), py = rnd(fy + wallH + 60, fy + fh - 40), rx = rnd(34, 70), ry = rx * 0.38;
+    x.fillStyle = 'rgba(90,170,210,.22)'; P.ell(x, px, py, rx, ry); x.fill(); x.strokeStyle = 'rgba(190,240,255,.28)'; x.lineWidth = 2; x.stroke();
+    x.strokeStyle = 'rgba(220,250,255,.35)'; x.lineWidth = 1.5; x.beginPath(); x.ellipse(px - rx * 0.2, py - ry * 0.2, rx * 0.35, ry * 0.3, 0, 3.6, 5.4); x.stroke(); }
+  // water channel on the left (replaces the mine rails)
+  const rx0 = BF.x + 32, rw = 52;
+  x.fillStyle = '#122a3a'; x.fillRect(rx0 - 4, fy + wallH - 6, rw + 8, fh);
+  const wg = x.createLinearGradient(rx0, 0, rx0 + rw, 0); wg.addColorStop(0, '#1f5a7a'); wg.addColorStop(0.5, '#2f7fa0'); wg.addColorStop(1, '#1f5a7a'); x.fillStyle = wg; x.fillRect(rx0, fy + wallH - 6, rw, fh);
+  for (let yy = fy + wallH; yy < fy + fh; yy += 18) { x.strokeStyle = 'rgba(200,245,255,.35)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(rx0 + 8, yy); x.quadraticCurveTo(rx0 + rw / 2, yy - 5, rx0 + rw - 8, yy); x.stroke(); }
+  for (const sx of [rx0 - 4, rx0 + rw]) { x.fillStyle = '#6a8a96'; x.fillRect(sx, fy + wallH - 6, 4, fh); }
+  // pillars
+  for (const bx of [BF.x + 8, BF.x + BF.w / 2 - 12, BF.x + BF.w - 30]) { x.fillStyle = '#5a7f8a'; P.rr(x, bx, fy, 24, wallH + 8, 4); x.fill(); x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(bx + 4, fy, 4, wallH); x.fillStyle = 'rgba(0,0,0,.2)'; x.fillRect(bx + 17, fy, 5, wallH); x.lineWidth = 2; x.strokeStyle = OUT; P.rr(x, bx, fy, 24, wallH + 8, 4); x.stroke();
+    x.fillStyle = '#c9a75a'; P.rr(x, bx - 3, fy + wallH, 30, 8, 3); x.fill(); x.stroke(); }
+  // coral clusters + shells
+  const coral = (cxp, cyp, s, col) => { for (const [dx, h, a] of [[-8, 26, -0.4], [0, 36, 0], [9, 28, 0.35]]) { x.save(); x.translate(cxp + dx * s, cyp); x.rotate(a); P.blob(x, [[-4 * s, 0], [-4 * s, -h * s * 0.6], [-12 * s, -h * s * 0.8], [-3 * s, -h * s], [4 * s, -h * s * 0.7], [4 * s, 0]], 0.4); x.fillStyle = col; x.fill(); x.lineWidth = 2.5; x.strokeStyle = OUT; x.stroke(); x.restore(); } lightAt(x, cxp, cyp - 16 * s, 56 * s, '255,150,140', 0.16); };
+  coral(BF.x + BF.w - 50, fy + wallH + 14, 1.1, '#ff8a7a'); coral(BF.x + 120, fy + wallH + 10, 0.9, '#ffb36b'); coral(BF.x + BF.w - 34, fy + fh * 0.66, 0.8, '#ff7aa8'); coral(BF.x + 110, fy + fh - 26, 0.8, '#ff8a7a');
+  for (let i = 0; i < 10; i++) { const px = rnd(BF.x + 100, BF.x + BF.w - 20), py = rnd(fy + wallH + 20, fy + fh - 12); x.fillStyle = i % 3 ? '#e6dcc4' : '#ffb3c1'; x.save(); x.translate(px, py); x.beginPath(); for (let q = 0; q <= 6; q++) { const a = Math.PI + q * Math.PI / 6, r = q % 2 ? 3 : 4.5; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.closePath(); x.fill(); x.lineWidth = 1.2; x.strokeStyle = OUT; x.stroke(); x.restore(); }
+  // caustic light from above
+  x.save(); x.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 40; i++) { const px = rnd(BF.x, BF.x + BF.w), py = rnd(fy + wallH, fy + fh); x.strokeStyle = 'rgba(140,220,255,.06)'; x.lineWidth = rnd(2, 4); x.beginPath(); x.ellipse(px, py, rnd(14, 30), rnd(6, 12), rnd(0, 3), 0, rnd(2, 5)); x.stroke(); }
+  for (const tx of [BF.x + 170, BF.x + BF.w - 170]) { const sg = x.createLinearGradient(tx, fy, tx + 60, fy + fh); sg.addColorStop(0, 'rgba(150,220,255,.14)'); sg.addColorStop(1, 'rgba(150,220,255,0)'); x.fillStyle = sg; x.beginPath(); x.moveTo(tx - 30, fy); x.lineTo(tx + 30, fy); x.lineTo(tx + 140, fy + fh); x.lineTo(tx + 20, fy + fh); x.closePath(); x.fill(); }
+  x.restore();
+  finishFloor(x, W, BF, fy, fh, wallH, '#2f5870');
+  return c;
+}
+function floorCrypt(W, H, BF, k) {
+  const [c, x] = mk(W * k, H * k); x.scale(k, k);
+  x.fillStyle = '#0c0a12'; x.fillRect(0, 0, W, H);
+  const fy = BF.y, fh = BF.h, wallH = 92;
+  x.save(); P.rr(x, BF.x, fy, BF.w, fh, 18); x.clip();
+  const g = x.createLinearGradient(0, fy, 0, fy + wallH); g.addColorStop(0, '#1e1a26'); g.addColorStop(1, '#2c2638'); x.fillStyle = g; x.fillRect(0, fy, W, wallH);
+  bricks(x, BF, fy, wallH, [62, 56, 74], 0.4);
+  // burial niches with skulls
+  for (const nx of [BF.x + 70, BF.x + 150, BF.x + BF.w - 150, BF.x + BF.w - 70]) {
+    x.fillStyle = '#100c16'; P.rr(x, nx - 20, fy + 22, 40, 34, 14); x.fill(); x.lineWidth = 2.5; x.strokeStyle = '#4a4258'; x.stroke();
+    x.fillStyle = '#d8cfb8'; P.ell(x, nx, fy + 44, 9, 8); x.fill(); x.fillStyle = '#100c16'; P.ell(x, nx - 3.5, fy + 43, 2.4, 2.8); x.fill(); P.ell(x, nx + 3.5, fy + 43, 2.4, 2.8); x.fill(); x.fillRect(nx - 4, fy + 50, 8, 2);
+  }
+  // ground
+  x.fillStyle = '#1a1622'; x.fillRect(0, fy + wallH, W, fh);
+  flags(x, BF, fy + wallH, fh, [40, 35, 50], 10);
+  // cracks
+  for (let i = 0; i < 14; i++) { let px = rnd(BF.x + 20, BF.x + BF.w - 20), py = rnd(fy + wallH + 20, fy + fh - 20); x.beginPath(); x.moveTo(px, py); for (let q = 0; q < 4; q++) { px += rnd(-16, 16); py += rnd(-10, 10); x.lineTo(px, py); } x.lineWidth = 1.6; x.strokeStyle = 'rgba(8,4,14,.6)'; x.stroke(); }
+  // faint ritual circle in the middle
+  const rcx = BF.x + BF.w / 2, rcy = fy + wallH + (fh - wallH) * 0.42;
+  x.save(); x.globalAlpha = 0.5; x.strokeStyle = '#6b4fb0'; x.lineWidth = 2.5; x.beginPath(); x.ellipse(rcx, rcy, 150, 58, 0, 0, 6.283); x.stroke(); x.beginPath(); x.ellipse(rcx, rcy, 128, 48, 0, 0, 6.283); x.stroke();
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283, px = rcx + Math.cos(a) * 139, py = rcy + Math.sin(a) * 53; x.save(); x.translate(px, py); x.fillStyle = '#8a6fd0'; x.fillRect(-2, -5, 4, 10); x.fillRect(-5, -1, 10, 2); x.restore(); }
+  x.restore();
+  // scattered bones
+  const bone = (px, py, a, L) => { x.save(); x.translate(px, py); x.rotate(a); x.fillStyle = '#cfc6ae'; x.fillRect(-L / 2, -1.6, L, 3.2); for (const s_ of [-1, 1]) { P.ell(x, s_ * L / 2, -2, 2.6, 2.6); x.fill(); P.ell(x, s_ * L / 2, 2, 2.6, 2.6); x.fill(); } x.restore(); };
+  for (let i = 0; i < 16; i++) bone(rnd(BF.x + 30, BF.x + BF.w - 30), rnd(fy + wallH + 16, fy + fh - 14), rnd(0, 3.14), rnd(12, 20));
+  // sarcophagi along the sides
+  const sarc = (cxp, cyp) => { x.fillStyle = 'rgba(0,0,0,.35)'; P.ell(x, cxp, cyp + 34, 30, 9); x.fill();
+    x.fillStyle = '#4a4258'; P.rr(x, cxp - 26, cyp - 40, 52, 76, 10); x.fill(); x.lineWidth = 2.5; x.strokeStyle = OUT; x.stroke();
+    x.fillStyle = '#5c536c'; P.rr(x, cxp - 20, cyp - 34, 40, 62, 8); x.fill(); x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(cxp - 18, cyp - 32, 6, 56);
+    x.strokeStyle = '#2a2236'; x.lineWidth = 3; x.beginPath(); x.moveTo(cxp, cyp - 26); x.lineTo(cxp, cyp + 18); x.moveTo(cxp - 10, cyp - 14); x.lineTo(cxp + 10, cyp - 14); x.stroke(); };
+  sarc(BF.x + 48, fy + wallH + 70); sarc(BF.x + BF.w - 48, fy + wallH + 70);
+  // candles with warm light + green braziers
+  const candle = (cxp, cyp, n) => { for (let i = 0; i < n; i++) { const ox = cxp + i * 9 - n * 4, h = 10 + (i % 2) * 6; x.fillStyle = '#e8dcc0'; x.fillRect(ox - 2.5, cyp - h, 5, h); x.lineWidth = 1.2; x.strokeStyle = OUT; x.strokeRect(ox - 2.5, cyp - h, 5, h); x.fillStyle = '#ffd56a'; P.ell(x, ox, cyp - h - 4, 2.2, 4); x.fill(); } lightAt(x, cxp, cyp - 10, 70, '255,190,110', 0.22); };
+  candle(BF.x + 100, fy + wallH + 18, 3); candle(BF.x + BF.w - 104, fy + wallH + 18, 3); candle(BF.x + 46, fy + fh - 40, 2); candle(BF.x + BF.w - 50, fy + fh - 46, 3);
+  for (const tx of [BF.x + 210, BF.x + BF.w - 210]) { lightAt(x, tx, fy + 44, 120, '120,255,170', 0.18); x.fillStyle = '#3a3448'; P.rr(x, tx - 10, fy + 38, 20, 14, 3); x.fill(); x.lineWidth = 2; x.strokeStyle = OUT; x.stroke(); x.fillStyle = '#9dffb5'; P.ell(x, tx, fy + 32, 6, 9); x.fill(); }
+  // green ground mist
+  x.save(); x.globalCompositeOperation = 'lighter'; for (let i = 0; i < 10; i++) lightAt(x, rnd(BF.x, BF.x + BF.w), rnd(fy + wallH + 40, fy + fh), rnd(50, 90), '90,200,140', 0.05); x.restore();
+  finishFloor(x, W, BF, fy, fh, wallH, '#3a3050');
+  return c;
+}
+function floor(W, H, BF, k, theme) {
+  if (theme === 'temple') return floorTemple(W, H, BF, k);
+  if (theme === 'crypt') return floorCrypt(W, H, BF, k);
   const [c, x] = mk(W * k, H * k); x.scale(k, k);
   x.fillStyle = '#0f0c18'; x.fillRect(0, 0, W, H);
   const fy = BF.y, fh = BF.h, wallH = 92;

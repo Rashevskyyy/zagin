@@ -1,20 +1,25 @@
 const fs=require('fs');
 let code=fs.readFileSync(__dirname+'/../.test/game.js','utf8');globalThis.__ZTEST=true;
-const ctx=new Proxy({measureText:()=>({width:40}),createRadialGradient:()=>({addColorStop(){}})},{get:(t,k)=>k in t?t[k]:(()=>{}),set:(t,k,v)=>{t[k]=v;return true}});
+const ctx=new Proxy({measureText:()=>({width:40}),createRadialGradient:()=>({addColorStop(){}}),createLinearGradient:()=>({addColorStop(){}})},{get:(t,k)=>k in t?t[k]:(()=>{}),set:(t,k,v)=>{t[k]=v;return true}});
 const els={};function el(id){if(!els[id])els[id]={id,listeners:{},disabled:false,classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},toggle(c,f){f?this.s.add(c):this.s.delete(c)},contains(c){return this.s.has(c)}},_html:'',set innerHTML(v){this._html=v},get innerHTML(){return this._html},textContent:'',dataset:{},addEventListener(ev,f){(this.listeners[ev]=this.listeners[ev]||[]).push(f)},getContext:()=>ctx,setPointerCapture(){},width:0,height:0};return els[id]}
 let raf=null;global.document={getElementById:el,addEventListener(){}};global.localStorage={getItem:()=>null,setItem:()=>{}};global.addEventListener=()=>{};
 global.innerWidth=390;global.innerHeight=844;global.devicePixelRatio=1;global.requestAnimationFrame=f=>{raf=f};let T=0;global.performance={now:()=>T};global.setTimeout=()=>0;global.clearTimeout=()=>{};
 eval(code);const X=globalThis.__T;X.getG().tut=true;
 for(const k of (process.env.SPECS||'').split(',').filter(Boolean))X.getG().spec[k.split('.')[0]]=k;
 if(process.env.PARTY)X.getG().party=process.env.PARTY.split(',');
+if(process.env.DUN)X.setDun(process.env.DUN);
 function gear(L,r){const G=X.getG();if(r==='w'){for(const h of X.ORDER){G.eq[h]={weapon:X.starter(h,'weapon'),armor:X.starter(h,'armor'),trinket:null}}return}for(const h of X.ORDER)for(const sl of X.SLOTS){let it;do{it=X.genItem(Math.max(1,L),'mob',h)}while(it.slot!==sl||it.r!==r);G.eq[h][sl]=it}}
-function run(L,policy){X.start(L);let res=null,lastMark=null,lastSoak=null,react=0;
+function run(L,policy){X.start(L);let res=null,lastMark=null,lastSoak=null,lastSpike=null,react=0;
   for(let i=0;i<60*400;i++){T+=16.7;const S=X.getS();if(!S)break;
     if(policy!=='afk'){if(S.enemies.some(e=>!e.dead&&e.cast&&e.cast.kick&&e.cast.t>0.5))X.kick();for(let k=0;k<5;k++)if(S.heroes[k].ult>=1)X.useUlt(k);if(S.room===2&&S.heroLeft>0)X.heroism()}
     if(policy==='smart'){ // human-like 0.5s reaction
       if(S.marks.length&&S.marks[0]!==lastMark){if((react+=1)>30){X.command('spread');lastMark=S.marks[0];react=0}}
       else if(S.soaks.length&&S.soaks[0]!==lastSoak){if((react+=1)>30){X.command('stack');lastSoak=S.soaks[0];react=0}}
-      const sh=S.enemies.find(e=>!e.dead&&e.d.caster);const rg=S.heroes[2];if(sh&&!rg.dead&&(!rg.focus||rg.focus.dead))rg.focus=sh;}
+      const sh=S.enemies.find(e=>!e.dead&&e.d.caster);const rg=S.heroes[2];if(sh&&!rg.dead&&(!rg.focus||rg.focus.dead))rg.focus=sh;
+      if(S.wave&&!S.wave.told&&!S.wave.hit&&S.wave.t>0.5)X.command('dodge');
+      const sz=S.zones.find(z=>z.spike&&!z.boom);if(sz&&sz.t>0.5&&sz!==lastSpike){X.command('scatter');lastSpike=sz}
+      const st=S.enemies.filter(e=>!e.dead&&e.d.static);
+      if(st.length&&!st.some(e=>e.mark)){const b=st.find(e=>e.d.bubble&&e.life>0.5)||st.find(e=>e.d.phyl);if(b&&(b.d.phyl||b.life>0.5))X.mark(b)}}
     raf(T);const S2=X.getS();if(S2&&S2.over&&S2.result)res={r:S2.result,t:S2.t,d:S2.deaths,w:S2.wipes};if(!X.getS())break}
   return res}
 const N=+process.argv[2]||6, off=+process.argv[3]||0, levels=(process.argv[4]||'1,3,5,7,9,12,15').split(',').map(Number);

@@ -34,7 +34,7 @@ const GK = c => c === 'gob' || c === 'stalk' || c === 'fore' || c === 'big';
 const HAIR = { heal: { f: '#f4d077', s: '#cf9a3c', h: '#fff0b8' }, hunt: { f: '#d4693c', s: '#a2462a', h: '#f6a179' }, mage: { f: '#7b4b33', s: '#55301f', h: '#b07a58' } };
 
 // ---------- frame + crop ----------
-function part(W, H, ox, oy, fn) {
+export function part(W, H, ox, oy, fn) {
   const [c, x] = mk(W, H); x.translate(ox, oy); fn(x); return crop(c, ox, oy);
 }
 function crop(c, px, py) {
@@ -48,8 +48,8 @@ function crop(c, px, py) {
 }
 
 // ---------- heads (head bone origin = neck; head centre at (4,-54) in image coords) ----------
-const HC = [4, -56];
-function headShape(x) { P.blob(x, [[0, -47], [36, -38], [50, -4], [42, 30], [18, 47], [-14, 46], [-42, 32], [-50, -4], [-38, -38]].map(([a, b]) => [a + HC[0], b + HC[1]])); }
+export const HC = [4, -56];
+export function headShape(x) { P.blob(x, [[0, -47], [36, -38], [50, -4], [42, 30], [18, 47], [-14, 46], [-42, 32], [-50, -4], [-38, -38]].map(([a, b]) => [a + HC[0], b + HC[1]])); }
 export function head(kind = 'human') {
   return part(220, 220, 110, 170, x => {
     const S = kind === 'gob' || kind === 'sham' ? GOB : SKIN;

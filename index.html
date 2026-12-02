@@ -33,6 +33,17 @@ button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
 .dcard{background:var(--pnl);border-radius:18px;padding:16px;box-shadow:0 0 0 2px var(--line);display:flex;flex-direction:column;gap:10px}
 .dtitle{font-size:20px;font-weight:800}
+.duns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dun{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:2px;min-height:118px;padding:8px;border:0;border-radius:14px;text-align:left;background:#191428 center 35%/cover no-repeat;box-shadow:0 0 0 2px var(--line);overflow:hidden}
+.dun::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,12,24,.05) 20%,rgba(15,12,24,.92) 72%)}
+.dun>*{position:relative}
+.dun b{font-size:13px;line-height:1.15;font-weight:800}
+.dun small{font-size:11px;color:var(--mut);line-height:1.2}
+.dun .rec{font-size:11px;font-weight:700;color:var(--gold)}
+.dun i{position:absolute;top:0;left:0;right:0;height:4px;background:var(--dc)}
+.dun[aria-checked="true"]{box-shadow:0 0 0 3px var(--dc),0 0 18px -2px var(--dc)}
+.dun:disabled{opacity:.45}
+.dtip{font-size:13px;color:var(--mut);margin-top:-2px}
 .lvl{display:flex;align-items:center;gap:14px}
 .lvl button{width:52px;height:52px;border-radius:14px;border:0;background:var(--pnl2);box-shadow:0 0 0 2px var(--line);font-size:26px;font-weight:800}
 .lvl button:disabled{opacity:.35}
@@ -108,7 +119,9 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="top"><h1>Загін</h1><span class="pw" id="power"></span></div>
 <p class="mats" id="mats"></p>
 <div class="dcard">
-<div class="dtitle">Кришталеві копальні</div>
+<div class="dtitle">Данж</div>
+<div class="duns" id="duns" role="radiogroup" aria-label="Вибір данжу"></div>
+<p class="dtip" id="dunTip"></p>
 <div class="lvl"><button id="lvM" type="button" aria-label="Нижчий рівень">−</button><div><b id="lvN">1</b><span>рівень данжу</span></div><button id="lvP" type="button" aria-label="Вищий рівень">+</button></div>
 <p id="lvInfo"></p>
 <button class="btn" id="go" type="button">В данж</button>
@@ -120,7 +133,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <p class="comp" id="comp"></p>
 <div id="party" style="display:flex;flex-direction:column;gap:8px"></div>
 <div class="row"><span id="bagInfo" style="color:var(--mut);font-size:14px"></span><button class="sm" id="clean" type="button">Розібрати слабкі</button></div>
-<p class="note">У бою тапай по небезпеці: по ворогу з помаранчевою смугою касту — перерив (Страж чи Тінь самі стрибнуть до нього, Лучниця стріляє здалеку), по фіолетовій мітці — розійтись, по жовтому уламку — збір, по будь-якому ворогу — череп-ціль. Якщо перерив не готовий, тап ставить його в чергу. Від конусів і калюж герої ухиляються самі, свої скіли кастують теж самі. Героя можна тягнути пальцем на місце або на ворога. Картки внизу — ульти, героїзм — кнопка на полі.</p>
+<p class="note">У бою тапай по небезпеці: по ворогу з помаранчевою смугою касту — перерив (Страж чи Тінь самі стрибнуть до нього, Лучниця стріляє здалеку), по фіолетовій мітці — розійтись, по жовтому уламку — збір, по бульбашці навколо героя — розбити її, по хвилі — ухилитись, по кістяних шипах — зійти, по будь-якому ворогу — череп-ціль. Якщо перерив не готовий, тап ставить його в чергу. Від конусів і калюж герої ухиляються самі, свої скіли кастують теж самі. Героя можна тягнути пальцем на місце або на ворога. Картки внизу — ульти, героїзм — кнопка на полі.</p>
 <div class="btnrow"><button class="sm" id="sfxBtn" type="button">Звук: увімк.</button><button class="sm" id="musBtn" type="button">Музика: увімк.</button></div>
 <p class="note" id="saveNote"></p>
 </div></div>
