@@ -27,5 +27,5 @@ for(const spec of Object.keys(TAL)){for(const k of [0,1,2]){const r=fight(spec,[
   }console.log('ok  ',spec)}
 // locked rows do nothing below their key level
 G.maxLvl=4;G.party=['tank','heal','rogue','hunt','mage'];G.spec.mage='mage.fire';G.tal={'mage.fire':[0,0,0]};X.start(1);const m=X.getS().heroes.find(o=>o.role==='mage');
-if(m.tf.p0===1.4&&!m.tl.has('blastFire')&&!m.tl.has('meteor2'))console.log('ok   rows above key level stay locked');else{fails++;console.log('FAIL locking',m.tf,[...m.tl])}
+if(m.tf.p0===TAL['mage.fire'][0][0].fx.p0&&!m.tl.has('blastFire')&&!m.tl.has('meteor2'))console.log('ok   rows above key level stay locked');else{fails++;console.log('FAIL locking',m.tf,[...m.tl])}
 console.log(fails||errs?`${fails} FAILED, ${errs} errors`:'all talent checks passed');process.exit(fails||errs?1:0);
