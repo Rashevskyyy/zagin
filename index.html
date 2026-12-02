@@ -144,6 +144,20 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 .tmr{margin-top:-6px;color:var(--gold);font-weight:700;font-size:14px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:middle}
 .tagrow input{font:inherit;color:var(--ink);background:var(--pnl2);border:0;border-radius:10px;box-shadow:0 0 0 2px var(--line);padding:9px 12px;min-height:40px}
+
+/* declutter: icon materials, compact gate info, badges */
+.mats{display:flex;gap:14px;align-items:center;margin:0}.mq{display:inline-flex;align-items:center;gap:5px}
+.mi{display:inline-block;width:12px;height:12px;flex:none}.mi.ore{background:#c99a6b;border-radius:3px;transform:rotate(45deg) scale(.82)}
+.mi.cry{background:#5fe0e0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}.mi.ess{background:#b48cff;border-radius:50%;box-shadow:0 0 6px #b48cff}
+#lvInfo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:2px 0}
+.kv{font-size:15px;font-weight:800;color:var(--ink);padding:6px 10px;border-radius:10px;background:var(--pnl2)}.kv.low{color:#ff8a8a}
+.afx{border:0;border-radius:10px;padding:6px 10px;background:var(--pnl2);font-weight:800;font-size:14px;box-shadow:0 0 0 1px var(--line)}
+.tf{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--gold);color:#2a1a00;font-weight:800;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.up{font-size:18px}
+.rrc{font-size:12px;color:var(--mut);align-self:center}
+#rT.ok{color:#7dffa0}#rT.mid{color:var(--gold)}#rT.bad{color:#ff8a8a}#rT{font-size:30px}
+.gorow{display:flex;gap:8px}.gorow .btn{flex:1}.gorow .ic{width:56px;font-size:22px}
+.spot{font-size:12px;padding:4px 9px;min-height:28px;background:rgba(21,16,38,.72)}
 </style>
 </head>
 <body>
@@ -151,9 +165,9 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 
 <div class="screen on" id="camp">
 <canvas id="campCv" aria-hidden="true"></canvas>
-<div class="ctop"><div><h1>Загін</h1><p class="mats" id="mats"></p></div><div class="ctr"><span class="pw" id="power"></span><button class="sm ic" id="optBtn" type="button" aria-label="Налаштування">⚙</button></div></div>
+<div class="ctop"><div><p class="mats" id="mats"></p></div><div class="ctr"><span class="pw" id="power"></span><button class="sm ic" id="optBtn" type="button" aria-label="Налаштування">⚙</button></div></div>
 <div id="spots"></div>
-<div class="cbot"><div class="wka" id="wkAfx"></div><button class="btn" id="goQuick" type="button">В данж</button><button class="sm" id="gateBtn" type="button">Обрати данж і рівень</button></div>
+<div class="cbot"><div class="gorow"><button class="btn" id="goQuick" type="button">В данж</button><button class="sm ic" id="gateBtn" type="button" aria-label="Обрати данж і рівень">⇄</button></div></div>
 </div>
 
 <div class="screen" id="hub"><div class="wrap">
@@ -162,7 +176,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="dcard">
 <div class="duns" id="duns" role="radiogroup" aria-label="Вибір данжу"></div>
 <p class="dtip" id="dunTip"></p>
-<div class="lvl"><button id="lvM" type="button" aria-label="Нижчий рівень">−</button><div><b id="lvN">1</b><span>рівень данжу</span></div><button id="lvP" type="button" aria-label="Вищий рівень">+</button></div>
+<div class="lvl"><button id="lvM" type="button" aria-label="Нижчий рівень">−</button><div><b id="lvN">1</b><span>рівень</span></div><button id="lvP" type="button" aria-label="Вищий рівень">+</button></div>
 <p id="lvInfo"></p>
 <button class="btn" id="go" type="button">В данж</button>
 <button class="sm" id="lastRun" type="button" hidden>Лог останнього забігу</button>
@@ -182,7 +196,6 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <button class="sm back" type="button" data-back>← Табір</button>
 <div class="top"><h2 style="margin:0">Кузня</h2></div>
 <p class="mats" id="fgMats"></p>
-<p>Покращення (+1…+5) і перековування характеристик робляться в картці предмета: відкрий героя в наметах. Тут — переплавка й аспекти.</p>
 <div class="fgrid">
 <button class="tile" id="codexBtn" type="button"><b>Кодекс аспектів</b><small id="fgCodex"></small></button>
 <button class="tile" id="clean2" type="button"><b>Переплавити слабке</b><small id="fgBag"></small></button>
@@ -193,7 +206,6 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="screen" id="tasks"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <h2 style="margin:0">Дошка завдань</h2><p class="tmr" id="tkTime"></p>
-<p>Три завдання на день, нові — опівночі. Виконаєш усі три — отримаєш скриню дня.</p>
 <div id="tkList" class="tlist"></div>
 </div></div>
 
@@ -203,13 +215,13 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div id="vtClaim"></div>
 <h3>Цей тиждень</h3>
 <div id="vtSlots" class="vslots"></div>
-<p class="note">Кожен пройдений данж наповнює скарбницю. Після скидання в понеділок обереш одну річ із відкритих комірок. Рівень речі — з твого 1-го, 4-го і 8-го найкращого забігу тижня.</p>
+<p class="note">Щопонеділка — одна річ на вибір із відкритих комірок.</p>
 </div></div>
 
 <div class="screen" id="board"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <div class="top"><h2 style="margin:0">Обеліск слави</h2><span class="pw" id="bdScore"></span></div>
-<div class="tagrow"><label for="tagIn">Назва загону</label><input id="tagIn" maxlength="18" autocomplete="off" placeholder="Загін без назви"><button class="sm" id="tagSave" type="button">Зберегти</button></div>
+<div class="tagrow"><input id="tagIn" aria-label="Назва загону" maxlength="18" autocomplete="off" placeholder="Загін без назви"><button class="sm" id="tagSave" type="button">Зберегти</button></div>
 <div class="tabs"><button class="sm pri" id="bdAll" type="button">Рейтинг</button><button class="sm" id="bdWeek" type="button">Цей тиждень</button></div>
 <div id="bdList" class="blist"></div>
 <p class="note" id="bdNote"></p>
@@ -219,12 +231,12 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <button class="sm back" type="button" data-back>← Табір</button>
 <h2 style="margin:0">Налаштування</h2>
 <div class="btnrow"><button class="sm" id="sfxBtn" type="button">Звук: увімк.</button><button class="sm" id="musBtn" type="button">Музика: увімк.</button></div>
+<div class="btnrow"><button class="sm" id="meterBtn" type="button">Лічильник урону: вимк.</button></div>
 <button class="sm" id="tutBtn" type="button" hidden>Пройти навчання ще раз</button>
 <h3>Як грати</h3>
 <p class="note">У бою тапай по небезпеці: по ворогу з помаранчевою смугою касту — перерив (Страж чи Тінь самі стрибнуть до нього, Лучниця стріляє здалеку), по фіолетовій мітці — розійтись, по жовтому уламку — збір, по бульбашці навколо героя — розбити її, по хвилі — ухилитись, по кістяних шипах — зійти, по будь-якому ворогу — череп-ціль. Якщо перерив не готовий, тап ставить його в чергу. Від конусів і калюж герої ухиляються самі, свої скіли кастують теж самі. Героя можна тягнути пальцем на місце або на ворога. Картки внизу — ульти, героїзм — кнопка на полі.</p>
 <p class="note" id="saveNote"></p>
 <h3>Інструменти для тесту</h3>
-<p class="note">Зсувають календар гри, щоб перевірити щоденні завдання й скарбницю без очікування.</p>
 <div class="btnrow"><button class="sm" id="devDay" type="button">Наступний день</button><button class="sm" id="devWeek" type="button">Наступний тиждень</button><button class="sm" id="devReset" type="button">Справжня дата</button></div>
 </div></div>
 
@@ -235,7 +247,6 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div id="shSpec"></div>
 <div id="shTal"></div>
 <div class="btnrow"><button class="sm" id="shBest" type="button">Вдягнути найкраще для героя</button></div>
-<p class="note">Покращення (+1…+5) піднімає силу предмета на 5% і всі характеристики на 8% за рівень. ↻ перековує одну характеристику на випадкову іншу.</p>
 <div class="stats" id="shStats"></div>
 <h3>Спорядження</h3><div id="shEq" style="display:flex;flex-direction:column;gap:8px"></div>
 <h3>Сумка</h3><div id="shBag" style="display:flex;flex-direction:column;gap:8px"></div>
@@ -253,7 +264,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="screen" id="codex"><div class="wrap">
 <button class="sm back" id="cxBack" type="button">← Табір</button>
 <div class="top"><h2 style="margin:0">Кодекс аспектів</h2><span class="pw" id="cxCount"></span></div>
-<p>Розбери легендарну річ — і її аспект назавжди потрапить у кодекс. Потім його можна накласти на будь-яку рідкісну, епічну чи легендарну річ цього героя.</p>
+<p class="note">Розбери легендарну річ — її аспект потрапить сюди назавжди.</p>
 <div id="cxList" style="display:flex;flex-direction:column;gap:8px"></div>
 </div></div>
 
@@ -262,7 +273,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <h2 style="margin:0">Накласти аспект</h2>
 <p class="mats" id="impMats"></p>
 <div id="impItem"></div>
-<p>Річ стане легендарною з обраним аспектом, характеристики й покращення залишаться. Ціна: 15 руди + 4 кристали + 1 есенція.</p>
+<p class="note">Річ стане легендарною · 15 руди + 4 крист. + 1 есенція</p>
 <div id="impList" style="display:flex;flex-direction:column;gap:8px"></div>
 </div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
