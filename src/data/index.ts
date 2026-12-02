@@ -84,14 +84,33 @@ export const CLS={tank:{n:'Страж',l:'С',c:'#6f8fd8'},heal:{n:'Жриця',
 export const ROLE_N={tank:'Танк',heal:'Хіл',mdps:'Ближній бій',rdps:'Дальній бій'};
 export const ROLE_RANK={tank:0,heal:1,mdps:2,rdps:3};
 export const SKILLS={};for(const r in SK)for(const s of SK[r])SKILLS[s.id]=s;
-export const ULTS={wall:{n:'Стіна щитів'},hymn:{n:'Гімн'},flurry:{n:'Шквал'},volley:{n:'Залп'},meteor:{n:'Метеор'}};
+Object.assign(SKILLS,{
+ cleave:{id:'cleave',n:'Розлам',s:'Розлам',cd:7},thirst:{id:'thirst',n:'Кровожерність',s:'Кровожер.',cd:9},
+ smite:{id:'smite',n:'Кара',s:'Кара',cd:6},penance:{id:'penance',n:'Покаяння',s:'Покаяння',cd:10},
+ twin:{id:'twin',n:'Подвійний удар',s:'Подвійний',cd:6},step:{id:'step',n:'Тіньовий крок',s:'Крок',cd:10},
+ sic:{id:'sic',n:'Фас!',s:'Фас',cd:8},bestial:{id:'bestial',n:'Лють звіра',s:'Лють звіра',cd:12},
+ ignite:{id:'ignite',n:'Займання',s:'Займання',cd:7},blizzard:{id:'blizzard',n:'Буран',s:'Буран',cd:12}});
+export const SKILL_D={bash:'Удар щитом ×2, оглушує',wrath:'Провокує ворогів поруч, Страж отримує −20% урону',pws:'Щит на 25% здоров\'я найслабшому',renew:'Лікування з часом усьому загону',
+ blade:'Отруйний удар ×2.5',fan:'Кинджали по всіх поруч ×1.2',aimed:'Прицільний постріл ×3',multi:'Стріли до 4 цілей',frost:'Крижана стріла ×1.8 і сповільнення',blast:'Вогняний вибух ×2 по зоні',
+ cleave:'Удар по цілі й усіх поруч ×1.6',thirst:'Удар ×2.6, лікує на 35% завданого',smite:'Святий удар ×2.8',penance:'Удар ×1.8 і лікування загону на 6%',
+ twin:'Два швидкі удари ×1.5',step:'Стрибок за спину цілі, гарантований крит ×2.5',sic:'Вовк кидається на ціль: ×3 і оглушення',bestial:'Вовк атакує вдвічі швидше 6 с',
+ ignite:'Підпал цілі: ×2.4 за 6 с',blizzard:'Зона криги 4 с: урон і сповільнення'};
+export const ULTS={wall:{n:'Стіна щитів',d:'−50% урону загону 6 с'},hymn:{n:'Гімн',d:'Лікує весь загін 3 с'},flurry:{n:'Шквал',d:'Б\'є вдвічі швидше 5 с'},volley:{n:'Залп',d:'Дощ із 7 стріл'},meteor:{n:'Метеор',d:'Вибух по скупченню ворогів'},
+ berserk:{n:'Берсерк',d:'+60% урону й швидкості атаки 8 с'},sunflare:{n:'Сонячний спалах',d:'Урон по ворогах біля цілі й лікування загону'},deathmark:{n:'Мітка смерті',d:'Ціль отримує +50% урону 6 с'},
+ pack:{n:'Зграя',d:'Ще два вовки на 8 с'},freeze:{n:'Заморожування',d:'Вороги заморожені 3 с, бос сповільнений'}};
 const st=k=>{const{n,l,c,...rest}=HDEF[k];return rest};
 export const SPECS={
  'tank.def':{cls:'tank',n:'Оборона',R:'tank',atk:'melee',sk:['bash','wrath'],ult:'wall',...st('tank')},
  'heal.light':{cls:'heal',n:'Світло',R:'heal',atk:'holy',sk:['pws','renew'],ult:'hymn',...st('heal')},
  'rogue.poison':{cls:'rogue',n:'Отрута',R:'mdps',atk:'melee',sk:['blade','fan'],ult:'flurry',...st('rogue')},
  'hunt.marks':{cls:'hunt',n:'Стрілець',R:'rdps',atk:'arrow',sk:['aimed','multi'],ult:'volley',...st('hunt')},
- 'mage.fire':{cls:'mage',n:'Вогонь',R:'rdps',atk:'fire',sk:['frost','blast'],ult:'meteor',...st('mage')},
+ 'mage.fire':{cls:'mage',n:'Вогонь',R:'rdps',atk:'fire',sk:['blast','ignite'],ult:'meteor',...st('mage')},
+ 'tank.fury':{cls:'tank',n:'Лють',R:'mdps',atk:'melee',sk:['cleave','thirst'],ult:'berserk',wv:'fury',hp:420,dmg:21,cd:0.9,range:30,speed:130,kick:'melee',kcd:15},
+ 'heal.smite':{cls:'heal',n:'Кара',R:'rdps',atk:'holy',sk:['smite','penance'],ult:'sunflare',wv:'smite',hp:300,dmg:21,cd:1.25,range:250,speed:115,heal:30},
+ 'rogue.blades':{cls:'rogue',n:'Клинки',R:'mdps',atk:'melee',sk:['twin','step'],ult:'deathmark',hp:340,dmg:17,cd:0.62,range:26,speed:140,kick:'melee',kcd:12},
+ 'hunt.beast':{cls:'hunt',n:'Звіролов',R:'rdps',atk:'arrow',sk:['sic','bestial'],ult:'pack',pet:true,hp:320,dmg:13,cd:0.95,range:240,speed:120,kick:'ranged',kcd:24},
+ 'mage.frost':{cls:'mage',n:'Лід',R:'rdps',atk:'frost',sk:['frost','blizzard'],ult:'freeze',wv:'frost',hp:290,dmg:25,cd:1.45,range:260,speed:110},
 };
 export const DEF_SPEC={tank:'tank.def',heal:'heal.light',rogue:'rogue.poison',hunt:'hunt.marks',mage:'mage.fire'};
 export const ROLE_POS={tank:[[270,188]],heal:[[270,58]],mdps:[[215,148],[325,152],[150,176]],rdps:[[165,83],[375,83],[100,122],[440,122]]};
+export const CLASS_SPECS={};for(const k in SPECS)(CLASS_SPECS[SPECS[k].cls]=CLASS_SPECS[SPECS[k].cls]||[]).push(k);
