@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Загін — альфа</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a raid leader's camp and battle board — short calls, loot that glows
+   IDEA: an M+ dungeon run as an autobattler where Diablo-style gear decides everything
+   PICTURE: portrait battlefield of role squares; in camp, item cards coloured by rarity
+   COLOUR and TYPE: cave night, role colours, rarity colours green→blue→purple→orange→red; Rubik
+   LAYOUT: camp list → hero sheet → fight canvas → loot screen, all one-thumb portrait */
+:root{color-scheme:dark;--bg:#0f0c18;--ink:#f3f0fa;--mut:#c2bbdb;--cy:#5fe0e0;--gold:#ffcf4a;--pnl:#1c1830;--pnl2:#251f3c;--line:#3a3358}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.screen{position:fixed;inset:0;overflow-y:auto;background:var(--bg);display:none;padding:max(14px,env(safe-area-inset-top)) 14px 28px}
+.screen.on{display:block}
+.wrap{max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:32px;line-height:1.05;font-weight:800}
+h2{margin:6px 0 0;font-size:21px;line-height:1.15;font-weight:800}
+h3{margin:4px 0 0;font-size:16px;color:var(--mut);font-weight:700}
+p{margin:0;color:var(--mut);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.pw{font-weight:800;color:var(--gold);white-space:nowrap}
+.btn{min-height:52px;padding:10px 22px;border:0;border-radius:14px;background:var(--gold);color:#2a1a00;font-weight:800;font-size:19px;box-shadow:0 5px 0 #b8861a}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #b8861a}
+.sm{min-height:40px;padding:6px 12px;border:0;border-radius:10px;background:var(--pnl2);box-shadow:0 0 0 2px var(--line);font-weight:700;font-size:14px}
+.sm.pri{background:#2d5e3a;box-shadow:0 0 0 2px #4fae6a}
+button:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
+.dcard{background:var(--pnl);border-radius:18px;padding:16px;box-shadow:0 0 0 2px var(--line);display:flex;flex-direction:column;gap:10px}
+.dtitle{font-size:20px;font-weight:800}
+.lvl{display:flex;align-items:center;gap:14px}
+.lvl button{width:52px;height:52px;border-radius:14px;border:0;background:var(--pnl2);box-shadow:0 0 0 2px var(--line);font-size:26px;font-weight:800}
+.lvl button:disabled{opacity:.35}
+.lvl div{display:flex;flex-direction:column;align-items:center;min-width:70px}
+.lvl b{font-size:34px;line-height:1}
+.lvl span{font-size:12px;color:var(--mut)}
+.hero{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-radius:14px;background:var(--pnl);box-shadow:0 0 0 2px var(--line);padding:11px 12px;min-height:60px}
+.chip{width:30px;height:30px;border-radius:7px;flex:none;display:grid;place-items:center;font-weight:800;color:#0b0914}
+.hn{flex:1;display:flex;flex-direction:column}
+.hn small{color:var(--mut);font-size:13px}
+.slots{display:flex;gap:5px}
+.slots i{width:16px;height:16px;border-radius:4px;display:block;box-shadow:inset 0 0 0 2px rgba(0,0,0,.35)}
+.up{color:#7dffa0;font-weight:800;font-size:14px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;background:var(--pnl);border-radius:14px;padding:12px;box-shadow:0 0 0 2px var(--line);font-size:14px}
+.stats div{display:flex;justify-content:space-between;gap:8px}.stats b{white-space:nowrap}
+.item{background:var(--pnl);border-radius:14px;padding:11px 12px 11px 15px;box-shadow:0 0 0 2px var(--line);border-left:5px solid var(--rc);display:flex;flex-direction:column;gap:3px;position:relative}
+.item .nm{font-weight:800;color:var(--rc);font-size:16px}
+.item .mt{font-size:12px;color:var(--mut)}
+.item .af{font-size:14px}
+.item .gr{color:var(--gold)}
+.item .as{font-size:13px;color:#ffb35a;font-style:italic}
+.item .my{font-size:13px;color:#ff7aa8;font-weight:700}
+.item .cmp{font-size:13px;font-weight:800}
+.item .acts{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.afr{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rr{min-height:32px;min-width:44px;padding:2px 8px;border:0;border-radius:8px;background:var(--pnl2);box-shadow:0 0 0 1px var(--line);font-size:12px;font-weight:700;color:var(--mut)}
+.mats{font-size:14px;color:var(--mut)}.mats b{color:var(--ink)}
+.sm:disabled,.rr:disabled{opacity:.4}
+.empty{color:var(--mut);font-size:14px;padding:10px 12px;border-radius:12px;box-shadow:0 0 0 2px dashed var(--line)}
+.back{align-self:flex-start}
+.note{font-size:12px}
+.loot{display:flex;flex-direction:column;gap:8px}
+.tabs{display:flex;gap:8px}
+.mrow{border-radius:10px;background:var(--pnl);box-shadow:0 0 0 2px var(--line);overflow:hidden}
+.mrow summary{list-style:none;position:relative;display:flex;justify-content:space-between;gap:8px;padding:9px 11px;cursor:pointer;font-size:14px}
+.mrow summary::-webkit-details-marker{display:none}
+.mb{position:absolute;left:0;top:0;bottom:0;opacity:.32}
+.ml,.mv{position:relative;font-weight:700}.mv{white-space:nowrap;font-size:13px}
+.mbd{padding:6px 11px 10px;display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--mut)}
+.mbd div{display:flex;justify-content:space-between;gap:8px}.mbd b{color:var(--ink);white-space:nowrap}
+#rLog p{font-size:13px}
+.diff{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:12.5px;line-height:1.35}.diff i{font-style:normal}.pos{color:#7dffa0}.neg{color:#ff8a8a}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap}
+.hot{animation:hot 1.6s ease-in-out infinite}
+@keyframes hot{0%,100%{box-shadow:0 0 0 2px #4fae6a}50%{box-shadow:0 0 0 2px #7dffa0,0 0 18px rgba(125,255,160,.45)}}
+.item.rev{animation:rev .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rev{from{opacity:0;transform:translateY(16px) scale(.95)}to{opacity:1;transform:none}}
+.item.glow{box-shadow:0 0 0 2px var(--rc),0 0 26px color-mix(in srgb,var(--rc) 55%,transparent)}
+.chips{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:14px;color:var(--mut)}.chips span{display:inline-flex;align-items:center;gap:6px}.chips i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.toast{width:max-content;position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#2a2346;color:var(--ink);padding:10px 16px;border-radius:12px;box-shadow:0 0 0 2px var(--line),0 8px 24px rgba(0,0,0,.4);font-weight:700;font-size:14px;transition:opacity .2s,transform .2s;max-width:92vw;text-align:center;z-index:20}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.asp{background:var(--pnl);border-radius:12px;padding:10px 12px;box-shadow:0 0 0 2px var(--line);display:flex;flex-direction:column;gap:2px;text-align:left;border:0;width:100%}
+.asp b{color:#ffb35a}.asp span{font-size:13px;color:var(--mut)}.asp.lock{opacity:.5;box-shadow:0 0 0 2px #2a2440;background:transparent}.asp.lock b{color:#a79fc6}.asp em{font-style:normal;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8a82ad}
+.cxh{display:flex;align-items:center;gap:10px;margin:14px 0 2px}.cxh h3{margin:0}.cxh .bar{flex:1;height:6px;border-radius:3px;background:#2a2440;overflow:hidden}.cxh .bar i{display:block;height:100%;background:#ff9b2e}.cxh small{color:var(--mut);font-weight:700}.asp.cur{box-shadow:0 0 0 2px #ff9b2e}
+button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
+@media (prefers-reduced-motion:reduce){.item.rev,.hot{animation:none}}
+.pt{width:48px;height:48px;border-radius:12px;flex:none;background:linear-gradient(#2c2447,#1c1830);box-shadow:0 0 0 2px var(--line);object-fit:cover}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Поле бою загону"></canvas>
+
+<div class="screen on" id="hub"><div class="wrap">
+<div class="top"><h1>Загін</h1><span class="pw" id="power"></span></div>
+<p class="mats" id="mats"></p>
+<div class="dcard">
+<div class="dtitle">Кришталеві копальні</div>
+<div class="lvl"><button id="lvM" type="button" aria-label="Нижчий рівень">−</button><div><b id="lvN">1</b><span>рівень данжу</span></div><button id="lvP" type="button" aria-label="Вищий рівень">+</button></div>
+<p id="lvInfo"></p>
+<button class="btn" id="go" type="button">В данж</button>
+<button class="sm" id="lastRun" type="button" hidden>Лог останнього забігу</button>
+<button class="sm" id="tutBtn" type="button" hidden>Пройти навчання ще раз</button>
+</div>
+<div class="btnrow"><button class="sm" id="bestAll" type="button">Вдягнути найкраще</button><button class="sm" id="codexBtn" type="button">Кодекс аспектів</button></div>
+<h2>Герої</h2>
+<div id="party" style="display:flex;flex-direction:column;gap:8px"></div>
+<div class="row"><span id="bagInfo" style="color:var(--mut);font-size:14px"></span><button class="sm" id="clean" type="button">Розібрати слабкі</button></div>
+<p class="note">У бою тапай по небезпеці: по ворогу з помаранчевою смугою касту — перерив (Страж чи Тінь самі стрибнуть до нього, Лучниця стріляє здалеку), по фіолетовій мітці — розійтись, по жовтому уламку — збір, по будь-якому ворогу — череп-ціль. Якщо перерив не готовий, тап ставить його в чергу. Від конусів і калюж герої ухиляються самі, свої скіли кастують теж самі. Героя можна тягнути пальцем на місце або на ворога. Картки внизу — ульти, героїзм — кнопка на полі.</p>
+<div class="btnrow"><button class="sm" id="sfxBtn" type="button">Звук: увімк.</button><button class="sm" id="musBtn" type="button">Музика: увімк.</button></div>
+<p class="note" id="saveNote"></p>
+</div></div>
+
+<div class="screen" id="sheet"><div class="wrap">
+<button class="sm back" id="back" type="button">← Табір</button>
+<div class="top"><span style="display:flex;align-items:center;gap:10px"><img id="shPt" class="pt" alt="" hidden><h2 id="shName" style="margin:0"></h2></span><span class="pw" id="shPow"></span></div>
+<p class="mats" id="shMats"></p>
+<div class="btnrow"><button class="sm" id="shBest" type="button">Вдягнути найкраще для героя</button></div>
+<p class="note">Покращення (+1…+5) піднімає силу предмета на 5% і всі характеристики на 8% за рівень. ↻ перековує одну характеристику на випадкову іншу.</p>
+<div class="stats" id="shStats"></div>
+<h3>Спорядження</h3><div id="shEq" style="display:flex;flex-direction:column;gap:8px"></div>
+<h3>Сумка</h3><div id="shBag" style="display:flex;flex-direction:column;gap:8px"></div>
+</div></div>
+
+<div class="screen" id="res"><div class="wrap">
+<h2 id="rT" style="margin:0"></h2>
+<p id="rS"></p>
+<div class="tabs"><button class="sm pri" id="tbLoot" type="button">Лут</button><button class="sm" id="tbLog" type="button">Лог бою</button></div>
+<div id="pLoot"><div class="loot" id="rLoot"></div></div>
+<div id="pLog" hidden><div id="rLog" style="display:flex;flex-direction:column;gap:8px"></div></div>
+<button class="btn" id="toHub" type="button">До табору</button>
+</div></div>
+
+<div class="screen" id="codex"><div class="wrap">
+<button class="sm back" id="cxBack" type="button">← Табір</button>
+<div class="top"><h2 style="margin:0">Кодекс аспектів</h2><span class="pw" id="cxCount"></span></div>
+<p>Розбери легендарну річ — і її аспект назавжди потрапить у кодекс. Потім його можна накласти на будь-яку рідкісну, епічну чи легендарну річ цього героя.</p>
+<div id="cxList" style="display:flex;flex-direction:column;gap:8px"></div>
+</div></div>
+
+<div class="screen" id="imp"><div class="wrap">
+<button class="sm back" id="impBack" type="button">← Назад</button>
+<h2 style="margin:0">Накласти аспект</h2>
+<p class="mats" id="impMats"></p>
+<div id="impItem"></div>
+<p>Річ стане легендарною з обраним аспектом, характеристики й покращення залишаться. Ціна: 15 руди + 4 кристали + 1 есенція.</p>
+<div id="impList" style="display:flex;flex-direction:column;gap:8px"></div>
+</div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

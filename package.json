@@ -1,0 +1,22 @@
+{
+  "name": "zagin",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:test": "esbuild src/main.ts --bundle --format=iife --outfile=.test/game.js --log-level=warning",
+    "test": "npm run build:test && node tests/smoke.cjs && node tests/tutorial.cjs",
+    "sim": "npm run build:test && node tests/sim.cjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "dependencies": {
+    "@esotericsoftware/spine-canvas": "^4.3.13"
+  }
+}
