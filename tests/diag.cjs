@@ -13,7 +13,7 @@ for(let i=0;i<60*400;i++){T+=16.7;const S=X.getS();if(!S)break;
   if(S.marks.length&&S.marks[0]!==lastMark){if((react+=1)>30){X.command('spread');lastMark=S.marks[0];react=0}}else if(S.soaks.length&&S.soaks[0]!==lastSoak){if((react+=1)>30){X.command('stack');lastSoak=S.soaks[0];react=0}}
   if(S.wave&&!S.wave.told&&!S.wave.hit&&S.wave.t>0.5)X.command('dodge');
   const sz=S.zones.find(z=>z.spike&&!z.boom);if(sz&&sz.t>0.5&&sz!==lastSpike){X.command('scatter');lastSpike=sz}
-  const st=S.enemies.filter(e=>!e.dead&&e.d.static);if(st.length&&!st.some(e=>e.mark)){const b=st.find(e=>e.d.bubble&&e.life>0.5)||st.find(e=>e.d.phyl);if(b)X.mark(b)}
+  const st=S.enemies.filter(e=>!e.dead&&e.d.static);if(st.length&&!st.some(e=>e.mark)){const b=st.find(e=>e.d.bubble&&e.life>0.5)||st.find(e=>e.d.orb&&e.life>0.6)||st.find(e=>e.d.phyl);if(b)X.mark(b)}
   raf(T);const S2=X.getS();if(S2&&S2.over&&S2.result&&!S2.pr){S2.pr=1;console.log('room',room,(S2.t-rt).toFixed(0)+'s','RESULT',S2.result,'t',S2.t.toFixed(0),'deaths',S2.deaths,'wipes',S2.wipes,'missed',S2.missed,'kicks',S2.kicks);
     const c={};for(const d of S2.st.deaths)c[d.cause]=(c[d.cause]||0)+1;console.log('death causes',c);
     const tk={};for(const r in S2.st.tab)for(const [k,v] of Object.entries(S2.st.tab[r]))tk[k]=(tk[k]||0)+v;console.log('taken top',Object.entries(tk).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>k+':'+Math.round(v)).join(' | '));

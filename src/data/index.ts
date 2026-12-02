@@ -31,7 +31,7 @@ export const EDEF={
  turtle:{n:'Панцерник',c:'#5f9a5a',hp:880,dmg:23,cd:1.6,range:14,speed:65,r:24,cleave:true,shell:true,drop:0.8},
  priest:{n:'Жриця глибин',c:'#4fc3d6',hp:1800,dmg:22,cd:1.4,range:14,speed:70,r:26,fore:true,mend:true,bubbles:true,drop:0},
  naga:{n:'Нага-королева',c:'#2f8f9a',hp:4400,dmg:30,cd:1.5,range:14,speed:60,r:42,boss:true,abil:['cone','bubble','wave','song'],cone:{n:'Удар хвостом',r:185,w:0.75},split:'deep',drop:0},
- bubble:{n:'Бульбашка',c:'#9fe8ff',hp:170,r:26,static:true,bubble:true,drop:0},
+ bubble:{n:'Бульбашка',c:'#9fe8ff',hp:170,r:26,static:true,bubble:true,tapOnly:true,drop:0},
  // Склеп Забутих
  skel:{n:'Кістяк',c:'#d8d0bd',hp:290,dmg:14,cd:1.2,range:12,speed:90,r:15,drop:0.3},
  necro:{n:'Некромант',c:'#9a7bd6',hp:220,r:14,caster:true,big:'raise',drop:0.35},
@@ -39,7 +39,8 @@ export const EDEF={
  ghoul:{n:'Гуль',c:'#7d8a62',hp:880,dmg:22,cd:1.5,range:14,speed:75,r:24,cleave:true,frenzy:true,drop:0.8},
  exec:{n:'Кат',c:'#8a2f2f',hp:1900,dmg:26,cd:1.5,range:14,speed:70,r:28,cleave:true,fore:true,exec:true,drop:0},
  lord:{n:'Кістяний Владика',c:'#6b5aa8',hp:4300,dmg:30,cd:1.5,range:14,speed:60,r:42,boss:true,abil:['cone','raise','nova','spikes'],cone:{n:'Мертвий розтин',r:180,w:0.65},ritual:0.5,drop:0},
- phyl:{n:'Філактерія',c:'#b48cff',hp:300,r:20,static:true,phyl:true,drop:0}};
+ phyl:{n:'Філактерія',c:'#b48cff',hp:300,r:20,static:true,phyl:true,drop:0},
+ orb:{n:'Вибухова сфера',c:'#ffb35a',hp:55,r:16,static:true,orb:true,tapOnly:true,drop:0}};
 export const DUNGEONS=[
  {id:'mines',n:'Кришталеві копальні',s:'Гірники, шамани й Кристалоріг',c:'#5fe0e0',boss:'boss',
   tip:'Мітки — розійтись, уламок — зібратись, рев — перервати.',rooms:[
@@ -63,7 +64,25 @@ export const DUNGEONS=[
   {n:'Костниця',mobs:[['ghoul',270,300],['skel',185,285],['ghost',380,260],['necro',150,220],['necro',390,220]]},
   {n:'Престол Владики',mobs:[['lord',270,260]]}]}];
 export const ROOMS=DUNGEONS[0].rooms;
-export const AFX=[{lv:3,id:'corr',n:'Корозія',c:'#ef6ac4',d:'атаки лишають калюжі'},{lv:5,id:'rage',n:'Лють',c:'#ff9b4a',d:'вороги на 30% HP б\'ють на 40% сильніше'},{lv:7,id:'bolster',n:'Підсилення',c:'#ffd166',d:'смерть ворога посилює інших'},{lv:9,id:'tyr',n:'Тиранія',c:'#ff5a6a',d:'бос +30% HP'}];
+export const AFX=[{lv:3,id:'corr',n:'Корозія',c:'#ef6ac4',d:'атаки лишають калюжі'},{lv:5,id:'rage',n:'Лють',c:'#ff9b4a',d:'вороги на 30% HP б\'ють на 40% сильніше'},{lv:7,id:'bolster',n:'Підсилення',c:'#ffd166',d:'смерть ворога посилює інших'},
+ {lv:7,id:'expl',n:'Вибухові',c:'#ffb35a',d:'з\'являються сфери, тапни сферу, щоб розбити до вибуху'},
+ {lv:9,id:'tyr',n:'Тиранія',c:'#ff5a6a',d:'бос +30% HP'},{lv:9,id:'fort',n:'Фортеця',c:'#9fb6ff',d:'звичайні вороги +20% HP і урону'}];
+// weekly rotation: three slots from the pool (levels 3/5/7) and one boss-or-trash slot (level 9) that alternates
+export const AFX_SLOTS=[3,5,7],AFX_POOL=['corr','rage','bolster','expl'],AFX_TOP=['tyr','fort'];
+export const VAULT_T=[1,4,8];
+export const DAILY=[
+ {k:'run',n:'Пройди 2 данжі',need:2,rw:{ore:20}},
+ {k:'timed',n:'Пройди данж вчасно',need:1,rw:{ore:15,cry:2}},
+ {k:'kicks',n:'Перерви 15 кастів',need:15,rw:{ore:15,cry:1}},
+ {k:'boss',n:'Переможи 2 фінальних босів',need:2,rw:{cry:3}},
+ {k:'clean',n:'Пройди данж без жодної смерті',need:1,rw:{ore:10,cry:2}},
+ {k:'mech',n:'Відпрацюй 12 механік: розбий бульбашку чи сферу, ухились, розійдись',need:12,rw:{ore:20,cry:1}},
+ {k:'dun:mines',n:'Пройди Кришталеві копальні',need:1,rw:{ore:25}},
+ {k:'dun:temple',n:'Пройди Затоплений храм',need:1,rw:{ore:25}},
+ {k:'dun:crypt',n:'Пройди Склеп Забутих',need:1,rw:{ore:25}},
+ {k:'epic',n:'Здобудь 3 епічні або кращі речі',need:3,rw:{ore:10,cry:2}},
+ {k:'salv',n:'Розбери 8 речей',need:8,rw:{ore:15}},
+ {k:'up',n:'Покращ 2 речі',need:2,rw:{cry:2}}];
 export const recPow=L=>Math.round(100*Math.pow(1.1,L-1));
 
 /* ================= loot ================= */

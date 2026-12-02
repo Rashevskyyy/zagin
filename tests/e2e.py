@@ -14,7 +14,7 @@ async def main():
         os.makedirs(ROOT+'/.test/shots',exist_ok=True)
         await pg.screenshot(path=ROOT+'/.test/shots/hub.png')
         print('spine visuals:', await pg.evaluate("!!__T.ZV()"))
-        await pg.evaluate("__T.getG().tut=true"); await pg.click('#go'); await pg.wait_for_timeout(3000)
+        await pg.evaluate("__T.getG().tut=true"); await pg.evaluate("document.getElementById('go').click()"); await pg.wait_for_timeout(3000)
         await pg.screenshot(path=ROOT+'/.test/shots/room1.png')
         await pg.evaluate("(()=>{const S=__T.getS();S.room=4;__T.spawnRoom()})()"); await pg.wait_for_timeout(3500)
         await pg.screenshot(path=ROOT+'/.test/shots/boss.png')

@@ -110,32 +110,116 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 .spec.on{box-shadow:0 0 0 2px #ffcf4a,0 0 18px rgba(255,207,74,.18)}.spec .st{display:flex;align-items:center;flex-wrap:wrap;gap:2px}.spec .st b{font-size:16px}.spec .st i{font-style:normal;margin-left:auto;font-size:11px;color:#ffcf4a;font-weight:800}
 .spec small{font-size:12px;line-height:1.35;color:var(--mut)}.spec small b{color:var(--ink)}
 #go.dim{filter:saturate(.3) brightness(.75)}
+
+#camp{padding:0;overflow:hidden;background:#0d0a1c}
+#campCv{position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
+.ctop{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:max(12px,env(safe-area-inset-top)) 14px 22px;background:linear-gradient(180deg,rgba(13,10,28,.92),rgba(13,10,28,0));pointer-events:none}
+.ctop>*{pointer-events:auto}.ctop h1{margin:0;font-size:30px}.ctr{display:flex;align-items:center;gap:10px}
+.ic{width:44px;min-height:44px;padding:0;font-size:20px}
+#spots{position:absolute;inset:0;pointer-events:none}
+.spot{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border:0;border-radius:11px;padding:6px 11px;min-height:34px;background:rgba(21,16,38,.86);box-shadow:0 0 0 2px var(--line);font-weight:800;font-size:13px;white-space:nowrap}
+.spot .bd{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#2a1a00;font-size:12px;line-height:18px}
+.spot.hot{box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(255,207,74,.45)}
+.cbot{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:28px 14px max(14px,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(13,10,28,.96) 60%,rgba(13,10,28,0))}
+.wka{font-size:13px;color:var(--mut);text-align:center}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;border:0;border-radius:14px;padding:14px;background:var(--pnl);box-shadow:0 0 0 2px var(--line);min-height:86px}
+.tile b{font-size:16px}.tile small{color:var(--mut);font-size:13px}
+.tlist,.vslots,.blist{display:flex;flex-direction:column;gap:8px}
+.task{display:flex;align-items:center;gap:10px;padding:12px;border-radius:14px;background:var(--pnl);box-shadow:0 0 0 2px var(--line)}
+.task .tx{flex:1;display:flex;flex-direction:column;gap:5px}.task .tx small{color:var(--mut);font-size:12px}
+.task .pb{height:6px;border-radius:3px;background:#2b2442;overflow:hidden}.task .pb i{display:block;height:100%;background:var(--cy)}
+.task.done{box-shadow:0 0 0 2px var(--gold)}.task.claimed{opacity:.55}
+.vslot{display:flex;align-items:center;gap:12px;padding:12px;border-radius:14px;background:var(--pnl);box-shadow:0 0 0 2px var(--line)}
+.vslot b{font-size:22px;min-width:44px;text-align:center}.vslot.on{box-shadow:0 0 0 2px var(--gold)}.vslot span{color:var(--mut);font-size:13px}
+.brow{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--pnl);box-shadow:0 0 0 2px var(--line)}
+.brow.me{box-shadow:0 0 0 2px var(--gold)}.brow .rk{font-weight:800;color:var(--mut);text-align:center}.brow .nm{display:flex;flex-direction:column;min-width:0}.brow .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brow .nm small{color:var(--mut);font-size:12px}.brow .sc{font-weight:800;color:var(--gold);font-size:18px}
+.tagrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.tagrow label{grid-column:1/3;font-size:13px;color:var(--mut)}
+.tmr{margin-top:-6px;color:var(--gold);font-weight:700;font-size:14px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:middle}
+.tagrow input{font:inherit;color:var(--ink);background:var(--pnl2);border:0;border-radius:10px;box-shadow:0 0 0 2px var(--line);padding:9px 12px;min-height:40px}
 </style>
 </head>
 <body>
 <canvas id="game" aria-label="Поле бою загону"></canvas>
 
-<div class="screen on" id="hub"><div class="wrap">
-<div class="top"><h1>Загін</h1><span class="pw" id="power"></span></div>
-<p class="mats" id="mats"></p>
+<div class="screen on" id="camp">
+<canvas id="campCv" aria-hidden="true"></canvas>
+<div class="ctop"><div><h1>Загін</h1><p class="mats" id="mats"></p></div><div class="ctr"><span class="pw" id="power"></span><button class="sm ic" id="optBtn" type="button" aria-label="Налаштування">⚙</button></div></div>
+<div id="spots"></div>
+<div class="cbot"><div class="wka" id="wkAfx"></div><button class="btn" id="goQuick" type="button">В данж</button><button class="sm" id="gateBtn" type="button">Обрати данж і рівень</button></div>
+</div>
+
+<div class="screen" id="hub"><div class="wrap">
+<button class="sm back" type="button" data-back>← Табір</button>
+<div class="top"><h2 style="margin:0">Брама данжів</h2></div>
 <div class="dcard">
-<div class="dtitle">Данж</div>
 <div class="duns" id="duns" role="radiogroup" aria-label="Вибір данжу"></div>
 <p class="dtip" id="dunTip"></p>
 <div class="lvl"><button id="lvM" type="button" aria-label="Нижчий рівень">−</button><div><b id="lvN">1</b><span>рівень данжу</span></div><button id="lvP" type="button" aria-label="Вищий рівень">+</button></div>
 <p id="lvInfo"></p>
 <button class="btn" id="go" type="button">В данж</button>
 <button class="sm" id="lastRun" type="button" hidden>Лог останнього забігу</button>
-<button class="sm" id="tutBtn" type="button" hidden>Пройти навчання ще раз</button>
 </div>
-<div class="btnrow"><button class="sm" id="bestAll" type="button">Вдягнути найкраще</button><button class="sm" id="codexBtn" type="button">Кодекс аспектів</button></div>
-<h2>Герої</h2>
+</div></div>
+
+<div class="screen" id="heroes"><div class="wrap">
+<button class="sm back" type="button" data-back>← Табір</button>
+<div class="top"><h2 style="margin:0">Намети героїв</h2><span class="pw" id="power2"></span></div>
+<div class="btnrow"><button class="sm" id="bestAll" type="button">Вдягнути найкраще</button></div>
 <p class="comp" id="comp"></p>
 <div id="party" style="display:flex;flex-direction:column;gap:8px"></div>
 <div class="row"><span id="bagInfo" style="color:var(--mut);font-size:14px"></span><button class="sm" id="clean" type="button">Розібрати слабкі</button></div>
-<p class="note">У бою тапай по небезпеці: по ворогу з помаранчевою смугою касту — перерив (Страж чи Тінь самі стрибнуть до нього, Лучниця стріляє здалеку), по фіолетовій мітці — розійтись, по жовтому уламку — збір, по бульбашці навколо героя — розбити її, по хвилі — ухилитись, по кістяних шипах — зійти, по будь-якому ворогу — череп-ціль. Якщо перерив не готовий, тап ставить його в чергу. Від конусів і калюж герої ухиляються самі, свої скіли кастують теж самі. Героя можна тягнути пальцем на місце або на ворога. Картки внизу — ульти, героїзм — кнопка на полі.</p>
+</div></div>
+
+<div class="screen" id="forge"><div class="wrap">
+<button class="sm back" type="button" data-back>← Табір</button>
+<div class="top"><h2 style="margin:0">Кузня</h2></div>
+<p class="mats" id="fgMats"></p>
+<p>Покращення (+1…+5) і перековування характеристик робляться в картці предмета: відкрий героя в наметах. Тут — переплавка й аспекти.</p>
+<div class="fgrid">
+<button class="tile" id="codexBtn" type="button"><b>Кодекс аспектів</b><small id="fgCodex"></small></button>
+<button class="tile" id="clean2" type="button"><b>Переплавити слабке</b><small id="fgBag"></small></button>
+</div>
+<p class="note" id="fgInfo"></p>
+</div></div>
+
+<div class="screen" id="tasks"><div class="wrap">
+<button class="sm back" type="button" data-back>← Табір</button>
+<h2 style="margin:0">Дошка завдань</h2><p class="tmr" id="tkTime"></p>
+<p>Три завдання на день, нові — опівночі. Виконаєш усі три — отримаєш скриню дня.</p>
+<div id="tkList" class="tlist"></div>
+</div></div>
+
+<div class="screen" id="vault"><div class="wrap">
+<button class="sm back" type="button" data-back>← Табір</button>
+<h2 style="margin:0">Тижнева скарбниця</h2><p class="tmr" id="vtTime"></p>
+<div id="vtClaim"></div>
+<h3>Цей тиждень</h3>
+<div id="vtSlots" class="vslots"></div>
+<p class="note">Кожен пройдений данж наповнює скарбницю. Після скидання в понеділок обереш одну річ із відкритих комірок. Рівень речі — з твого 1-го, 4-го і 8-го найкращого забігу тижня.</p>
+</div></div>
+
+<div class="screen" id="board"><div class="wrap">
+<button class="sm back" type="button" data-back>← Табір</button>
+<div class="top"><h2 style="margin:0">Обеліск слави</h2><span class="pw" id="bdScore"></span></div>
+<div class="tagrow"><label for="tagIn">Назва загону</label><input id="tagIn" maxlength="18" autocomplete="off" placeholder="Загін без назви"><button class="sm" id="tagSave" type="button">Зберегти</button></div>
+<div class="tabs"><button class="sm pri" id="bdAll" type="button">Рейтинг</button><button class="sm" id="bdWeek" type="button">Цей тиждень</button></div>
+<div id="bdList" class="blist"></div>
+<p class="note" id="bdNote"></p>
+</div></div>
+
+<div class="screen" id="opts"><div class="wrap">
+<button class="sm back" type="button" data-back>← Табір</button>
+<h2 style="margin:0">Налаштування</h2>
 <div class="btnrow"><button class="sm" id="sfxBtn" type="button">Звук: увімк.</button><button class="sm" id="musBtn" type="button">Музика: увімк.</button></div>
+<button class="sm" id="tutBtn" type="button" hidden>Пройти навчання ще раз</button>
+<h3>Як грати</h3>
+<p class="note">У бою тапай по небезпеці: по ворогу з помаранчевою смугою касту — перерив (Страж чи Тінь самі стрибнуть до нього, Лучниця стріляє здалеку), по фіолетовій мітці — розійтись, по жовтому уламку — збір, по бульбашці навколо героя — розбити її, по хвилі — ухилитись, по кістяних шипах — зійти, по будь-якому ворогу — череп-ціль. Якщо перерив не готовий, тап ставить його в чергу. Від конусів і калюж герої ухиляються самі, свої скіли кастують теж самі. Героя можна тягнути пальцем на місце або на ворога. Картки внизу — ульти, героїзм — кнопка на полі.</p>
 <p class="note" id="saveNote"></p>
+<h3>Інструменти для тесту</h3>
+<p class="note">Зсувають календар гри, щоб перевірити щоденні завдання й скарбницю без очікування.</p>
+<div class="btnrow"><button class="sm" id="devDay" type="button">Наступний день</button><button class="sm" id="devWeek" type="button">Наступний тиждень</button><button class="sm" id="devReset" type="button">Справжня дата</button></div>
 </div></div>
 
 <div class="screen" id="sheet"><div class="wrap">

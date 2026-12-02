@@ -32,6 +32,7 @@ async def main():
         await pg.add_init_script("localStorage.setItem('zagin-alpha-save',"+json.dumps(SAVE)+")")
         await pg.goto('file://'+ROOT+'/dist/index.html'); await pg.wait_for_timeout(900)
         await pg.evaluate("(()=>{const G=__T.getG();G.tut=true;G.best={mines:{L:9,timed:true},temple:{L:4,timed:false}}})()")
+        await pg.click('#optBtn'); await pg.click('#opts [data-back]'); await pg.wait_for_timeout(300); await pg.click('#gateBtn'); await pg.wait_for_timeout(300)
         await pg.click('.dun[data-d="temple"]'); await pg.wait_for_timeout(300); await pg.screenshot(path=OUT+'/hub_duns.png')
         for d in ['temple','crypt']:
             await pg.click(f'.dun[data-d="{d}"]'); await pg.wait_for_timeout(200)
@@ -51,8 +52,7 @@ async def main():
                 await pg.evaluate("(()=>{const S=__T.getS();const e=S.enemies.find(o=>o.d.boss);e.hp=e.max*0.49})()")
                 await pg.wait_for_timeout(2200); await pg.screenshot(path=OUT+f'/boss_{d}_ritual.png')
             await pg.evaluate("(()=>{const S=__T.getS();S.over=0.01;S.result='fail'})()"); await pg.wait_for_timeout(1500)
-            await pg.click('#back') if await pg.is_visible('#back') else None
-            await pg.evaluate("document.querySelector('#res').classList.remove('on');document.querySelector('#hub').classList.add('on')")
+            await pg.click('#toHub'); await pg.wait_for_timeout(300); await pg.click('#gateBtn')
             await pg.wait_for_timeout(300)
         print('errors:', errs[:5])
         await b.close()

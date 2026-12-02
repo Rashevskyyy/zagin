@@ -22,6 +22,7 @@ async def main():
         await pg.add_init_script("localStorage.setItem('zagin-alpha-save',"+json.dumps(SAVE)+")")
         await pg.goto('file://'+ROOT+'/dist/index.html'); await pg.wait_for_timeout(900)
         await pg.evaluate("__T.getG().tut=true")
+        await pg.evaluate("__T.getG().tut=true"); await pg.click('.spot[data-p="heroes"]'); await pg.wait_for_timeout(300)
         await pg.click('.hero[data-h="seer"]'); await pg.wait_for_timeout(300); await pg.screenshot(path=OUT+'/sheet_seer.png')
         await pg.click('#shParty'); await pg.wait_for_timeout(300); await pg.screenshot(path=OUT+'/sheet_seer_add.png')
         await pg.click('#back'); await pg.wait_for_timeout(300); await pg.screenshot(path=OUT+'/hub_bad.png')
@@ -31,7 +32,7 @@ async def main():
             await pg.evaluate(f"(()=>{{const G=__T.getG();G.party={json.dumps(party)};Object.assign(G.spec,{json.dumps(spec)});G.tut=true}})()")
             await pg.click('.hero[data-h="tank"]'); await pg.wait_for_timeout(200); await pg.click('#back'); await pg.wait_for_timeout(300)
             await pg.screenshot(path=OUT+f'/hub_{name}.png')
-            await pg.click('#go'); await pg.wait_for_timeout(4500); await pg.screenshot(path=OUT+f'/fight_{name}.png')
+            await pg.evaluate("document.getElementById('go').click()"); await pg.wait_for_timeout(4500); await pg.screenshot(path=OUT+f'/fight_{name}.png')
             await pg.evaluate("(()=>{const S=__T.getS();for(const h of S.heroes)h.ult=1;})()")
             for i in range(5): await pg.evaluate(f"__T.useUlt({i})")
             await pg.wait_for_timeout(500); await pg.screenshot(path=OUT+f'/ults_{name}.png')
@@ -39,7 +40,7 @@ async def main():
             await pg.screenshot(path=OUT+f'/boss_{name}.png')
             await pg.evaluate("(()=>{const S=__T.getS();S.over=0.01;S.result='fail'})()"); await pg.wait_for_timeout(1500)
             if await pg.query_selector('#toHub'): 
-                try: await pg.click('#toHub',timeout=3000)
+                try: await pg.click('#toHub',timeout=3000); await pg.wait_for_timeout(300); await pg.click('.spot[data-p="heroes"]')
                 except Exception: pass
             await pg.wait_for_timeout(400)
         print('errors', errs[:5]); await b.close()
