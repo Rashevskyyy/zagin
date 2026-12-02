@@ -410,7 +410,7 @@ export function back(kind) {
 }
 /* ---------------- weapons (pivot = grip, pointing up) ---------------- */
 export function weapon(kind) {
-  if (kind === 'trident' || kind === 'gtrident') return part(160, 340, 80, 150, x => {
+  if (kind === 'trident' || kind === 'gtrident') return part(220, 400, 110, 230, x => {
     const M = kind === 'gtrident' ? GOLD : { f: '#c7a56a', s: '#8e7240', h: '#f0d9a8' };
     paint(x, x => P.rr(x, -4.5, -122, 9, 156, 4), { ...(kind === 'gtrident' ? GOLD : DRIFT), lw: 4.5, sx: 2, sy: 0 });
     paint(x, x => { x.beginPath(); x.moveTo(-26, -150); x.quadraticCurveTo(-24, -120, 0, -116); x.quadraticCurveTo(24, -120, 26, -150); x.lineTo(20, -148); x.quadraticCurveTo(18, -128, 0, -124); x.quadraticCurveTo(-18, -128, -20, -148); x.closePath(); }, { ...M, lw: 4, sx: 1, sy: 2 });
@@ -418,7 +418,7 @@ export function weapon(kind) {
     if (kind === 'gtrident') { paint(x, x => P.ell(x, 0, -112, 7, 7), { ...PEARL, lw: 3, sx: 1, sy: 2 }); glow(x, 0, -150, 60, '#bfe9ff', 0.45); }
     else line(x, [[-6, -96], [6, -88], [-6, -80], [6, -72]], 3, KELP.f, 0.9);
   });
-  if (kind === 'coral' || kind === 'pearlstaff') return part(200, 340, 100, 140, x => {
+  if (kind === 'coral' || kind === 'pearlstaff') return part(220, 400, 110, 210, x => {
     const big = kind === 'pearlstaff';
     paint(x, x => { x.beginPath(); x.moveTo(-4, 34); x.quadraticCurveTo(-8, -40, 2, -100); x.lineTo(10, -98); x.quadraticCurveTo(2, -40, 6, 34); x.closePath(); }, { ...(big ? GOLD : DRIFT), lw: 4.5, sx: 2, sy: 0 });
     for (const [a, h, s] of [[-0.7, 30, -1], [-0.2, 40, 1], [0.5, 34, -1], [0.9, 24, 1]]) { x.save(); x.translate(6, -96); x.rotate(a); paint(x, x => P.blob(x, [[-4, 0], [-4, -h * 0.6], [s * 10 - 4, -h * 0.8], [-2, -h], [4, -h * 0.75], [4, 0]], 0.4), { ...CORAL, lw: 3.5, sx: 1, sy: 2 }); x.restore(); }
@@ -440,7 +440,7 @@ export function weapon(kind) {
     paint(x, x => P.rr(x, -20, -18, 40, 8, 3), { f: '#6e5a48', s: '#4a3e31', lw: 4, sx: 1, sy: 2 });
     paint(x, x => P.rr(x, -5, -10, 10, 28, 4), { ...LEATHER, lw: 4, sx: 2, sy: 2 });
   });
-  if (kind === 'skullstaff') return part(200, 340, 100, 130, x => {
+  if (kind === 'skullstaff') return part(220, 400, 110, 210, x => {
     paint(x, x => { x.beginPath(); x.moveTo(-5, 34); x.quadraticCurveTo(-10, -40, -2, -104); x.lineTo(8, -104); x.quadraticCurveTo(2, -40, 5, 34); x.closePath(); }, { f: '#4a3a2e', s: '#2f241c', h: '#6e5a48', lw: 4.5, sx: 2, sy: 0 });
     glow(x, 3, -124, 56, '#7dffa0', 0.65);
     for (const sg of [-1, 1]) paint(x, x => P.blob(x, [[3, -110], [3 + sg * 22, -118], [3 + sg * 26, -142], [3 + sg * 14, -126]]), { ...BONE, lw: 3, sx: 1, sy: 1 });

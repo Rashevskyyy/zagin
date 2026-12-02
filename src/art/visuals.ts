@@ -3,6 +3,7 @@
 import * as spine from '@esotericsoftware/spine-canvas';
 import { buildHumanoid, buildBoss, buildAtlas, CLASSES } from './rig';
 import { mk, P, OUT } from './paint';
+import { itemIcon } from './icons';
 const rnd = (a, b) => a + Math.random() * (b - a);
 
 let HD = null, BD = null, HSD = null, BSD = null, ATL = null, hum = null, boss = null;
@@ -244,4 +245,4 @@ function floor(W, H, BF, k, theme) {
 
 function exportData() { init(); return { hum: hum.json, boss: boss.json, parts: { ...hum.parts, ...boss.parts }, atlasTxt: ATL.txt, atlasPage: ATL.page }; }
 
-export { init, hero, enemy, setBase, act, die, revive, tick, draw, tip, boneAt, breakPart, portrait, exportData, floor };
+export { itemIcon, init, hero, enemy, setBase, act, die, revive, tick, draw, tip, boneAt, breakPart, portrait, exportData, floor };

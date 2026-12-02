@@ -18,8 +18,11 @@ const home=h=>{const P=ROLE_POS[h.R],p=P[h.ri]||P[0];return[p[0],BF.y+BF.h-p[1]]
 
 function rollRarity(L,src){const w={g:50,b:30,p:13+L,l:5+L*0.8,m:0.5+L*0.15};if(src==='boss')w.g=0;if(src==='chest'){w.g=0;w.l*=2;w.m*=2}if(src==='vault'){w.g=0;w.b=0;w.l*=2.5;w.m*=2}
   let tot=0;for(const k in w)tot+=w[k];let x=Math.random()*tot;for(const k in w){x-=w[k];if(x<=0)return k}return 'g'}
-function genItem(L,src,hero){
-  const cpool=S&&S.heroes?S.heroes.map(o=>o.role):G.party,h=hero||cpool[ri(cpool.length)],r=rollRarity(L,src);let slot=SLOTS[ri(3)],myth=null,asp=null;
+// item level is capped (WoW-style): past the cap, power comes from rarity, upgrades, rerolls, aspects and talents
+const LOOT_CAP={mob:10,boss:10,chest:11,vault:12};
+function genItem(L0,src,hero){
+  const L=Math.min(L0,LOOT_CAP[src]||10),RL=Math.min(L0,15);
+  const cpool=S&&S.heroes?S.heroes.map(o=>o.role):G.party,h=hero||cpool[ri(cpool.length)],r=rollRarity(RL,src);let slot=SLOTS[ri(3)],myth=null,asp=null;
   if(r==='m'){const ms=MYTH.filter(m=>m.h===h||m.h==='all');myth=ms[ri(ms.length)];slot=myth.slot}
   if(r==='l'){const as=ASP.filter(a=>a.h===h||a.h==='all');asp=as[ri(as.length)]}
   const nAff=Math.min(4,{g:1,b:2,p:3,l:3,m:4}[r]+(slot==='trinket'?1:0));
@@ -148,8 +151,8 @@ function renderHub(){
   rollTime();
   $('power').textContent='Сила '+partyPow();$('power2').textContent='Сила загону '+partyPow();$('lvN').textContent=L;$('lvM').disabled=L<=1;$('lvP').disabled=L>=G.maxLvl;
   const af=afxFor(L);
-  $('lvInfo').textContent=`Рекомендована сила ${recPow(L)}. Відкрито до рівня ${G.maxLvl}. Ротація тижня: ${weekAfx(weekId()).map(a=>a.lv+'+ '+a.n).join(', ')}. `+(af.length?'Афікси: '+af.map(a=>a.n+' ('+a.d+')').join('; ')+'.':'Без афіксів.')+' Встигнеш за 2:30 — бонусна скриня, більше матеріалів і +2 рівні.';
-  $('party').innerHTML=CLASS_IDS.map(r=>{const d=CLS[r];return`<button class="hero" type="button" data-h="${r}">${ZV?`<img class="pt" alt="" src="${ptFor(r)}">`:`<span class="chip" style="background:${d.c}">${d.l}</span>`}<span class="hn"><b>${d.n} <em class="rl r-${SPECS[G.spec[r]].R}">${ROLE_N[SPECS[G.spec[r]].R]}</em></b><small>${SPECS[G.spec[r]].n} · Сила ${heroPow(r)}${G.party.includes(r)?'':' · <span class="bench">у запасі</span>'}${talFree(r)?' · <span class="free">таланти: '+talFree(r)+'</span>':''}</small></span>${upgradeFor(r)?'<span class="up">▲ є краще</span>':''}<span class="slots">${SLOTS.map(sl=>{const it=G.eq[r][sl];return`<i style="background:${it?RC(it.r):'#2b2442'}"></i>`}).join('')}</span></button>`}).join('');
+  $('lvInfo').textContent=`Рекомендована сила ${recPow(L)}${L>12?' (вище 12 рівня все вирішують покращення, таланти й гра)':''}. Відкрито до рівня ${G.maxLvl}. Ротація тижня: ${weekAfx(weekId()).map(a=>a.lv+'+ '+a.n).join(', ')}. `+(af.length?'Афікси: '+af.map(a=>a.n+' ('+a.d+')').join('; ')+'.':'Без афіксів.')+' Встигнеш за 2:30 — бонусна скриня і +1 рівень, за 2:00 — +2 рівні. Не встигнеш — рівень не зросте.';
+  $('party').innerHTML=CLASS_IDS.map(r=>{const d=CLS[r];return`<button class="hero" type="button" data-h="${r}">${ZV?`<img class="pt" alt="" src="${ptFor(r)}">`:`<span class="chip" style="background:${d.c}">${d.l}</span>`}<span class="hn"><b>${d.n} <em class="rl r-${SPECS[G.spec[r]].R}">${ROLE_N[SPECS[G.spec[r]].R]}</em></b><small>${SPECS[G.spec[r]].n} · Сила ${heroPow(r)}${G.party.includes(r)?'':' · <span class="bench">у запасі</span>'}${talFree(r)?' · <span class="free">таланти: '+talFree(r)+'</span>':''}</small></span>${upgradeFor(r)?'<span class="up" title="Є краща річ у сумці">▲ краще</span>':''}<span class="slots">${SLOTS.map(sl=>{const it=G.eq[r][sl],ic=iconFor(it,64);return`<i style="background-color:${it?RC(it.r):'#2b2442'}${ic?`;background-image:url(${ic})`:''}"></i>`}).join('')}</span></button>`}).join('');
   {const iss=partyIssue();$('comp').innerHTML=iss?`<span class="warn">⚠ ${iss}. Відкрий героя, щоб змінити спек або склад.</span>`:'Загін: '+G.party.map(c=>CLS[c].n).join(' · ');$('go').classList.toggle('dim',!!iss&&G.tut)}
   $('bagInfo').textContent='Сумка: '+G.bag.length+' / 80';$('mats').innerHTML=matsTxt();
   const any=CLASS_IDS.some(upgradeFor);$('bestAll').classList.toggle('hot',any);$('bestAll').classList.toggle('pri',any);$('bestAll').disabled=!any;
@@ -260,6 +263,8 @@ $('lvP').addEventListener('click',()=>{G.sel++;save();renderHub()});
 $('party').addEventListener('click',e=>{const b=e.target.closest('.hero');if(b){curHero=b.dataset.h;renderSheet()}});
 $('clean').addEventListener('click',cleanBag);
 $('back').addEventListener('click',renderHub);
+const trkNoun=it=>it.noun||(TRK.find(([n])=>String(it.name).includes(n))||['Оберіг'])[0];
+function iconFor(it,size){if(!ZV||!it)return'';try{return ZV.itemIcon(it.slot,it.h,tierOf(it),it.slot==='trinket'?trkNoun(it):null,(SPECS[G.spec[it.h]]||{}).wv||null,size||112)}catch(_){return''}}
 function itemCard(it,mode,cls,delay){
   const R=RAR[RX(it.r)],ei=Math.round(eip(it)),base=it.slot==='weapon'?`Урон ×${(eip(it)/100).toFixed(2)}`:it.slot==='armor'?`Здоров'я ×${(eip(it)/100).toFixed(2)}`:'Додаткова характеристика';
   const cmp=mode==='bag'||mode==='view'?cmpHtml(it):'';
@@ -270,7 +275,8 @@ function itemCard(it,mode,cls,delay){
     if(uc)btns+=`<button class="sm" type="button" data-act="up" data-id="${it.id}"${canPay(uc)?'':' disabled'}>Покращити до +${(it.up||0)+1}: ${costTxt(uc)}</button>`;
     if(canImprint(it))btns+=`<button class="sm" type="button" data-act="imp" data-id="${it.id}">Накласти аспект</button>`;
     if(mode==='bag')btns+=`<button class="sm" type="button" data-act="salv" data-id="${it.id}">${it.asp&&!G.codex.includes(it.asp)?'Розібрати й зберегти аспект':'Розібрати: +'+costTxt(salv(it))}</button>`}
-  return`<div class="item${cls?' '+cls:''}" style="--rc:${R.c}${delay!=null?';animation-delay:'+delay+'ms':''}"><span class="nm">${esc(it.name)}${it.up?' +'+it.up:''}</span><span class="mt">${R.n} · ${SLOT_N[it.slot]} · ${CLS[it.h].n} · сила ${ei}${it.aff.length&&act?' · ↻ '+costTxt(rc):''}</span><span class="af">${base}</span>${affs}${as?`<span class="as">Аспект ${esc(as.g)}: ${esc(as.d)}</span>`:''}${my?`<span class="my">${esc(my.d)}</span>`:''}${cmp}${btns?`<div class="acts">${btns}</div>`:''}</div>`;
+  const ic=iconFor(it);
+  return`<div class="item${cls?' '+cls:''}${ic?' hasic':''}" style="--rc:${R.c}${delay!=null?';animation-delay:'+delay+'ms':''}">${ic?`<img class="iic" src="${ic}" alt="">`:''}<span class="nm">${esc(it.name)}${it.up?' +'+it.up:''}</span><span class="mt">${R.n} · ${SLOT_N[it.slot]} · ${CLS[it.h].n} · сила ${ei}${it.aff.length&&act?' · ↻ '+costTxt(rc):''}</span><span class="af">${base}</span>${affs}${as?`<span class="as">Аспект ${esc(as.g)}: ${esc(as.d)}</span>`:''}${my?`<span class="my">${esc(my.d)}</span>`:''}${cmp}${btns?`<div class="acts">${btns}</div>`:''}</div>`;
 }
 function renderSheet(){
   const r=curHero,d={...SPECS[G.spec[r]],...CLS[r]},st=heroStats(r).st;renderTal(r);
@@ -604,7 +610,7 @@ function kill(e){
 }
 
 /* ---------- calls ---------- */
-function doUlt(h){sfx('ult');va(h,ATKA(h));const foes=alive(S.enemies);curTag=h.ultN;h.castFx=0.6;ring(h.x,h.y,70,'#ffcf4a');lg('Ульта: '+h.ultN+' ('+h.d.n+')',h.d.c);
+function doUlt(h){sfx('ult');sfx('u_'+h.ultId);va(h,ATKA(h));const foes=alive(S.enemies);curTag=h.ultN;h.castFx=0.6;ring(h.x,h.y,70,'#ffcf4a');lg('Ульта: '+h.ultN+' ('+h.d.n+')',h.d.c);
   if(h.ultId==='wall'){S.wall=6*h.tf.ultd;if(h.tl.has('wallHeal'))for(const o of alive(S.heroes))healHero(h,o,o.max*0.2,'Останній рубіж');if(ZV){vxWave(h.x,footY(h),'#8fb0ff',3,180);for(const o of alive(S.heroes))vxAdd({k:'shieldup',b:o,l:1})}say('Стіна щитів: −50% урону на 6 с','#8fb0ff')}
   if(h.ultId==='hymn'){S.hymn=3*h.tf.ultd;if(h.tl.has('hymnShield'))for(const o of alive(S.heroes)){const nv=o.max*0.15;if(nv>o.shield){addH(h.role,'Божественний щит',nv-o.shield,true);o.shield=nv}}if(ZV)for(const o of alive(S.heroes))vxAdd({k:'pillar',b:o,l:1.3});say('Гімн: лікування всього загону','#7dffa0')}
   if(h.ultId==='flurry'){h.ultT=5*h.tf.ultd;say('Шквал: Тінь б\'є вдвічі швидше','#c99bff')}
@@ -683,7 +689,7 @@ function heroTarget(h){
   if(!tank.dead&&tank.tgt&&targetable(tank.tgt))return tank.tgt;return nearest(h,foes);
 }
 function castSkills(h){if(!alive(S.enemies).length)return;
-  for(let i=0;i<2;i++){if(h.skT[i]>0)continue;const sk=h.sk[i];curTag=sk.n;SP=h.tf['p'+i]||1;const ok=trySkill(h,sk.id);SP=1;curTag=null;if(ok){va(h,ATKA(h));sfx({bash:'bash',wrath:'shoutS',pws:'shield',renew:'heal2',blade:'crit',fan:'skill',aimed:'aimed',multi:'arrow3',frost:'frost',blast:'boom2'}[sk.id]||'skill');h.skT[i]=sk.cd*(sk.id==='fan'&&h.st.asp.has('fanA')?0.5:1)*(h.tf['cd'+i]||1)*(i===0&&h.tl.has('bloodstorm')&&h.ultT>0?0.5:1);h.castFx=0.45;h.skFlash[i]=0.8;S.nums.push({x:h.x,y:h.y-48,txt:sk.n,c:h.d.c,t:0,lbl:true})}}}
+  for(let i=0;i<2;i++){if(h.skT[i]>0)continue;const sk=h.sk[i];curTag=sk.n;SP=h.tf['p'+i]||1;const ok=trySkill(h,sk.id);SP=1;curTag=null;if(ok){va(h,ATKA(h));sfx({bash:'bash',wrath:'shoutS',pws:'shield',renew:'heal2',blade:'crit',fan:'fan',aimed:'aimed',multi:'arrow3',frost:'frost',blast:'boom2',cleave:'cleave',thirst:'drain',smite:'smite',penance:'penance',twin:'twin',step:'step',sic:'growl',bestial:'howl',ignite:'ignite',blizzard:'blizzard',stoneskin:'stone',earthtotem:'totem',tide:'tide',springtotem:'totemW'}[sk.id]||'skill');h.skT[i]=sk.cd*(sk.id==='fan'&&h.st.asp.has('fanA')?0.5:1)*(h.tf['cd'+i]||1)*(i===0&&h.tl.has('bloodstorm')&&h.ultT>0?0.5:1);h.castFx=0.45;h.skFlash[i]=0.8;S.nums.push({x:h.x,y:h.y-48,txt:sk.n,c:h.d.c,t:0,lbl:true})}}}
 function trySkill(h,id){const foes=alive(S.enemies),t=h.tgt&&!h.tgt.dead?h.tgt:null,base=h.d.dmg*h.st.dmgMul*SP,big=e=>e.d.boss||e.d.fore,TL=h.tl;
   switch(id){
   case 'bash':{if(!t||dist(h,t)-t.r-h.r>h.d.range+12)return false;const tg=h.st.asp.has('bashA')?foes.filter(e=>dist(e,h)-e.r<70):[t];for(const e of tg){dealDmg(e,base*2,h);if(!big(e)&&!e.dead)e.stun=Math.max(e.stun||0,(h.st.asp.has('bashA')?2:1.2)+(TL.has('bashStun')?0.8:0))}if(TL.has('bashShield')){const a=h.max*0.08;h.shield+=a;addH(h.role,'Щитоносець',a,true)}burst(t.x,t.y,'#8fb0ff',10,200);if(ZV)vxImpact('bash',t.x,bodyY(t));return true}
@@ -751,7 +757,7 @@ function heroUpdate(h,dt){
   else if(d>h.d.range*0.92)moveTo(h,t.x,t.y,h.d.speed,dt);
 }
 function heroAttack(h,t,haste){
-  h.cd=h.d.cd*haste;h.swing=0.14;h.hits++;va(h,ATKA(h));h.faceT=t;const AK=h.sp.atk;if(ZV&&AK==='melee')vxSlash(h,t,h.role==='rogue'?'#dcc4ff':h.sp.wv==='fury'?'#ffb08a':'#e4ecff',h.role==='rogue'?0.85:h.sp.wv==='fury'?1.3:1.15,h.role==='rogue');sfx(AK==='arrow'?'arrow':AK==='fire'?'fire':AK==='melee'?'hit':AK==='frost'?'frost':'zap');let d=h.d.dmg*h.st.dmgMul;
+  h.cd=h.d.cd*haste;h.swing=0.14;h.hits++;va(h,ATKA(h));h.faceT=t;const AK=h.sp.atk;if(ZV&&AK==='melee')vxSlash(h,t,h.role==='rogue'?'#dcc4ff':h.sp.wv==='fury'?'#ffb08a':'#e4ecff',h.role==='rogue'?0.85:h.sp.wv==='fury'?1.3:1.15,h.role==='rogue');sfx(AK==='arrow'?'arrow':AK==='fire'?'fire':AK==='frost'?'frost':AK==='melee'?(h.role==='rogue'?'slice':h.sp.wv==='fury'?'heavy':h.role==='seer'?'stoneHit':'sword'):h.sp.chain?'water':'holy');let d=h.d.dmg*h.st.dmgMul;
   if(h.st.asp.has('echo')&&h.hits%3===0)d*=2;
   if(h.tl.has('rhythm')&&h.hits%4===0)d*=2;
   if(h.tl.has('rampage')&&Math.random()<0.15)h.skT[0]=0;
@@ -845,27 +851,27 @@ function bossTick(e,dt,t,heroes,mul){const L=S.L,d=e.d;
 /* dungeon mechanics: bubbles, tide, bone spikes, raised dead, phylactery ritual */
 function trapBubble(n,src){const pool=alive(S.heroes).filter(h=>h.R!=='tank'&&!h.bub).sort(()=>Math.random()-0.5).slice(0,n);
   for(const h of pool){const b=mkEnemy('bubble',h.x,h.y,src.d.boss?1:0.8);b.h=h;b.life=0;b.dur=8;h.bub=b;h.mv=null;h.hold=0;h.kickOrder=null;h.fear=0;h.charm=null;h.stun=0;S.enemies.push(b);if(ZV)vxImpact('frost',h.x,bodyY(h));burst(h.x,h.y,'#9fe8ff',14,200)}
-  if(pool.length){sfx('soak');S.slowT=0.6;say(pool.length>1?'Бульбашки! Тапни — загін розіб\'є':'Бульбашка на '+pool[0].d.n+'! Тапни її','#8fd8ff');lg('Бульбашка: '+pool.map(h=>h.d.n).join(', '),'#8fd8ff')}}
+  if(pool.length){sfx('bubble');S.slowT=0.6;say(pool.length>1?'Бульбашки! Тапни — загін розіб\'є':'Бульбашка на '+pool[0].d.n+'! Тапни її','#8fd8ff');lg('Бульбашка: '+pool.map(h=>h.d.n).join(', '),'#8fd8ff')}}
 function freeStatic(o){o.dead=true;o.hp=0;o.mark=false;if(o.h){o.h.bub=null;o.h=null}}
 function staticTick(e,dt){e.flash-=dt;if(e.d.orb){if(S.phase!=='fight')return;e.life+=dt;if(e.life>=e.dur){freeStatic(e);sfx('boom');S.shake=Math.max(S.shake,9);if(ZV)vxImpact('boomBig',e.x,e.y-28);for(const h of alive(S.heroes))dmgHero(h,(0.2+0.01*(S.L-1))*h.max,false,null,'Вибухова сфера');lg('Сфера вибухнула','#ffb35a')}return}
   if(!e.d.bubble)return;const h=e.h;if(!h||h.dead){freeStatic(e);return}e.x=h.x;e.y=h.y;if(S.phase!=='fight')return;e.life+=dt;
   if(e.life>=e.dur){freeStatic(e);S.missed++;dmgHero(h,(0.6+0.02*(S.L-1))*h.max,false,null,'Бульбашка (лопнула)');lg('Бульбашка лопнула на '+h.d.n,'#ff6b6b');burst(h.x,h.y,'#9fe8ff',26,300);sfx('pop');if(ZV)vxImpact('frost',h.x,bodyY(h))}}
 function startWave(e){const cxm=BF.x+BF.w/2,hs=alive(S.heroes),lc=hs.filter(h=>h.x<cxm).length,side=lc>=hs.length-lc?-1:1;
-  S.wave={side,x0:side<0?BF.x:cxm-34,x1:side<0?cxm+34:BF.x+BF.w,t:0,tel:3.4};sfx('soak');S.slowT=0.8;say('Приплив! Тапни хвилю — ухилитись','#8fd8ff');lg('Приплив з '+(side<0?'лівого':'правого')+' боку','#8fd8ff')}
+  S.wave={side,x0:side<0?BF.x:cxm-34,x1:side<0?cxm+34:BF.x+BF.w,t:0,tel:3.4};sfx('wave');S.slowT=0.8;say('Приплив! Тапни хвилю — ухилитись','#8fd8ff');lg('Приплив з '+(side<0?'лівого':'правого')+' боку','#8fd8ff')}
 function explTick(dt){if(!S.afx.includes('expl')||S.phase!=='fight'||S.over)return;S.explT-=dt;if(S.explT>0)return;S.explT=rand(8,11);if(alive(S.enemies).filter(e=>e.d.orb).length>=3||!alive(S.enemies).some(e=>!e.d.static))return;
-  const c=partyC(),a=rand(0,6.283),r=rand(70,150),o=mkEnemy('orb',clamp(c.x+Math.cos(a)*r,BF.x+40,BF.x+BF.w-40),clamp(c.y+Math.sin(a)*r,BF.y+120,BF.y+BF.h-40));o.life=0;o.dur=6;S.enemies.push(o);sfx('pop');if(ZV)vxAdd({k:'ring',x:o.x,y:o.y+6,r:4,R:34,l:0.35,c:'#ffb35a'})}
+  const c=partyC(),a=rand(0,6.283),r=rand(70,150),o=mkEnemy('orb',clamp(c.x+Math.cos(a)*r,BF.x+40,BF.x+BF.w-40),clamp(c.y+Math.sin(a)*r,BF.y+120,BF.y+BF.h-40));o.life=0;o.dur=6;S.enemies.push(o);sfx('orb');if(ZV)vxAdd({k:'ring',x:o.x,y:o.y+6,r:4,R:34,l:0.35,c:'#ffb35a'})}
 function waveTick(dt){const w=S.wave;if(!w)return;w.t+=dt;
   if(!w.hit&&w.t>=w.tel){w.hit=true;w.ht=0;let n=0;for(const h of alive(S.heroes))if(!h.bub&&h.x>=w.x0-h.r*0.5&&h.x<=w.x1+h.r*0.5){dmgHero(h,(0.55+0.02*(S.L-1))*h.max,false,null,'Приплив');h.x+=(w.side<0?1:-1)*60;inBF(h);n++}
     S.shake=Math.max(S.shake,10);sfx('boom');lg(n?'Приплив зачепив: '+n:'Від припливу ухилились',n?'#ffb35a':'#7dffa0');if(!n)S.mechOk++;
     if(ZV){const ex=w.side<0?w.x1:w.x0;for(let i=0;i<26;i++){const y=rand(BF.y+60,BF.y+BF.h-10);vpart(ex+rand(-10,10),y,(w.side<0?1:-1)*rand(60,180),-rand(20,90),rand(0.4,0.8),i%2?'#bfe9ff':'#ffffff',rand(2,4),{drag:2})}}}
   if(w.hit){w.ht+=dt;if(w.ht>0.6)S.wave=null}}
-function startSpikes(e){for(const h of alive(S.heroes))if(!h.bub)S.zones.push({x:h.x,y:h.y,r:46,t:0,tel:2.6,spike:true,pct:0.45+0.02*(S.L-1),nm:'Кістяні шипи'});sfx('mark');S.slowT=0.8;say('Кістяні шипи! Тапни — зійти','#e6d6ff')}
+function startSpikes(e){for(const h of alive(S.heroes))if(!h.bub)S.zones.push({x:h.x,y:h.y,r:46,t:0,tel:2.6,spike:true,pct:0.45+0.02*(S.L-1),nm:'Кістяні шипи'});sfx('spikes');S.slowT=0.8;say('Кістяні шипи! Тапни — зійти','#e6d6ff')}
 function raiseDead(n){const P=[[BF.x+60,BF.y+150],[BF.x+BF.w-60,BF.y+150],[BF.x+60,BF.y+BF.h-60],[BF.x+BF.w-60,BF.y+BF.h-60]].sort(()=>Math.random()-0.5).slice(0,n);
   for(const [x,y] of P){const o=mkEnemy('skel',x,y,0.5);S.enemies.push(o);if(ZV){vxImpact('shadow',x,y-10);vxAdd({k:'ring',x,y:y+10,r:6,R:40,l:0.4,c:'#b48cff'})}burst(x,y,'#b48cff',14,200)}
   sfx('warn');say('Мертві повстають!','#c99bff');lg('Владика підняв кістяків: '+n,'#c99bff')}
 function startRitual(e){e.ritDone=true;e.immune=true;e.ab=null;e.cast={k:'ritual',n:'Ритуал філактерій',t:0,dur:18,kick:false};e.ritual=true;S.zones=S.zones.filter(z=>!z.spike);
   for(const [x,y] of [[BF.x+86,BF.y+176],[BF.x+BF.w-86,BF.y+176],[BF.x+BF.w/2,BF.y+BF.h-70]]){const o=mkEnemy('phyl',x,y);S.enemies.push(o);if(ZV)vxImpact('shadow',x,y-30)}
-  say('Ритуал! Розбий філактерії — тапай їх по черзі','#c99bff');lg('Кістяний Владика почав ритуал','#c99bff');sfx('shout');S.slowT=0.8;S.shake=8;if(ZV)vxWave(e.x,footY(e),'#b48cff',4,320)}
+  say('Ритуал! Розбий філактерії — тапай їх по черзі','#c99bff');lg('Кістяний Владика почав ритуал','#c99bff');sfx('ritual');S.slowT=0.8;S.shake=8;if(ZV)vxWave(e.x,footY(e),'#b48cff',4,320)}
 function ritualTick(e,dt){const c=e.cast;if(!c||c.k!=='ritual'){e.ritual=false;e.immune=false;return}c.t+=dt;
   const left=alive(S.enemies).filter(o=>o.d.phyl);
   if(!left.length){S.mechOk+=2;e.cast=null;e.ritual=false;e.immune=false;e.stun=4;e.vuln=8;e.vulnK=0.25;e.abil=Math.max(e.abil,2);sfx('break');S.shake=12;S.stop=0.1;say('Ритуал зірвано! Владика вразливий','#7dffa0');lg('Ритуал зірвано','#7dffa0');if(ZV)vxImpact('crystalBig',e.x,bodyY(e));return}
@@ -983,7 +989,7 @@ $('tbLoot').addEventListener('click',()=>tab('loot'));$('tbLog').addEventListene
 $('lastRun').addEventListener('click',()=>{tab('log');show('res')});
 function showResult(){
   mode='hub';const L=S.L,res=S.result;
-  const ml0=G.maxLvl;if(res==='timed')G.maxLvl=Math.max(G.maxLvl,L+2);else if(res==='done')G.maxLvl=Math.max(G.maxLvl,L+1);const talNew=TAL_LV.findIndex(v=>ml0<v&&G.maxLvl>=v);
+  const ml0=G.maxLvl;const step=res==='timed'?(S.t<=S.limit*0.8?2:1):0;if(step)G.maxLvl=Math.max(G.maxLvl,L+step);const talNew=TAL_LV.findIndex(v=>ml0<v&&G.maxLvl>=v);
   if(res!=='fail')G.sel=Math.min(G.maxLvl,L+1);
   if(res!=='fail'){G.wk.runs.push({L,d:S.dun,timed:res==='timed'});if(G.wk.runs.length>40)G.wk.runs.sort((a,b)=>b.L-a.L).splice(40);dprog('run',1);dprog('boss',1);dprog('dun:'+S.dun,1);if(res==='timed')dprog('timed',1);if(S.deaths===0)dprog('clean',1)}
   dprog('kicks',S.kicks);dprog('mech',S.mechOk);dprog('epic',S.loot.filter(it=>RX(it.r)>=3).length);
@@ -993,7 +999,7 @@ function showResult(){
   G.bag.push(...loot);
   if(G.bag.length>80){G.bag.sort((a,b)=>RX(b.r)-RX(a.r)||eip(b)-eip(a));for(const it of G.bag.splice(80)){gain(salv(it));if(it.asp&&!G.codex.includes(it.asp))G.codex.push(it.asp)}}
   save();
-  $('rT').textContent=curDun().n+' · '+(res==='timed'?`Рівень ${L} вчасно · відкрито до ${G.maxLvl}`:res==='done'?`Рівень ${L} пройдено · відкрито до ${G.maxLvl}`:`Рівень ${L}: загін здався`);
+  $('rT').textContent=curDun().n+' · '+(res==='timed'?`Рівень ${L} вчасно${step===2?' і швидко':''} · відкрито до ${G.maxLvl}`:res==='done'?`Рівень ${L} пройдено без часу · рівень не зріс`:`Рівень ${L}: загін здався`);
   $('rS').textContent=`Час ${Math.floor(S.t/60)}:${String(Math.floor(S.t%60)).padStart(2,'0')} з 2:30 · смерті ${S.deaths} · вайпи ${S.wipes} · перервано ${S.kicks} · пропущено кастів ${S.missed}`+(res==='timed'?' · бонусна скриня':'')+' · нагорода: '+costTxt(rw)+(talNew>=0?` · відкрито ${talNew+1}-й ряд талантів!`:'');if(talNew>=0)setTimeout(()=>{toast('Новий ряд талантів! Відкрий героя в наметах');sfx('imprint')},700);
   const wasTut=!!S.tut;if(wasTut){G.tut=true;save()}
   const cnt={};for(const it of loot)cnt[it.r]=(cnt[it.r]||0)+1;const rev=loot.slice().reverse();
@@ -1191,7 +1197,7 @@ function draw(){
   if(S.tut&&S.tut.step){cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);drawTut()}
 }
 function loop(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(mode==='fight'&&S&&!S.paused)update(dt);musicTick();if(mode==='fight')draw();else if(campOn)drawCamp(dt);requestAnimationFrame(loop)}
-bindAudio({G:()=>G,mode:()=>mode,S:()=>S,rooms:()=>S?S.rooms.length-1:4});
+bindAudio({G:()=>G,mode:()=>mode,S:()=>S,rooms:()=>S?S.rooms.length-1:4,camp:()=>campOn,dun:()=>S?S.dun:G.dun});
 renderHub();requestAnimationFrame(loop);
-if(globalThis.__ZTEST)globalThis.__T={TALENTS,mark:toggleMark,DUNGEONS,setDun:id=>{G.dun=id},start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER:CLASS_IDS,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
+if(globalThis.__ZTEST)globalThis.__T={sfx,TALENTS,upCost,canPay,pay,eip,partyPow,mark:toggleMark,DUNGEONS,setDun:id=>{G.dun=id},start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER:CLASS_IDS,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
 }

@@ -384,7 +384,7 @@ export function weapon(kind, t) {
     if (t >= 3) for (const [a, b] of [[-30, -36], [30, -36], [0, 44]]) { P.ell(x, a * 0.92, b * 0.92, 4, 4); x.fillStyle = T.tr; x.fill(); x.lineWidth = 2.5; x.strokeStyle = OUT; x.stroke(); }
     if (t === 5) glow(x, 0, 0, 70, '#ff4f8b', 0.4);
   });
-  if (kind === 'staff' || kind === 'wand') return part(160, 320, 80, 120, x => {
+  if (kind === 'staff' || kind === 'wand') return part(160, 360, 80, 200, x => {
     const L = kind === 'staff' ? 132 : 118;
     paint(x, x => P.rr(x, -5, -L + 30, 10, L + 10, 5), { ...WOOD, lw: 4.5, sx: 2, sy: 0, hl: x => x.fillRect(-3, -L + 34, 2, L - 10) });
     curve(x, [-5, -40], [0, -44], [5, -38], 2.5); curve(x, [-5, 0], [0, -4], [5, 2], 2.5);
@@ -442,7 +442,7 @@ export function weapon(kind, t) {
     if (t >= 1) gem(x, 0, -17, 5 + t, T.g);
     if (t >= 4) glow(x, 0, -L / 2, L * 0.55, T.g, t === 5 ? 0.5 : 0.32);
   });
-  if (kind === 'scepter') return part(180, 300, 90, 140, x => {
+  if (kind === 'scepter') return part(180, 360, 90, 200, x => {
     paint(x, x => P.rr(x, -5, -96, 10, 126, 5), { f: '#e8c76a', s: '#b08a34', h: '#fff2c0', lw: 4.5, sx: 2, sy: 0 });
     const sc = t ? T.f : '#f2cf5a', ss = t ? T.s : '#b8902e';
     for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; paint(x, x => P.poly(x, [[Math.cos(a) * 14, -112 + Math.sin(a) * 14], [Math.cos(a + 0.2) * 28, -112 + Math.sin(a + 0.2) * 28], [Math.cos(a + 0.4) * 14, -112 + Math.sin(a + 0.4) * 14]], 1), { f: sc, s: ss, lw: 3, sx: 1, sy: 1 }); }
@@ -451,7 +451,7 @@ export function weapon(kind, t) {
     if (t >= 2) gem(x, 0, -112, 6 + t * 0.6, T.g);
     paint(x, x => P.ell(x, 0, -88, 9, 5), { f: sc, s: ss, lw: 3.5, sx: 1, sy: 2 });
   });
-  if (kind === 'icestaff') return part(180, 320, 90, 130, x => {
+  if (kind === 'icestaff') return part(180, 380, 90, 220, x => {
     paint(x, x => P.rr(x, -5, -104, 10, 136, 5), { f: '#9fb6c8', s: '#6c8496', h: '#e1eef7', lw: 4.5, sx: 2, sy: 0 });
     const ic = '#c9eeff';
     glow(x, 0, -124, 46 + t * 6, '#9fe8ff', 0.5);
@@ -465,7 +465,7 @@ export function weapon(kind, t) {
     const rc = t ? T.g : '#ffcf4a'; x.save(); x.globalAlpha = 0.9; line(x, [[-6, -112], [0, -104], [6, -112]], 3, rc, 1); x.restore();
     if (t >= 3) glow(x, 0, -100, 40, rc, 0.45);
   });
-  if (kind === 'springstaff') return part(180, 320, 90, 130, x => {
+  if (kind === 'springstaff') return part(180, 380, 90, 220, x => {
     paint(x, x => { x.beginPath(); x.moveTo(-4, 30); x.quadraticCurveTo(-10, -40, 4, -96); x.lineTo(12, -94); x.quadraticCurveTo(-2, -40, 6, 30); x.closePath(); }, { ...WOOD, lw: 4.5, sx: 2, sy: 0 });
     for (const sg of [-1, 1]) paint(x, x => P.blob(x, [[6, -96], [6 + sg * 18, -112], [6 + sg * 14, -134], [6 + sg * 8, -118]]), { ...WOOD, lw: 3.5, sx: 1, sy: 1 });
     const oc = t ? T.g : '#7dffd0'; glow(x, 6, -120, 40 + t * 6, oc, 0.7);
@@ -477,7 +477,7 @@ export function weapon(kind, t) {
     paint(x, x => P.rr(x, -34, -128, 68, 40, 9), { f: '#9aa0ae', s: '#686d7a', h: '#d9dde6', lw: 5, sx: 5, sy: 6, hl: x => { x.fillRect(-28, -124, 40, 5); } });
     paint(x, x => P.rr(x, -38, -122, 10, 28, 3), { f: '#6b5a48', s: '#4a3e31', lw: 3.5, sx: 1, sy: 1 }); paint(x, x => P.rr(x, 28, -122, 10, 28, 3), { f: '#6b5a48', s: '#4a3e31', lw: 3.5, sx: 1, sy: 1 });
   });
-  if (kind === 'totem') return part(180, 320, 90, 120, x => {
+  if (kind === 'totem') return part(180, 360, 90, 190, x => {
     paint(x, x => P.rr(x, -5, -118, 10, 140, 5), { ...WOOD, lw: 4.5, sx: 2, sy: 0 });
     paint(x, x => P.blob(x, [[-16, -120], [-14, -146], [0, -154], [14, -146], [16, -120], [6, -112], [-6, -112]]), { f: '#efe5cf', s: '#c2b28f', lw: 4.5, sx: 2, sy: 3 });
     x.fillStyle = OUT; P.ell(x, -5, -132, 4, 5); x.fill(); P.ell(x, 6, -132, 4, 5); x.fill();

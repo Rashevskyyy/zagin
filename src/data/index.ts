@@ -83,7 +83,8 @@ export const DAILY=[
  {k:'epic',n:'Здобудь 3 епічні або кращі речі',need:3,rw:{ore:10,cry:2}},
  {k:'salv',n:'Розбери 8 речей',need:8,rw:{ore:15}},
  {k:'up',n:'Покращ 2 речі',need:2,rw:{cry:2}}];
-export const recPow=L=>Math.round(100*Math.pow(1.1,L-1));
+// gear from dungeons caps at item level 10-12, so the recommendation plateaus: higher keys are about upgrades, talents and play
+export const recPow=L=>Math.round(100*Math.pow(1.1,Math.min(L,12)-1));
 
 /* ================= loot ================= */
 export const RAR=[{id:'w',n:'Звичайна',c:'#b9b4c9'},{id:'g',n:'Незвичайна',c:'#62d26f'},{id:'b',n:'Рідкісна',c:'#4ea6ff'},{id:'p',n:'Епічна',c:'#b97cff'},{id:'l',n:'Легендарна',c:'#ff9b2e'},{id:'m',n:'Міфічна',c:'#ff4f8b'}];
