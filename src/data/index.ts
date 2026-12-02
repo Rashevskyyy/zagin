@@ -76,3 +76,22 @@ export const MYTH=[
  {id:'storm',h:'hunt',slot:'weapon',n:'Буревісник',d:'Кожна 5-та стріла — блискавка по 4 цілях'},
  {id:'eye',h:'mage',slot:'weapon',n:'Око бурі',d:'Фаєрбол перескакує ще на 2 цілі (60%)'},
  {id:'crown',h:'all',slot:'trinket',n:'Корона Кристалорога',d:'Ульта спрацьовує двічі'}];
+
+/* ---------- classes & specs ---------- */
+// A class owns gear and look; a spec sets the role (tank/heal/mdps/rdps), stats, basic attack, skills and ult.
+export const CLASS_IDS=['tank','heal','rogue','hunt','mage'];
+export const CLS={tank:{n:'Страж',l:'С',c:'#6f8fd8'},heal:{n:'Жриця',l:'Ж',c:'#f2dc8a'},rogue:{n:'Тінь',l:'Т',c:'#b36cf0'},hunt:{n:'Лучниця',l:'Л',c:'#6fd48a'},mage:{n:'Маг',l:'М',c:'#ff8a4a'}};
+export const ROLE_N={tank:'Танк',heal:'Хіл',mdps:'Ближній бій',rdps:'Дальній бій'};
+export const ROLE_RANK={tank:0,heal:1,mdps:2,rdps:3};
+export const SKILLS={};for(const r in SK)for(const s of SK[r])SKILLS[s.id]=s;
+export const ULTS={wall:{n:'Стіна щитів'},hymn:{n:'Гімн'},flurry:{n:'Шквал'},volley:{n:'Залп'},meteor:{n:'Метеор'}};
+const st=k=>{const{n,l,c,...rest}=HDEF[k];return rest};
+export const SPECS={
+ 'tank.def':{cls:'tank',n:'Оборона',R:'tank',atk:'melee',sk:['bash','wrath'],ult:'wall',...st('tank')},
+ 'heal.light':{cls:'heal',n:'Світло',R:'heal',atk:'holy',sk:['pws','renew'],ult:'hymn',...st('heal')},
+ 'rogue.poison':{cls:'rogue',n:'Отрута',R:'mdps',atk:'melee',sk:['blade','fan'],ult:'flurry',...st('rogue')},
+ 'hunt.marks':{cls:'hunt',n:'Стрілець',R:'rdps',atk:'arrow',sk:['aimed','multi'],ult:'volley',...st('hunt')},
+ 'mage.fire':{cls:'mage',n:'Вогонь',R:'rdps',atk:'fire',sk:['frost','blast'],ult:'meteor',...st('mage')},
+};
+export const DEF_SPEC={tank:'tank.def',heal:'heal.light',rogue:'rogue.poison',hunt:'hunt.marks',mage:'mage.fire'};
+export const ROLE_POS={tank:[[270,188]],heal:[[270,58]],mdps:[[215,148],[325,152],[150,176]],rdps:[[165,83],[375,83],[100,122],[440,122]]};

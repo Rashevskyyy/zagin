@@ -1,7 +1,7 @@
 // @ts-nocheck
 // Game: items, save, camp UI, combat simulation, rendering, input.
 import * as ZC from './art/visuals';
-import {HDEF,ORDER,HOFF,ULT_N,SK,EDEF,ROOMS,AFX,recPow,RAR,RX,RC,SLOTS,SLOT_N,NOUN,TRK,ADJ,GI,AFF,ASP,MYTH} from './data';
+import {CLASS_IDS,CLS,ROLE_N,ROLE_RANK,SKILLS,ULTS,SPECS,DEF_SPEC,ROLE_POS,HDEF,ORDER,HOFF,ULT_N,SK,EDEF,ROOMS,AFX,recPow,RAR,RX,RC,SLOTS,SLOT_N,NOUN,TRK,ADJ,GI,AFF,ASP,MYTH} from './data';
 import {SND,audioInit,applyVol,tone,noise,arp,LIM,sfx,PROG,musicTick,bindAudio} from './audio';
 export function boot(){
 const $=id=>document.getElementById(id);
@@ -12,12 +12,12 @@ const adiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FONT='Rubik,system-ui,sans-serif';
-const home=r=>[HOFF[r][0],BF.y+BF.h-HOFF[r][1]];
+const home=h=>{const P=ROLE_POS[h.R],p=P[h.ri]||P[0];return[p[0],BF.y+BF.h-p[1]]};
 
 function rollRarity(L,src){const w={g:50,b:30,p:13+L,l:5+L*0.8,m:0.5+L*0.15};if(src==='boss')w.g=0;if(src==='chest'){w.g=0;w.l*=2;w.m*=2}
   let tot=0;for(const k in w)tot+=w[k];let x=Math.random()*tot;for(const k in w){x-=w[k];if(x<=0)return k}return 'g'}
 function genItem(L,src,hero){
-  const h=hero||ORDER[ri(5)],r=rollRarity(L,src);let slot=SLOTS[ri(3)],myth=null,asp=null;
+  const cpool=S&&S.heroes?S.heroes.map(o=>o.role):G.party,h=hero||cpool[ri(cpool.length)],r=rollRarity(L,src);let slot=SLOTS[ri(3)],myth=null,asp=null;
   if(r==='m'){const ms=MYTH.filter(m=>m.h===h||m.h==='all');myth=ms[ri(ms.length)];slot=myth.slot}
   if(r==='l'){const as=ASP.filter(a=>a.h===h||a.h==='all');asp=as[ri(as.length)]}
   const nAff=Math.min(4,{g:1,b:2,p:3,l:3,m:4}[r]+(slot==='trinket'?1:0));
@@ -45,9 +45,9 @@ const costTxt=c=>[c.ore?c.ore+' руди':'',c.cry?c.cry+' крист.':'',c.ess
 const W8={dps:{dmg:1,aspd:.9,crit:1.1,critd:.45,boss:.5,exec:.35,hp:.35,dr:.6,ult:.3,kick:.25,leech:1.5,heal:0},
  tank:{dmg:.4,aspd:.3,crit:.3,critd:.12,boss:.2,exec:.1,hp:1,dr:1.6,ult:.3,kick:.4,leech:2,heal:0},
  heal:{dmg:.1,aspd:.35,crit:.1,critd:0,boss:0,exec:0,hp:.6,dr:.8,ult:.45,kick:0,leech:.2,heal:1.2}};
-const grp=h=>h==='tank'?'tank':h==='heal'?'heal':'dps';
+const grp=h=>{const R=(SPECS[G.spec&&G.spec[h]]||SPECS[DEF_SPEC[h]]).R;return R==='tank'?'tank':R==='heal'?'heal':'dps'};
 function itemScore(it){if(!it)return 0;const w=W8[grp(it.h)],e=eip(it);let s=0;
-  if(it.slot==='weapon')s+=e*(it.h==='heal'?0.15:1);if(it.slot==='armor')s+=e*(it.h==='tank'?1:0.6);
+  const g0=grp(it.h);if(it.slot==='weapon')s+=e*(g0==='heal'?0.15:1);if(it.slot==='armor')s+=e*(g0==='tank'?1:0.6);
   for(const a of it.aff)s+=affVal(it,a)*(w[a.k]||0);if(it.asp)s+=25;if(it.myth)s+=60;return s}
 function statMap(it){const m={};if(it)for(const a of it.aff)m[a.k]=(m[a.k]||0)+affVal(it,a);return m}
 function cmpHtml(it){const eq=G.eq[it.h][it.slot],a=statMap(it),b=statMap(eq),lines=[];
@@ -71,11 +71,11 @@ function rerollAffix(it,i){const L=itemL(it),have=new Set(it.aff.map(a=>a.k));co
 
 /* ================= save ================= */
 let G={v:1,maxLvl:1,sel:1,seq:1,eq:{},bag:[],t:0};
-function freshSave(){G={v:1,maxLvl:1,sel:1,seq:1,eq:{},bag:[],t:0,mat:{ore:0,cry:0,ess:0},codex:[],opts:{sfx:true,music:true},tut:false};for(const h of ORDER)G.eq[h]={weapon:starter(h,'weapon'),armor:starter(h,'armor'),trinket:null}}
+function freshSave(){G={v:1,maxLvl:1,sel:1,seq:1,eq:{},bag:[],t:0,mat:{ore:0,cry:0,ess:0},codex:[],opts:{sfx:true,music:true},tut:false};G.spec={...DEF_SPEC};G.party=CLASS_IDS.slice(0,5);for(const h of CLASS_IDS)G.eq[h]={weapon:starter(h,'weapon'),armor:starter(h,'armor'),trinket:null}}
 freshSave();
 const LS='zagin-alpha-save';
 try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.v===1&&s.eq)G=s}catch(_){}
-function norm(){if(!G.mat)G.mat={ore:0,cry:0,ess:0};if(!G.codex)G.codex=[];if(!G.opts)G.opts={sfx:true,music:true};if(G.tut===undefined)G.tut=G.maxLvl>1||G.bag.length>0}norm();
+function norm(){if(!G.mat)G.mat={ore:0,cry:0,ess:0};if(!G.spec)G.spec={};for(const c of CLASS_IDS){if(!G.spec[c]||!SPECS[G.spec[c]])G.spec[c]=DEF_SPEC[c];if(!G.eq[c])G.eq[c]={weapon:starter(c,'weapon'),armor:starter(c,'armor'),trinket:null}}if(!G.party||G.party.length!==5)G.party=CLASS_IDS.slice(0,5);if(!G.codex)G.codex=[];if(!G.opts)G.opts={sfx:true,music:true};if(G.tut===undefined)G.tut=G.maxLvl>1||G.bag.length>0}norm();
 let dbRef=null,writing=false,dirty=false,saveTimer=null;
 function save(){G.t=Date.now();try{localStorage.setItem(LS,JSON.stringify(G))}catch(_){}dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(flush,900)}
 async function flush(){if(!dbRef||writing||!dirty)return;writing=true;dirty=false;try{await dbRef.set(JSON.parse(JSON.stringify(G)))}catch(e){dirty=true}writing=false;if(dirty)saveTimer=setTimeout(flush,1500)}
@@ -101,7 +101,7 @@ function statsFor(role){
     boss:1+s.boss/100,exec:1+s.exec/100,leech:s.leech/100+(asp.has('vamp')?0.04:0),asp,myth}
 }
 const heroPow=role=>Math.round(SLOTS.reduce((a,sl)=>a+(G.eq[role][sl]?eip(G.eq[role][sl]):85),0)/3);
-const partyPow=()=>Math.round(ORDER.reduce((a,h)=>a+heroPow(h),0)/5);
+const partyPow=()=>Math.round(G.party.reduce((a,h)=>a+heroPow(h),0)/G.party.length);
 
 /* ================= camp UI ================= */
 let curHero='tank';
@@ -112,9 +112,9 @@ function renderHub(){
   $('power').textContent='Сила загону '+partyPow();$('lvN').textContent=L;$('lvM').disabled=L<=1;$('lvP').disabled=L>=G.maxLvl;
   const af=AFX.filter(a=>L>=a.lv);
   $('lvInfo').textContent=`Рекомендована сила ${recPow(L)}. Відкрито до рівня ${G.maxLvl}. `+(af.length?'Афікси: '+af.map(a=>a.n+' ('+a.d+')').join('; ')+'.':'Без афіксів.')+' Встигнеш за 2:30 — бонусна скриня, більше матеріалів і +2 рівні.';
-  $('party').innerHTML=ORDER.map(r=>{const d=HDEF[r];return`<button class="hero" type="button" data-h="${r}">${ZV?`<img class="pt" alt="" src="${ptFor(r)}">`:`<span class="chip" style="background:${d.c}">${d.l}</span>`}<span class="hn"><b>${d.n}</b><small>Сила ${heroPow(r)}</small></span>${upgradeFor(r)?'<span class="up">▲ є краще</span>':''}<span class="slots">${SLOTS.map(sl=>{const it=G.eq[r][sl];return`<i style="background:${it?RC(it.r):'#2b2442'}"></i>`}).join('')}</span></button>`}).join('');
+  $('party').innerHTML=CLASS_IDS.map(r=>{const d=CLS[r];return`<button class="hero" type="button" data-h="${r}">${ZV?`<img class="pt" alt="" src="${ptFor(r)}">`:`<span class="chip" style="background:${d.c}">${d.l}</span>`}<span class="hn"><b>${d.n}</b><small>Сила ${heroPow(r)}</small></span>${upgradeFor(r)?'<span class="up">▲ є краще</span>':''}<span class="slots">${SLOTS.map(sl=>{const it=G.eq[r][sl];return`<i style="background:${it?RC(it.r):'#2b2442'}"></i>`}).join('')}</span></button>`}).join('');
   $('bagInfo').textContent='Сумка: '+G.bag.length+' / 80';$('mats').innerHTML=matsTxt();
-  const any=ORDER.some(upgradeFor);$('bestAll').classList.toggle('hot',any);$('bestAll').classList.toggle('pri',any);$('bestAll').disabled=!any;
+  const any=CLASS_IDS.some(upgradeFor);$('bestAll').classList.toggle('hot',any);$('bestAll').classList.toggle('pri',any);$('bestAll').disabled=!any;
   $('codexBtn').textContent='Кодекс аспектів '+G.codex.length+'/'+ASP.length;
   $('go').textContent=G.tut?'В данж':'Почати навчальний забіг';$('tutBtn').hidden=!G.tut;
   $('sfxBtn').textContent='Звук: '+(G.opts.sfx?'увімк.':'вимк.');$('musBtn').textContent='Музика: '+(G.opts.music?'увімк.':'вимк.');
@@ -135,10 +135,10 @@ function itemCard(it,mode,cls,delay){
     if(uc)btns+=`<button class="sm" type="button" data-act="up" data-id="${it.id}"${canPay(uc)?'':' disabled'}>Покращити до +${(it.up||0)+1}: ${costTxt(uc)}</button>`;
     if(canImprint(it))btns+=`<button class="sm" type="button" data-act="imp" data-id="${it.id}">Накласти аспект</button>`;
     if(mode==='bag')btns+=`<button class="sm" type="button" data-act="salv" data-id="${it.id}">${it.asp&&!G.codex.includes(it.asp)?'Розібрати й зберегти аспект':'Розібрати: +'+costTxt(salv(it))}</button>`}
-  return`<div class="item${cls?' '+cls:''}" style="--rc:${R.c}${delay!=null?';animation-delay:'+delay+'ms':''}"><span class="nm">${esc(it.name)}${it.up?' +'+it.up:''}</span><span class="mt">${R.n} · ${SLOT_N[it.slot]} · ${HDEF[it.h].n} · сила ${ei}${it.aff.length&&act?' · ↻ '+costTxt(rc):''}</span><span class="af">${base}</span>${affs}${as?`<span class="as">Аспект ${esc(as.g)}: ${esc(as.d)}</span>`:''}${my?`<span class="my">${esc(my.d)}</span>`:''}${cmp}${btns?`<div class="acts">${btns}</div>`:''}</div>`;
+  return`<div class="item${cls?' '+cls:''}" style="--rc:${R.c}${delay!=null?';animation-delay:'+delay+'ms':''}"><span class="nm">${esc(it.name)}${it.up?' +'+it.up:''}</span><span class="mt">${R.n} · ${SLOT_N[it.slot]} · ${CLS[it.h].n} · сила ${ei}${it.aff.length&&act?' · ↻ '+costTxt(rc):''}</span><span class="af">${base}</span>${affs}${as?`<span class="as">Аспект ${esc(as.g)}: ${esc(as.d)}</span>`:''}${my?`<span class="my">${esc(my.d)}</span>`:''}${cmp}${btns?`<div class="acts">${btns}</div>`:''}</div>`;
 }
 function renderSheet(){
-  const r=curHero,d=HDEF[r],st=statsFor(r);if(ZV){$('shPt').src=ptFor(r);$('shPt').hidden=false}
+  const r=curHero,d=CLS[r],st=statsFor(r);if(ZV){$('shPt').src=ptFor(r);$('shPt').hidden=false}
   $('shName').textContent=d.n;$('shPow').textContent='Сила '+heroPow(r);$('shMats').innerHTML=matsTxt();
   const rows=[['Урон за удар',Math.round(d.dmg*st.dmgMul)],['Здоров\'я',Math.round(d.hp*st.hpMul)],['Швидкість атаки','+'+Math.round((st.aspd-1)*100)+'%'],['Крит',Math.round(st.crit*100)+'% · +'+Math.round(st.critd*100)+'%'],['Зниження урону',Math.round(st.dr*100)+'%'],['Ульта','+'+Math.round((st.ult-1)*100)+'%']];
   if(r==='heal')rows.push(['Лікування',Math.round(d.heal*st.heal)]);
@@ -150,7 +150,7 @@ function renderSheet(){
   $('shBag').innerHTML=bag.length?bag.map(it=>itemCard(it,'bag')).join(''):'<div class="empty">Для цього героя речей поки немає. Вони падають у данжах.</div>';
   show('sheet');
 }
-function findItem(id){const b=G.bag.find(x=>x.id===id);if(b)return{it:b,inBag:true};for(const h of ORDER)for(const sl of SLOTS){const it=G.eq[h][sl];if(it&&it.id===id)return{it,inBag:false}}return null}
+function findItem(id){const b=G.bag.find(x=>x.id===id);if(b)return{it:b,inBag:true};for(const h of CLASS_IDS)for(const sl of SLOTS){const it=G.eq[h][sl];if(it&&it.id===id)return{it,inBag:false}}return null}
 function onItemAct(e){const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;const f=findItem(b.dataset.id);if(!f)return;const it=f.it,act=b.dataset.act,sy=$('sheet').scrollTop;
   if(act==='imp'){renderImp(it.id);return}
   if(act==='eq'&&f.inBag){G.bag=G.bag.filter(x=>x!==it);const old=G.eq[it.h][it.slot];G.eq[it.h][it.slot]=it;if(old&&old.r!=='w')G.bag.push(old);sfx('equip')}
@@ -162,14 +162,14 @@ $('shBag').addEventListener('click',onItemAct);$('shEq').addEventListener('click
 $('toHub').addEventListener('click',renderHub);
 $('go').addEventListener('click',()=>start(G.tut?G.sel:1));
 $('tutBtn').addEventListener('click',()=>{G.tut=false;save();start(1)});
-$('bestAll').addEventListener('click',()=>{let n=0;for(const r of ORDER)n+=equipBest(r);save();renderHub();sfx('equip');toast(n?'Вдягнуто кращих речей: '+n:'Усе найкраще вже вдягнуто')});
+$('bestAll').addEventListener('click',()=>{let n=0;for(const r of CLASS_IDS)n+=equipBest(r);save();renderHub();sfx('equip');toast(n?'Вдягнуто кращих речей: '+n:'Усе найкраще вже вдягнуто')});
 $('shBest').addEventListener('click',()=>{const n=equipBest(curHero);save();renderSheet();sfx('equip');toast(n?'Вдягнуто: '+n:'Усе найкраще вже вдягнуто')});
 $('sfxBtn').addEventListener('click',()=>{G.opts.sfx=!G.opts.sfx;applyVol();save();renderHub()});
 $('musBtn').addEventListener('click',()=>{G.opts.music=!G.opts.music;applyVol();save();renderHub()});
 $('codexBtn').addEventListener('click',renderCodex);$('cxBack').addEventListener('click',renderHub);
 document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')});
 function renderCodex(){$('cxCount').textContent=G.codex.length+' / '+ASP.length;
-  const groups=[...ORDER.map(r=>[r,HDEF[r].n]),['all','Для всіх героїв']];
+  const groups=[...CLASS_IDS.map(r=>[r,CLS[r].n]),['all','Для всіх героїв']];
   $('cxList').innerHTML=groups.map(([h,n])=>{const list=ASP.filter(a=>a.h===h),got=list.filter(a=>G.codex.includes(a.id));
     return`<div class="cxh"><h3>${n}</h3><span class="bar"><i style="width:${100*got.length/list.length}%"></i></span><small>${got.length}/${list.length}</small></div>`+
     got.concat(list.filter(a=>!got.includes(a))).map(a=>G.codex.includes(a.id)?`<div class="asp"><b>Аспект ${esc(a.g)}</b><span>${esc(a.d)}</span></div>`:`<div class="asp lock"><em>ще не знайдено</em><b>Аспект ${esc(a.g)}</b><span>${esc(a.d)}</span></div>`).join('')}).join('');
@@ -296,7 +296,7 @@ function vxTick(dt){if(!ZV||!S||!S.vx)return;
   S.vx=S.vx.filter(f=>!f.done);
   // ambient: hymn sparkles, rogue flurry wisps, wall shimmer
   if(S.hymn>0)for(const h of alive(S.heroes))if(Math.random()<0.35)vpart(h.x+rand(-14,14),footY(h)-rand(0,60),0,-rand(30,60),0.7,Math.random()<0.5?'#ffe9a8':'#fff6dc',rand(2,3.2),{sh:'spark'});
-  for(const h of alive(S.heroes))if(h.role==='rogue'&&h.ultT>0&&Math.random()<0.6)vpart(h.x+rand(-12,12),bodyY(h)+rand(-20,20),rand(-40,40),rand(-30,10),0.4,Math.random()<0.5?'#c99bff':'#6b3fb0',rand(2,4));
+  for(const h of alive(S.heroes))if(h.ultT>0&&Math.random()<0.6)vpart(h.x+rand(-12,12),bodyY(h)+rand(-20,20),rand(-40,40),rand(-30,10),0.4,Math.random()<0.5?'#c99bff':'#6b3fb0',rand(2,4));
   for(const p of S.vxp){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;if(p.drag){const q=Math.max(0,1-p.drag*dt);p.vx*=q;p.vy*=q}p.r+=p.vr*dt;if(p.grow)p.s=Math.max(0.3,p.s+p.grow*dt)}
   S.vxp=S.vxp.filter(p=>p.t<p.l)}
 function glowDot(x,y,r,rgb,a){const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(1,`rgba(${rgb},0)`);cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fill()}
@@ -348,16 +348,19 @@ function drawVX(){if(!S.vx)return;const now=performance.now();
     for(let i=1;i<6;i++){const q=Math.max(0,k-i*0.05),tx=m.x+(1-q)*170,ty=m.y-(1-q)*330;cx.save();cx.globalCompositeOperation='lighter';glowDot(tx,ty,26-i*3,'255,120,40',0.35);cx.restore()}
     cx.save();cx.globalCompositeOperation='lighter';glowDot(x,y,46,'255,140,50',0.9);glowDot(x,y,20,'255,240,190',1);cx.restore();cx.fillStyle='#5a3a2a';cx.beginPath();cx.arc(x,y,11,0,6.283);cx.fill();cx.lineWidth=2.5;cx.strokeStyle='#2b1f36';cx.stroke()}
 }
-function mkHero(role){const d=HDEF[role],[x,y]=home(role),st=statsFor(role),max=Math.round(d.hp*st.hpMul);
-  return{role,d,st,x,y,hp:max,max,r:17,cd:rand(0,0.5),tgt:null,focus:null,ult:0.35,ultT:0,kickCd:0,dead:false,hold:0,mv:null,fear:0,fdx:0,fdy:0,shield:0,flash:0,swing:0,kickBuff:false,hits:0,heals:0,inv:0,heart:false,skT:[rand(1,3),rand(2,4)],hot:0,hotR:0,kickOrder:null,dashA:null,castFx:0,skFlash:[0,0]}}
+function mkHero(role){const sp=SPECS[G.spec[role]]||SPECS[DEF_SPEC[role]],c=CLS[role],d=Object.assign({},sp,{n:c.n,l:c.l,c:c.c}),st=statsFor(role),max=Math.round(d.hp*st.hpMul);
+  return{role,R:sp.R,spec:sp,sp,sk:sp.sk.map(id=>SKILLS[id]),ultId:sp.ult,ultN:ULTS[sp.ult].n,d,st,x:0,y:0,hp:max,max,r:17,cd:rand(0,0.5),tgt:null,focus:null,ult:0.35,ultT:0,kickCd:0,dead:false,hold:0,mv:null,fear:0,fdx:0,fdy:0,shield:0,flash:0,swing:0,kickBuff:false,hits:0,heals:0,inv:0,heart:false,skT:[rand(1,3),rand(2,4)],hot:0,hotR:0,kickOrder:null,dashA:null,castFx:0,skFlash:[0,0]}}
 function mkEnemy(t,x,y){const d=EDEF[t],max=Math.round(d.hp*S.hpMul*(d.boss&&S.afx.includes('tyr')?1.3:1));
   return{t,d,x,y,hp:max,max,r:d.r,cd:rand(0.4,1.1),tgt:null,cast:null,castCd:rand(0.6,1.6),bolts:0,taunted:false,flash:0,bol:1,abil:3.5,ab:null,clv:4.5,last:'',split:[0.6,0.3],a:Math.PI/2,burn:0,burnD:0,dead:false,stun:0,
     parts:d.boss?{horn:{n:'Ріг',hp:max*0.18,max:max*0.18,broken:false},back:{n:'Спина',hp:max*0.18,max:max*0.18,broken:false}}:null}}
-function mkStats(){const o={dmg:{},ab:{},heal:{},hab:{},shield:{},taken:{},tab:{},kicks:{},deaths:[]};for(const r of ORDER){o.dmg[r]=0;o.ab[r]={};o.heal[r]=0;o.hab[r]={};o.shield[r]=0;o.taken[r]=0;o.tab[r]={};o.kicks[r]=0}return o}
+function partyHeroes(){const hs=G.party.slice().sort((a,b)=>ROLE_RANK[(SPECS[G.spec[a]]).R]-ROLE_RANK[(SPECS[G.spec[b]]).R]).map(r=>mkHero(r)),cnt={};for(const h of hs){h.ri=cnt[h.R]=(cnt[h.R]===undefined?0:cnt[h.R]+1);[h.x,h.y]=home(h)}return hs}
+const tankH=()=>S.heroes.find(h=>h.R==='tank')||tankH();
+const ATKA=h=>h.sp.atk==='melee'?'attack':h.sp.atk==='arrow'?'shoot':'cast';
+function mkStats(){const o={dmg:{},ab:{},heal:{},hab:{},shield:{},taken:{},tab:{},kicks:{},deaths:[]};for(const r of CLASS_IDS){o.dmg[r]=0;o.ab[r]={};o.heal[r]=0;o.hab[r]={};o.shield[r]=0;o.taken[r]=0;o.tab[r]={};o.kicks[r]=0}return o}
 function start(L){
   S={L,t:0,limit:150,log:[],rings:[],vx:[],vxp:[],st:mkStats(),paused:false,tut:G.tut?null:{done:{},step:null},marks:[],soaks:[],cmdCd:0,taps:[],slowT:0,fires:[],tankDR:0,partyDR:0,deaths:0,wipes:0,roomWipes:0,kicks:0,missed:0,over:0,result:null,shake:0,stop:0,
     hpMul:Math.pow(1.15,L-1)*(G.tut?1:0.8),dmgMul:Math.pow(1.1,L-1)*(G.tut?1:0.6),afx:AFX.filter(a=>L>=a.lv).map(a=>a.id),
-    room:0,phase:'fight',pt:0,heroes:ORDER.map(mkHero),enemies:[],zones:[],pud:[],proj:[],fx:[],nums:[],drops:[],later:[],loot:[],
+    room:0,phase:'fight',pt:0,heroes:partyHeroes(),enemies:[],zones:[],pud:[],proj:[],fx:[],nums:[],drops:[],later:[],loot:[],
     wall:0,hymn:0,hero:0,heroLeft:1,meteor:null};
   spawnRoom();mode='fight';drag=null;for(const s of ['hub','sheet','res'])$(s).classList.remove('on');
 }
@@ -376,7 +379,7 @@ const inBF=o=>{o.x=clamp(o.x,BF.x+18,BF.x+BF.w-18);o.y=clamp(o.y,BF.y+56,BF.y+BF
 function puddle(x,y){if(S.afx.includes('corr'))S.pud.push({x:clamp(x,BF.x+30,BF.x+BF.w-30),y:clamp(y,BF.y+70,BF.y+BF.h-30),r:38,t:9})}
 
 function dmgHero(h,d,dot,src,cause){
-  if(!h||h.dead||S.over||h.inv>0)return;let m=Math.max(0.2,1-h.st.dr-(h.role==='tank'&&S.tankDR>0?0.2:0)-(S.partyDR>0?0.2:0));if(S.wall>0)m*=0.5;d*=m;
+  if(!h||h.dead||S.over||h.inv>0)return;let m=Math.max(0.2,1-h.st.dr-(h.R==='tank'&&S.tankDR>0?0.2:0)-(S.partyDR>0?0.2:0));if(S.wall>0)m*=0.5;d*=m;
   if(h.shield>0){const a=Math.min(h.shield,d);h.shield-=a;d-=a}
   h.hp-=d;const cs=cause||(src?'Удар · '+src.d.n:'Невідомо');if(d>0){S.st.taken[h.role]+=d;S.st.tab[h.role][cs]=(S.st.tab[h.role][cs]||0)+d}
   if(!dot&&d>0){h.flash=0.12;num(h.x,h.y-26,'-'+Math.round(d),'#ff6b6b')}
@@ -412,12 +415,12 @@ function kill(e){
 }
 
 /* ---------- calls ---------- */
-function doUlt(h){sfx('ult');va(h,ATK[h.role]);const foes=alive(S.enemies);curTag=ULT_N[h.role];h.castFx=0.6;ring(h.x,h.y,70,'#ffcf4a');lg('Ульта: '+ULT_N[h.role]+' ('+h.d.n+')',h.d.c);
-  if(h.role==='tank'){S.wall=6;if(ZV){vxWave(h.x,footY(h),'#8fb0ff',3,180);for(const o of alive(S.heroes))vxAdd({k:'shieldup',b:o,l:1})}say('Стіна щитів: −50% урону на 6 с','#8fb0ff')}
-  if(h.role==='heal'){S.hymn=3;if(ZV)for(const o of alive(S.heroes))vxAdd({k:'pillar',b:o,l:1.3});say('Гімн: лікування всього загону','#7dffa0')}
-  if(h.role==='rogue'){h.ultT=5;say('Шквал: Тінь б\'є вдвічі швидше','#c99bff')}
-  if(h.role==='hunt'){for(let k=0;k<7;k++){const e=foes[ri(foes.length)];if(e){if(ZV)vxRain(e,k);else shot(h,e,'#9dffb5',2);dealDmg(e,40*h.st.dmgMul,h)}}say('Залп!','#9dffb5')}
-  if(h.role==='mage'&&foes.length){let best=foes[0],bc=-1;for(const e of foes){const c=foes.filter(o=>dist(o,e)<85).length;if(c>bc){bc=c;best=e}}S.meteor={x:best.x,y:best.y,t:0.8,src:h};say('Метеор!','#ffb36b')}
+function doUlt(h){sfx('ult');va(h,ATKA(h));const foes=alive(S.enemies);curTag=h.ultN;h.castFx=0.6;ring(h.x,h.y,70,'#ffcf4a');lg('Ульта: '+h.ultN+' ('+h.d.n+')',h.d.c);
+  if(h.ultId==='wall'){S.wall=6;if(ZV){vxWave(h.x,footY(h),'#8fb0ff',3,180);for(const o of alive(S.heroes))vxAdd({k:'shieldup',b:o,l:1})}say('Стіна щитів: −50% урону на 6 с','#8fb0ff')}
+  if(h.ultId==='hymn'){S.hymn=3;if(ZV)for(const o of alive(S.heroes))vxAdd({k:'pillar',b:o,l:1.3});say('Гімн: лікування всього загону','#7dffa0')}
+  if(h.ultId==='flurry'){h.ultT=5;say('Шквал: Тінь б\'є вдвічі швидше','#c99bff')}
+  if(h.ultId==='volley'){for(let k=0;k<7;k++){const e=foes[ri(foes.length)];if(e){if(ZV)vxRain(e,k);else shot(h,e,'#9dffb5',2);dealDmg(e,40*h.st.dmgMul,h)}}say('Залп!','#9dffb5')}
+  if(h.ultId==='meteor'&&foes.length){let best=foes[0],bc=-1;for(const e of foes){const c=foes.filter(o=>dist(o,e)<85).length;if(c>bc){bc=c;best=e}}S.meteor={x:best.x,y:best.y,t:0.8,src:h};say('Метеор!','#ffb36b')}
   burst(h.x,h.y,'#ffcf4a',14,200);curTag=null}
 function useUlt(i){const h=S&&S.heroes[i];if(!h||h.dead||h.ult<1||S.phase!=='fight'||S.over)return;h.ult=0;doUlt(h);if(h.st.myth.has('crown'))S.later.push({t:1,f:()=>{if(!h.dead)doUlt(h)}})}
 const canKick=(h,e)=>h.d.kick==='melee'?dist(h,e)-e.r-h.r<=280:dist(h,e)<=(h.st.asp.has('sniper')?420:320);
@@ -454,10 +457,10 @@ function tapAt(x,y){
   const en=foes.find(o=>Math.min(Math.hypot(o.x-x,o.y-y),Math.hypot(o.x-x,bodyY(o)-y))<o.r+(ZV?22:16));if(en)toggleMark(en);
 }
 function command(k){if(!S||S.phase!=='fight'||S.over||S.cmdCd>0)return;S.cmdCd=0.8;const hs=alive(S.heroes).filter(h=>h.fear<=0);
-  if(k==='spread'){const boss=alive(S.enemies).find(e=>e.d.boss),tank=S.heroes[0],mv=hs.filter(h=>h!==tank);
+  if(k==='spread'){const boss=alive(S.enemies).find(e=>e.d.boss),tank=tankH(),mv=hs.filter(h=>h!==tank);
     mv.forEach((h,i)=>{let x,y;if(boss){const a=boss.a+Math.PI/2+Math.PI*i/Math.max(1,mv.length-1);x=boss.x+Math.cos(a)*190;y=boss.y+Math.sin(a)*190}else{const c=partyC(),a=-Math.PI/2+i*2*Math.PI/Math.max(1,mv.length);x=c.x+Math.cos(a)*140;y=c.y+Math.sin(a)*140}
       h.mv={x:clamp(x,BF.x+20,BF.x+BF.w-20),y:clamp(y,BF.y+60,BF.y+BF.h-20)};h.hold=0});say('Розійтись!','#c99bff')}
-  if(k==='stack'){const s=S.soaks[0],tank=S.heroes[0],p=s?{x:s.x,y:s.y}:(!tank.dead?{x:tank.x,y:tank.y}:partyC());
+  if(k==='stack'){const s=S.soaks[0],tank=tankH(),p=s?{x:s.x,y:s.y}:(!tank.dead?{x:tank.x,y:tank.y}:partyC());
     for(const h of hs){h.mv={x:clamp(p.x+rand(-22,22),BF.x+20,BF.x+BF.w-20),y:clamp(p.y+rand(-22,22),BF.y+60,BF.y+BF.h-20)};h.hold=0}say(s?'Збір в уламок!':'Збір на танку!','#ffcf4a')}}
 function heroism(){if(!S||S.phase!=='fight'||S.over||S.hero>0||S.heroLeft<=0)return;S.heroLeft--;S.hero=20;sfx('heroism');lg('Героїзм','#ffcf4a');say('ГЕРОЇЗМ! +30% на 20 с','#ffcf4a');S.shake=6;for(const h of alive(S.heroes))burst(h.x,h.y,'#ffcf4a',10,180)}
 function toggleMark(e){const was=e.mark;for(const o of S.enemies)o.mark=false;e.mark=!was;if(e.mark)say('Ціль: '+e.d.n,'#f3f0fa')}
@@ -466,15 +469,15 @@ function toggleMark(e){const was=e.mark;for(const o of S.enemies)o.mark=false;e.
 function partyC(){const a=alive(S.heroes);let x=0,y=0;for(const h of a){x+=h.x;y+=h.y}return a.length?{x:x/a.length,y:y/a.length}:{x:270,y:600}}
 function nearest(o,list){let b=null,bd=1e9;for(const e of list){const d=dist(o,e);if(d<bd){bd=d;b=e}}return b}
 function heroTarget(h){
-  const foes=alive(S.enemies);if(!foes.length)return null;const tank=S.heroes[0];
+  const foes=alive(S.enemies);if(!foes.length)return null;const tank=tankH();
   if(h.focus&&!h.focus.dead)return h.focus;h.focus=null;
-  if(h.role==='tank'){const loose=foes.filter(e=>!e.d.caster&&e.tgt&&e.tgt!==h);if(loose.length)return nearest(h,loose);
+  if(h.R==='tank'){const loose=foes.filter(e=>!e.d.caster&&e.tgt&&e.tgt!==h);if(loose.length)return nearest(h,loose);
     if(h.tgt&&!h.tgt.dead&&!h.tgt.d.caster)return h.tgt;const melee=foes.filter(e=>!e.d.caster);return nearest(h,melee.length?melee:foes)}
   const m=foes.find(e=>e.mark);if(m)return m;
   if(!tank.dead&&tank.tgt&&!tank.tgt.dead)return tank.tgt;return nearest(h,foes);
 }
 function castSkills(h){if(!alive(S.enemies).length)return;
-  for(let i=0;i<2;i++){if(h.skT[i]>0)continue;const sk=SK[h.role][i];curTag=sk.n;const ok=trySkill(h,sk.id);curTag=null;if(ok){va(h,ATK[h.role]);sfx({bash:'bash',wrath:'shoutS',pws:'shield',renew:'heal2',blade:'crit',fan:'skill',aimed:'aimed',multi:'arrow3',frost:'frost',blast:'boom2'}[sk.id]||'skill');h.skT[i]=sk.cd*(sk.id==='fan'&&h.st.asp.has('fanA')?0.5:1);h.castFx=0.45;h.skFlash[i]=0.8;S.nums.push({x:h.x,y:h.y-48,txt:sk.n,c:h.d.c,t:0,lbl:true})}}}
+  for(let i=0;i<2;i++){if(h.skT[i]>0)continue;const sk=h.sk[i];curTag=sk.n;const ok=trySkill(h,sk.id);curTag=null;if(ok){va(h,ATKA(h));sfx({bash:'bash',wrath:'shoutS',pws:'shield',renew:'heal2',blade:'crit',fan:'skill',aimed:'aimed',multi:'arrow3',frost:'frost',blast:'boom2'}[sk.id]||'skill');h.skT[i]=sk.cd*(sk.id==='fan'&&h.st.asp.has('fanA')?0.5:1);h.castFx=0.45;h.skFlash[i]=0.8;S.nums.push({x:h.x,y:h.y-48,txt:sk.n,c:h.d.c,t:0,lbl:true})}}}
 function trySkill(h,id){const foes=alive(S.enemies),t=h.tgt&&!h.tgt.dead?h.tgt:null,base=h.d.dmg*h.st.dmgMul,big=e=>e.d.boss||e.d.fore;
   switch(id){
   case 'bash':{if(!t||dist(h,t)-t.r-h.r>h.d.range+12)return false;const tg=h.st.asp.has('bashA')?foes.filter(e=>dist(e,h)-e.r<70):[t];for(const e of tg){dealDmg(e,base*2,h);if(!big(e)&&!e.dead)e.stun=Math.max(e.stun||0,h.st.asp.has('bashA')?2:1.2)}burst(t.x,t.y,'#8fb0ff',10,200);if(ZV)vxImpact('bash',t.x,bodyY(t));return true}
@@ -489,7 +492,7 @@ function trySkill(h,id){const foes=alive(S.enemies),t=h.tgt&&!h.tgt.dead?h.tgt:n
   case 'blast':{if(!t||dist(h,t)>h.d.range+t.r)return false;const cx0=t.x,cy0=t.y;for(const e of foes)if(Math.hypot(e.x-cx0,e.y-cy0)<70)dealDmg(e,base*2,h);burst(cx0,cy0,'#ff8a3a',24,300);if(h.st.asp.has('flame'))S.fires.push({x:cx0,y:cy0,r:65,t:4,dps:base*0.3,src:h});ring(cx0,cy0,70,'#ff8a3a');if(ZV){const pj=shot(h,t,'#ffb36b',7);if(pj)pj.boom=1}return true}
   }return false}
 function escapePoint(h){
-  if(h.role!=='tank')for(const e of alive(S.enemies))if(e.ab&&e.ab.t>0.2){const a=e.ab,d=dist(h,e);if(d<=a.r+h.r+6){const ang=Math.atan2(h.y-e.y,h.x-e.x),df=adiff(ang,a.a);
+  if(h.R!=='tank')for(const e of alive(S.enemies))if(e.ab&&e.ab.t>0.2){const a=e.ab,d=dist(h,e);if(d<=a.r+h.r+6){const ang=Math.atan2(h.y-e.y,h.x-e.x),df=adiff(ang,a.a);
     if(Math.abs(df)<=a.w+0.25){const side=df>=0?1:-1,na=a.a+side*(a.w+0.45),r=Math.max(d,e.r+50);return{x:e.x+Math.cos(na)*r,y:e.y+Math.sin(na)*r}}}}
   if(!h.mv&&h.hold<=0)for(const q of S.pud){const d=Math.hypot(h.x-q.x,h.y-q.y);if(d<q.r+4){const a=d>1?Math.atan2(h.y-q.y,h.x-q.x):rand(0,6.283);return{x:q.x+Math.cos(a)*(q.r+18),y:q.y+Math.sin(a)*(q.r+18)}}}
   return null}
@@ -499,18 +502,18 @@ function heroUpdate(h,dt){
   if(h.dead)return;
   h.skT[0]-=dt;h.skT[1]-=dt;h.castFx-=dt;h.skFlash[0]-=dt;h.skFlash[1]-=dt;if(h.hot>0){h.hot-=dt;const v=Math.min(h.max-h.hp,h.max*h.hotR*dt);h.hp+=v;addH('heal','Оновлення',v);if(Math.random()<0.08)S.fx.push({x:h.x+rand(-12,12),y:h.y,vx:0,vy:-40,t:0,l:0.5,c:'#7dffa0',s:4})}
   if(h.dashA){const a=h.dashA;a.t+=dt;const f=Math.min(1,a.t/0.12);h.x=a.x0+(a.x1-a.x0)*f;h.y=a.y0+(a.y1-a.y0)*f;S.fx.push({x:h.x,y:h.y,vx:0,vy:0,t:0,l:0.25,c:h.d.c,s:10});if(f>=1){h.dashA=null;inBF(h)}return}
-  if(S.phase!=='fight'){const hm=home(h.role);moveTo(h,hm[0],hm[1],h.d.speed*1.4,dt);return}
+  if(S.phase!=='fight'){const hm=home(h);moveTo(h,hm[0],hm[1],h.d.speed*1.4,dt);return}
   if(h.fear>0){h.fear-=dt;h.x+=h.fdx*90*dt;h.y+=h.fdy*90*dt;inBF(h);return}
-  const haste=(S.hero>0?0.77:1)*(h.role==='rogue'&&h.ultT>0?0.4:1)/h.st.aspd;h.cd-=dt;
+  const haste=(S.hero>0?0.77:1)*(h.ultT>0&&h.ultId==='flurry'?0.4:1)/h.st.aspd;h.cd-=dt;
   const esc=escapePoint(h);if(esc){moveTo(h,clamp(esc.x,BF.x+18,BF.x+BF.w-18),clamp(esc.y,BF.y+56,BF.y+BF.h-16),h.d.speed*1.35,dt);h.dodge=0.3;
-    if(h.role!=='heal'){const t=heroTarget(h);if(t&&dist(h,t)-t.r-h.r<=h.d.range&&h.cd<=0)heroAttack(h,t,haste)}castSkills(h);return}
+    if(h.R!=='heal'){const t=heroTarget(h);if(t&&dist(h,t)-t.r-h.r<=h.d.range&&h.cd<=0)heroAttack(h,t,haste)}castSkills(h);return}
   castSkills(h);
   if(h.kickOrder){const e=h.kickOrder;if(e.dead||!e.cast||!e.cast.kick)h.kickOrder=null;
     else if(h.kickCd<=0&&canKick(h,e)){doKick(h,e);return}
-    else{if(!canKick(h,e))moveTo(h,e.x,e.y,h.d.speed*1.3,dt);const t=heroTarget(h);h.tgt=t;if(t&&h.role!=='heal'&&dist(h,t)-t.r-h.r<=h.d.range&&h.cd<=0)heroAttack(h,t,haste);return}}
+    else{if(!canKick(h,e))moveTo(h,e.x,e.y,h.d.speed*1.3,dt);const t=heroTarget(h);h.tgt=t;if(t&&h.R!=='heal'&&dist(h,t)-t.r-h.r<=h.d.range&&h.cd<=0)heroAttack(h,t,haste);return}}
   if(h.mv){if(moveTo(h,h.mv.x,h.mv.y,h.d.speed*1.5,dt)){h.hold=2.5;h.mv=null}}else if(h.hold>0)h.hold-=dt;
   const pinned=!!h.mv||h.hold>0;
-  if(h.role==='heal'){
+  if(h.R==='heal'){
     const hurtA=alive(S.heroes).filter(o=>o.hp/o.max<0.93).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
     if(hurtA){const d=dist(h,hurtA);if(d<=h.d.range){if(h.cd<=0){h.cd=h.d.cd*haste;va(h,'cast');h.faceT=hurtA;shot(h,hurtA,'#7dffa0',3);healHero(h,hurtA,h.d.heal)}}else if(!pinned)moveTo(h,hurtA.x,hurtA.y,h.d.speed,dt);return}
   }
@@ -518,28 +521,28 @@ function heroUpdate(h,dt){
   const d=dist(h,t)-t.r-h.r;
   if(d<=h.d.range){if(h.cd<=0)heroAttack(h,t,haste)}
   if(pinned)return;
-  const tank=S.heroes[0];
-  if(h.role==='tank'){const pc=partyC(),dx=pc.x-t.x,dy=pc.y-t.y,l=Math.hypot(dx,dy)||1;if(d>h.d.range)moveTo(h,t.x+dx/l*(t.r+18),t.y+dy/l*(t.r+18),h.d.speed,dt);
+  const tank=tankH();
+  if(h.R==='tank'){const pc=partyC(),dx=pc.x-t.x,dy=pc.y-t.y,l=Math.hypot(dx,dy)||1;if(d>h.d.range)moveTo(h,t.x+dx/l*(t.r+18),t.y+dy/l*(t.r+18),h.d.speed,dt);
     if(t.tgt&&t.tgt!==h&&!t.d.caster&&d<60){t.taunted=true;t.tgt=h}}
-  else if(h.role==='rogue'){let dx=t.x-(tank.dead?h.x:tank.x),dy=t.y-(tank.dead?h.y:tank.y);const l=Math.hypot(dx,dy)||1;moveTo(h,t.x+dx/l*(t.r+20),t.y+dy/l*(t.r+20),h.d.speed,dt)}
+  else if(h.R==='mdps'){let dx=t.x-(tank.dead?h.x:tank.x),dy=t.y-(tank.dead?h.y:tank.y);const l=Math.hypot(dx,dy)||1;moveTo(h,t.x+dx/l*(t.r+20),t.y+dy/l*(t.r+20),h.d.speed,dt)}
   else if(d>h.d.range*0.92)moveTo(h,t.x,t.y,h.d.speed,dt);
 }
 function heroAttack(h,t,haste){
-  h.cd=h.d.cd*haste;h.swing=0.14;h.hits++;va(h,ATK[h.role]);h.faceT=t;if(ZV&&(h.role==='tank'||h.role==='rogue'))vxSlash(h,t,h.role==='tank'?'#e4ecff':'#dcc4ff',h.role==='tank'?1.15:0.85,h.role==='rogue');sfx(h.role==='hunt'?'arrow':h.role==='mage'?'fire':h.role==='heal'?'zap':'hit');let d=h.d.dmg*h.st.dmgMul;
+  h.cd=h.d.cd*haste;h.swing=0.14;h.hits++;va(h,ATKA(h));h.faceT=t;const AK=h.sp.atk;if(ZV&&AK==='melee')vxSlash(h,t,h.role==='rogue'?'#dcc4ff':'#e4ecff',h.role==='rogue'?0.85:1.15,h.role==='rogue');sfx(AK==='arrow'?'arrow':AK==='fire'?'fire':AK==='melee'?'hit':'zap');let d=h.d.dmg*h.st.dmgMul;
   if(h.st.asp.has('echo')&&h.hits%3===0)d*=2;
   if(h.kickBuff){d*=3;h.kickBuff=false}
-  if(h.role==='hunt'){shot(h,t,'#9dffb5',2);dealDmg(t,d,h,{tag:'Постріл'});
+  if(AK==='arrow'){shot(h,t,'#9dffb5',2);dealDmg(t,d,h,{tag:'Постріл'});
     if(h.st.asp.has('ricochet')){const o=alive(S.enemies).filter(e=>e!==t)[0];if(o){shot(t,o,'#9dffb5',2);dealDmg(o,d*0.7,h,{tag:'Рикошет'})}}
     if(h.st.myth.has('storm')&&h.hits%5===0){let prev=t;for(const e of alive(S.enemies).sort((a,b)=>dist(a,t)-dist(b,t)).slice(0,4)){shot(prev,e,'#d8f6ff',4);dealDmg(e,d,h,{tag:'Буревісник'});prev=e}}return}
-  if(h.role==='mage'){shot(h,t,'#ffb36b',5);dealDmg(t,d,h,{tag:'Фаєрбол'});for(const e of alive(S.enemies))if(e!==t&&dist(e,t)<50)dealDmg(e,d*0.4,h,{quiet:true,nocrit:true,tag:'Фаєрбол (сплеш)'});
+  if(AK==='fire'){shot(h,t,'#ffb36b',5);dealDmg(t,d,h,{tag:'Фаєрбол'});for(const e of alive(S.enemies))if(e!==t&&dist(e,t)<50)dealDmg(e,d*0.4,h,{quiet:true,nocrit:true,tag:'Фаєрбол (сплеш)'});
     if(h.st.asp.has('ember')){t.burn=3;t.burnD=d*0.6/3;t.burnSrc=h;t.burnTag='Підпал'}
     if(h.st.myth.has('eye')){let prev=t;for(const e of alive(S.enemies).filter(o=>o!==t).sort((a,b)=>dist(a,t)-dist(b,t)).slice(0,2)){shot(prev,e,'#ffb36b',4);dealDmg(e,d*0.6,h,{tag:'Око бурі'});prev=e}}return}
-  if(h.role==='heal')shot(h,t,'#f2dc8a',2);
+  if(AK==='holy')shot(h,t,'#f2dc8a',2);
   dealDmg(t,d,h);
   if(h.role==='rogue'&&h.st.asp.has('venom')&&!t.dead){t.burn=4;t.burnD=d*0.4/4;t.burnSrc=h;t.burnTag='Отрута'}
 }
 function coneHit(e,ab,mul){sfx('boom');if(ZV){if(e.d.boss){for(let i=0;i<16;i++){const a=ab.a+rand(-ab.w,ab.w),r=rand(e.r+10,ab.r);vxAdd({k:'spike',x:e.x+Math.cos(a)*r,y:e.y+Math.sin(a)*r+8,l:0.95,t:-(r/ab.r)*0.12,s:rand(0.7,1.25)})}}else vxAdd({k:'cleave',x:e.x,y:e.y,a:ab.a,w:ab.w,r:ab.r,l:0.3})}const hit=alive(S.heroes).filter(h=>dist(h,e)<=ab.r+h.r&&Math.abs(adiff(Math.atan2(h.y-e.y,h.x-e.x),ab.a))<=ab.w+0.1);
-  for(const h of hit)dmgHero(h,(h.role==='tank'?ab.tpct:ab.pct)*h.max,false,e,ab.nm||'Конус');
+  for(const h of hit)dmgHero(h,(h.R==='tank'?ab.tpct:ab.pct)*h.max,false,e,ab.nm||'Конус');
   puddle(e.x+Math.cos(ab.a)*ab.r*0.6,e.y+Math.sin(ab.a)*ab.r*0.6);burst(e.x+Math.cos(ab.a)*ab.r*0.6,e.y+Math.sin(ab.a)*ab.r*0.6,'#ff4d5e',16,220);S.shake=Math.max(S.shake,7)}
 function enemyUpdate(e,dt){
   e.flash-=dt;if(e.slow>0)e.slow-=dt;const sl=e.slow>0?0.6:1;if(e.burn>0){e.burn-=dt;const v=Math.min(e.hp,e.burnD*dt);e.hp-=e.burnD*dt;if(e.burnSrc)addD(e.burnSrc.role,e.burnTag||'Горіння',v);if(Math.random()<0.12)S.fx.push({x:e.x+rand(-e.r,e.r),y:e.y,vx:0,vy:-50,t:0,l:0.4,c:'#ff9b3a',s:4});if(e.hp<=0){kill(e);return}}
@@ -555,7 +558,7 @@ function enemyUpdate(e,dt){
     if(e.d.caster||e.cast)return}
   if(e.d.caster){e.castCd-=dt*sl;if(e.castCd<=0){if(e.bolts>=2){e.cast={k:'big',n:'Тіньовий вибух',t:0,dur:2.6,kick:true};e.bolts=0;sfx('warn')}
       else{e.cast={k:'bolt',n:'Стріла тіні',t:0,dur:1.0,kick:false,tgt:heroes[ri(heroes.length)]};e.bolts++}}return}
-  const tank=S.heroes[0];
+  const tank=tankH();
   if(e.d.stalker&&!e.taunted){const soft=heroes.filter(h=>h!==tank).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];e.tgt=soft||heroes[0]}
   else e.tgt=!tank.dead?tank:nearest(e,heroes);
   const t=e.tgt;
@@ -620,7 +623,7 @@ function update(dt){
     if(!alive(S.enemies).length){if(S.room>=ROOMS.length-1){finish(S.t<=S.limit?'timed':'done');return}S.phase='clear';S.pt=1.8;S.zones=[];S.roomWipes=0;lg('Кімнату зачищено','#7dffa0');sfx('room');say('Кімнату зачищено','#7dffa0')}
     else if(!alive(S.heroes).length){S.wipes++;S.roomWipes++;if(S.roomWipes>=3){finish('fail');return}S.phase='wipe';S.pt=2.5;lg('Вайп','#ff6b6b');say('Вайп! Кімната з початку ('+S.roomWipes+'/3)','#ff6b6b')}
   }else{S.pt-=dt;if(S.pt<=0){
-    for(const h of S.heroes){if(h.dead){h.dead=false;h.hp=h.max*(S.phase==='wipe'?0.5:0.3)}else h.hp=Math.min(h.max,h.hp+h.max*0.3);h.fear=0;h.mv=null;h.hold=0;h.shield=0;if(S.phase==='wipe'){[h.x,h.y]=home(h.role)}}
+    for(const h of S.heroes){if(h.dead){h.dead=false;h.hp=h.max*(S.phase==='wipe'?0.5:0.3)}else h.hp=Math.min(h.max,h.hp+h.max*0.3);h.fear=0;h.mv=null;h.hold=0;h.shield=0;if(S.phase==='wipe'){[h.x,h.y]=home(h)}}
     if(S.phase==='clear')S.room++;S.pud=[];spawnRoom()}}
 }
 function tutShow(st){S.tut.step=st;S.paused=true;sfx('tut')}
@@ -628,8 +631,8 @@ function tutDone(){S.tut.done[S.tut.step.id]=true;S.tut.step=null;S.paused=false
 function tutCheck(){const T=S.tut;if(!T||T.step||S.over||S.phase!=='fight')return;const D=T.done,foes=alive(S.enemies);
   if(!D.intro&&S.t>0.4)return tutShow({id:'intro',act:'any',text:'Це твій загін: Страж (танк), Жриця (лікує), Тінь, Лучниця й Маг. Вони б\'ються самі. Ти — рейд-лідер: робиш тільки ключові рішення.'});
   const c=foes.find(e=>e.cast&&e.cast.kick);if(!D.kick&&c)return tutShow({id:'kick',act:'kick',target:c,text:'Шаман кастує «Тіньовий вибух» — удар по всьому загону. Тапни його: Страж чи Тінь стрибнуть і переб\'ють каст.'});
-  const ui=S.heroes.findIndex(h=>!h.dead&&h.ult>=1);if(!D.ult&&D.kick&&ui>=0)return tutShow({id:'ult',act:'card',card:ui,text:'Ульта «'+ULT_N[S.heroes[ui].role]+'» заряджена. Тапни картку героя, щоб застосувати її.'});
-  if(!D.drag&&S.room===1&&D.intro)return tutShow({id:'drag',act:'any',spot:{x:S.heroes[2].x,y:bodyY(S.heroes[2]),r:ZV?54:46},text:'Героя можна тягнути пальцем: у безпечне місце або прямо на ворога — тоді він битиме саме його. Від конусів і калюж герої ухиляються самі.'});
+  const ui=S.heroes.findIndex(h=>!h.dead&&h.ult>=1);if(!D.ult&&D.kick&&ui>=0)return tutShow({id:'ult',act:'card',card:ui,text:'Ульта «'+S.heroes[ui].ultN+'» заряджена. Тапни картку героя, щоб застосувати її.'});
+  if(!D.drag&&S.room===1&&D.intro)return tutShow({id:'drag',act:'any',spot:(o=>({x:o.x,y:bodyY(o),r:ZV?54:46}))(S.heroes.find(h=>h.R==='mdps')||S.heroes[2]),text:'Героя можна тягнути пальцем: у безпечне місце або прямо на ворога — тоді він битиме саме його. Від конусів і калюж герої ухиляються самі.'});
   const boss=foes.find(e=>e.d.boss);
   if(boss&&!D.hero&&S.heroLeft>0)return tutShow({id:'hero',act:'hero',text:'Бос! Тапни «Героїзм»: +30% до всього на 20 секунд. Він один на весь забіг.'});
   if(!D.mark&&S.marks.length)return tutShow({id:'mark',act:'mark',text:'Кришталева мітка вибухне й зачепить усіх поруч. Тапни мітку — загін розбіжиться.'});
@@ -673,12 +676,12 @@ function finish(res){
 }
 function fmtN(v){return v>=10000?(v/1000).toFixed(1)+'k':String(Math.round(v))}
 function tmS(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
-function meterHtml(title,vals,brk,dur){const rows=ORDER.map(r=>({r,v:vals[r]||0})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v);if(!rows.length)return'';const mx=rows[0].v,tot=rows.reduce((a,o)=>a+o.v,0);
-  return `<h3>${title} · ${fmtN(tot)}</h3>`+rows.map(o=>{const ab=Object.entries(brk[o.r]||{}).filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]);return `<details class="mrow"><summary><span class="mb" style="width:${(o.v/mx*100).toFixed(1)}%;background:${HDEF[o.r].c}"></span><span class="ml">${HDEF[o.r].n}</span><span class="mv">${fmtN(o.v)} · ${fmtN(o.v/dur)}/с · ${Math.round(o.v/tot*100)}%</span></summary><div class="mbd">${ab.map(([k,v])=>`<div><span>${esc(k)}</span><b>${fmtN(v)} · ${Math.round(v/o.v*100)}%</b></div>`).join('')}</div></details>`}).join('')}
-function renderLog(R){const st=R.st,dur=Math.max(1,R.t),heal={};for(const r of ORDER)heal[r]=(st.heal[r]||0)+(st.shield[r]||0);
+function meterHtml(title,vals,brk,dur){const rows=CLASS_IDS.map(r=>({r,v:vals[r]||0})).filter(o=>o.v>0).sort((a,b)=>b.v-a.v);if(!rows.length)return'';const mx=rows[0].v,tot=rows.reduce((a,o)=>a+o.v,0);
+  return `<h3>${title} · ${fmtN(tot)}</h3>`+rows.map(o=>{const ab=Object.entries(brk[o.r]||{}).filter(x=>x[1]>=1).sort((a,b)=>b[1]-a[1]);return `<details class="mrow"><summary><span class="mb" style="width:${(o.v/mx*100).toFixed(1)}%;background:${CLS[o.r].c}"></span><span class="ml">${CLS[o.r].n}</span><span class="mv">${fmtN(o.v)} · ${fmtN(o.v/dur)}/с · ${Math.round(o.v/tot*100)}%</span></summary><div class="mbd">${ab.map(([k,v])=>`<div><span>${esc(k)}</span><b>${fmtN(v)} · ${Math.round(v/o.v*100)}%</b></div>`).join('')}</div></details>`}).join('')}
+function renderLog(R){const st=R.st,dur=Math.max(1,R.t),heal={};for(const r of CLASS_IDS)heal[r]=(st.heal[r]||0)+(st.shield[r]||0);
   return '<p>Тапни героя, щоб побачити розбивку за вміннями чи причинами.</p>'+meterHtml('Урон',st.dmg,st.ab,dur)+meterHtml('Лікування і щити',heal,st.hab,dur)+meterHtml('Отриманий урон',st.taken,st.tab,dur)
-   +`<h3>Перериви</h3><p>${ORDER.filter(r=>HDEF[r].kick).map(r=>HDEF[r].n+' '+(st.kicks[r]||0)).join(' · ')} · пропущено ${R.missed}</p>`
-   +`<h3>Смерті · ${st.deaths.length}</h3>`+(st.deaths.length?st.deaths.map(d=>`<p><b style="color:${HDEF[d.role].c}">${tmS(d.t)} ${HDEF[d.role].n}</b> — ${esc(d.cause)}</p>`).join(''):'<p>Без смертей.</p>')
+   +`<h3>Перериви</h3><p>${R.heroes.filter(h=>h.d.kick).map(h=>h.d.n+' '+(st.kicks[h.role]||0)).join(' · ')} · пропущено ${R.missed}</p>`
+   +`<h3>Смерті · ${st.deaths.length}</h3>`+(st.deaths.length?st.deaths.map(d=>`<p><b style="color:${CLS[d.role].c}">${tmS(d.t)} ${CLS[d.role].n}</b> — ${esc(d.cause)}</p>`).join(''):'<p>Без смертей.</p>')
    +'<h3>Хронологія</h3>'+R.log.slice(-90).map(l=>`<p><b style="color:#8a83a6">${tmS(l.t)}</b> <span style="color:${l.c}">${esc(l.txt)}</span></p>`).join('')}
 function tab(w){$('pLoot').hidden=w!=='loot';$('pLog').hidden=w!=='log';$('tbLoot').classList.toggle('pri',w==='loot');$('tbLog').classList.toggle('pri',w==='log')}
 $('tbLoot').addEventListener('click',()=>tab('loot'));$('tbLog').addEventListener('click',()=>tab('log'));
@@ -718,7 +721,7 @@ const endDrag=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
   const moved=Math.hypot(d.x-d.sx,d.y-d.sy)>12,h=d.h;
   if(moved&&h&&!h.dead&&h.fear<=0){
     const en=alive(S.enemies).find(o=>Math.hypot(o.x-d.x,o.y-d.y)<o.r+24);
-    if(en&&h.role!=='heal'){h.focus=en;h.mv=null;h.hold=0;num(en.x,en.y-en.r-30,h.d.n+' → '+en.d.n,h.d.c)}
+    if(en&&h.R!=='heal'){h.focus=en;h.mv=null;h.hold=0;num(en.x,en.y-en.r-30,h.d.n+' → '+en.d.n,h.d.c)}
     else{h.focus=null;h.mv={x:clamp(d.x,BF.x+18,BF.x+BF.w-18),y:clamp(d.y,BF.y+56,BF.y+BF.h-16)};h.hold=0}}
   else if(!moved)tapAt(d.sx,d.sy)};
 cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
@@ -806,13 +809,13 @@ function drawHUD(){
     if(ZV&&h.pt&&h.pt.complete){cx.globalAlpha=h.dead?0.4:1;cx.drawImage(h.pt,x+4,y+3,24,24);cx.globalAlpha=1}else{cx.fillStyle=h.dead?'#4a4560':h.d.c;cx.fillRect(x+7,y+9,13,13)}txt(h.d.n,x+(ZV?30:25),y+21,13,h.dead?'#8a83a6':'#f3f0fa','left',700);
     bar(x+7,y+30,cw-14,8,h.hp/h.max,h.hp<h.max*0.3?'#ff5a5a':'#5ad37e');
     bar(x+7,y+44,cw-14,6,h.ult,ready?'#ffcf4a':'#a08a40');
-    txt(ULT_N[h.role],x+cw/2,y+67,11,ready?'#ffcf4a':'#c2bbdb','center',700);
+    txt(h.ultN,x+cw/2,y+67,11,ready?'#ffcf4a':'#c2bbdb','center',700);
     txt(h.dead?'загинув':ready?'ТИСНИ':Math.round(h.ult*100)+'%',x+cw/2,y+88,ready?16:13,h.dead?'#ff6b6b':ready?'#fff':'#8a83a6','center',800);
-    for(let k=0;k<2;k++){const sk=SK[h.role][k],f=h.dead?0:1-Math.max(0,h.skT[k])/sk.cd,yy=y+104+k*20,fl=h.skFlash[k]>0;if(fl){cx.fillStyle=h.d.c;cx.globalAlpha=0.25*h.skFlash[k]/0.8;cx.fillRect(x+3,yy-9,cw-6,18);cx.globalAlpha=1}txt(sk.s,x+7,yy+2,10,fl?h.d.c:f>=1?'#f3f0fa':'#8a83a6','left',fl?800:600);bar(x+7,yy+6,cw-14,3,f,f>=1?h.d.c:'#5a5376')}
+    for(let k=0;k<2;k++){const sk=h.sk[k],f=h.dead?0:1-Math.max(0,h.skT[k])/sk.cd,yy=y+104+k*20,fl=h.skFlash[k]>0;if(fl){cx.fillStyle=h.d.c;cx.globalAlpha=0.25*h.skFlash[k]/0.8;cx.fillRect(x+3,yy-9,cw-6,18);cx.globalAlpha=1}txt(sk.s,x+7,yy+2,10,fl?h.d.c:f>=1?'#f3f0fa':'#8a83a6','left',fl?800:600);bar(x+7,yy+6,cw-14,3,f,f>=1?h.d.c:'#5a5376')}
     if(h.d.kick&&!h.dead)txt(h.kickOrder?'перерив: в черзі':h.kickCd<=0?'перерив ✓':'перерив '+Math.ceil(h.kickCd)+'с',x+cw/2,y+158,10,h.kickOrder?'#ffb35a':h.kickCd<=0?'#5fe0e0':'#8a83a6','center',600)}
-  if(S.t>2){const rows=ORDER.map(r=>({r,v:S.st.dmg[r]})).sort((a,b)=>b.v-a.v),mx=Math.max(1,rows[0].v),x=BF.x+8,y0=BF.y+BF.h-8-rows.length*11;
+  if(S.t>2){const rows=S.heroes.map(h=>({r:h.role,v:S.st.dmg[h.role]})).sort((a,b)=>b.v-a.v),mx=Math.max(1,rows[0].v),x=BF.x+8,y0=BF.y+BF.h-8-rows.length*11;
     cx.fillStyle='rgba(15,12,24,.72)';cx.fillRect(x-4,y0-16,118,rows.length*11+20);txt('урон за сек',x,y0-4,9,'#8a83a6','left',600);
-    rows.forEach((o,i)=>{const yy=y0+i*11;cx.fillStyle=HDEF[o.r].c;cx.fillRect(x,yy+1,78*o.v/mx,8);txt(String(Math.round(o.v/Math.max(1,S.t))),x+108,yy+9,9,'#f3f0fa','right',700)})}
+    rows.forEach((o,i)=>{const yy=y0+i*11;cx.fillStyle=CLS[o.r].c;cx.fillRect(x,yy+1,78*o.v/mx,8);txt(String(Math.round(o.v/Math.max(1,S.t))),x+108,yy+9,9,'#f3f0fa','right',700)})}
   {const b=HB(),hr=S.hero>0,ha=S.heroLeft>0;rr(b.x,b.y,b.w,b.h,12);cx.fillStyle=hr?'#ffcf4a':ha?'rgba(58,48,21,.92)':'rgba(30,25,50,.85)';cx.fill();cx.lineWidth=2;cx.strokeStyle=ha||hr?'#ffcf4a':'#3a3358';cx.stroke();
     txt(hr?'ГЕРОЇЗМ '+Math.ceil(S.hero)+'с':ha?'ГЕРОЇЗМ':'витрачено',b.x+b.w/2,b.y+26,hr||ha?15:12,hr?'#2a1a00':ha?'#ffcf4a':'#8a83a6','center',800)}
   if(banner){const a=banner.t<0.15?banner.t/0.15:banner.t>2?(2.4-banner.t)/0.4:1;cx.globalAlpha=clamp(a,0,1);txt(banner.txt,W/2,BF.y+76,18,banner.c,'center',800);cx.globalAlpha=1}
@@ -849,5 +852,5 @@ function draw(){
 function loop(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(mode==='fight'&&S&&!S.paused)update(dt);musicTick();draw();requestAnimationFrame(loop)}
 bindAudio({G:()=>G,mode:()=>mode,S:()=>S,rooms:()=>ROOMS.length-1});
 renderHub();requestAnimationFrame(loop);
-if(globalThis.__ZTEST)globalThis.__T={start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
+if(globalThis.__ZTEST)globalThis.__T={start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER:CLASS_IDS,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
 }
