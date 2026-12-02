@@ -40,9 +40,12 @@ export const EDEF={
  exec:{n:'Кат',c:'#8a2f2f',hp:1900,dmg:26,cd:1.5,range:14,speed:70,r:28,cleave:true,fore:true,exec:true,drop:0},
  lord:{n:'Кістяний Владика',c:'#6b5aa8',hp:4300,dmg:30,cd:1.5,range:14,speed:60,r:42,boss:true,abil:['cone','raise','nova','spikes'],cone:{n:'Мертвий розтин',r:180,w:0.65},ritual:0.5,drop:0},
  phyl:{n:'Філактерія',c:'#b48cff',hp:300,r:20,static:true,phyl:true,drop:0},
+ goblin:{n:'Скарбовий гоблін',c:'#ffcf4a',hp:320,dmg:0,cd:9,range:0,speed:125,r:14,goblin:true,tapOnly:true,drop:0},
  orb:{n:'Вибухова сфера',c:'#ffb35a',hp:55,r:16,static:true,orb:true,tapOnly:true,drop:0}};
 export const DUNGEONS=[
  {id:'mines',n:'Кришталеві копальні',s:'Гірники, шамани й Кристалоріг',c:'#5fe0e0',boss:'boss',
+  gen:{melee:'brute',caster:'caster',stalker:'stalker',big:'big',mini:'fore'},obj:'keg',cave:'Обвал',bossRoom:'Серце копалень',
+  names:['Вхід до копалень','Тунель нишпорок','Рудний склад','Обвалений хідник','Вагонеткова колія','Кристальна печера','Покинута штольня','Глибока жила'],
   tip:'Мітки — розійтись, уламок — зібратись, рев — перервати.',rooms:[
   {n:'Вхід до копалень',mobs:[['brute',200,300],['brute',300,290],['brute',250,240],['caster',265,215]]},
   {n:'Тунель нишпорок',mobs:[['stalker',170,280],['stalker',370,280],['brute',230,300],['brute',310,300],['caster',270,215]]},
@@ -50,6 +53,8 @@ export const DUNGEONS=[
   {n:'Рудний склад',mobs:[['big',270,300],['brute',185,285],['stalker',380,260],['caster',150,220],['caster',390,220]]},
   {n:'Серце копалень',mobs:[['boss',270,260]]}]},
  {id:'temple',n:'Затоплений храм',s:'Сирени, сіткарі й Нага-королева',c:'#4fb8ff',boss:'naga',
+  gen:{melee:'deep',caster:'siren',stalker:'netter',big:'turtle',mini:'priest'},obj:'fountain',cave:'Падіння уламків',bossRoom:'Трон глибин',
+  names:['Притвор','Галерея ловців','Затоплена зала','Залитий двір','Зала колон','Коралова крипта','Храм приливу','Затонулий вівтар'],
   tip:'Бульбашку — тапнути й розбити, хвилю — тапнути й ухилитись, пісню — перервати.',rooms:[
   {n:'Притвор',mobs:[['deep',200,300],['deep',300,290],['deep',250,240],['siren',265,215]]},
   {n:'Галерея ловців',mobs:[['netter',170,280],['netter',370,280],['deep',230,300],['deep',310,300],['siren',270,215]]},
@@ -57,6 +62,8 @@ export const DUNGEONS=[
   {n:'Затоплена зала',mobs:[['turtle',270,300],['deep',185,285],['netter',380,260],['siren',150,220],['siren',390,220]]},
   {n:'Трон глибин',mobs:[['naga',270,260]]}]},
  {id:'crypt',n:'Склеп Забутих',s:'Некроманти, привиди й Кістяний Владика',c:'#b48cff',boss:'lord',
+  gen:{melee:'skel',caster:'necro',stalker:'ghost',big:'ghoul',mini:'exec'},obj:'brazier',cave:'Обвал склепіння',bossRoom:'Престол Владики',
+  names:['Брама склепу','Коридор привидів','Костниця','Зала саркофагів','Склеп жерців','Галерея черепів','Катакомби','Поховальня'],
   tip:'Шипи — тапнути й зійти, нову — перервати, філактерії — розбити по черзі.',rooms:[
   {n:'Брама склепу',mobs:[['skel',200,300],['skel',300,290],['skel',250,240],['necro',265,215]]},
   {n:'Коридор привидів',mobs:[['ghost',170,280],['ghost',370,280],['skel',230,300],['skel',310,300],['necro',270,215]]},
@@ -64,6 +71,23 @@ export const DUNGEONS=[
   {n:'Костниця',mobs:[['ghoul',270,300],['skel',185,285],['ghost',380,260],['necro',150,220],['necro',390,220]]},
   {n:'Престол Владики',mobs:[['lord',270,260]]}]}];
 export const ROOMS=DUNGEONS[0].rooms;
+// threat cost of each enemy role for the pack generator
+export const THREAT={melee:1,stalker:1.2,caster:1.5,big:3};
+// elite affixes (Diablo-style champions)
+export const ELITE=[
+ {id:'fast',n:'Швидкий',c:'#9dffb5',d:'рухається й б\'є швидше'},
+ {id:'fire',n:'Вогняний',c:'#ff8a3a',d:'лишає вогняний слід'},
+ {id:'vamp',n:'Вампір',c:'#ff5a7a',d:'лікується від ударів'},
+ {id:'ward',n:'Захисник',c:'#8fb0ff',d:'союзники поруч отримують удвічі менше урону'},
+ {id:'frost',n:'Морозний',c:'#bfe9ff',d:'морозна нова сповільнює героїв'},
+ {id:'bomb',n:'Вибуховий',c:'#ffcf4a',d:'вибухає після смерті'}];
+// tap-to-use room objects
+export const OBJS={
+ keg:{n:'Бочка з порохом',d:'вибух: урон і оглушення всім поруч, героям теж'},
+ fountain:{n:'Цілющий фонтан',d:'лікує загін і знімає страх'},
+ brazier:{n:'Свята жаровня',d:'святий спалах: урон і сповільнення ворогам, нежить оглушена'},
+ shrine:{n:'Святилище',d:'посилення загону на 12 с'}};
+export const EVENTS={ambush:{n:'Засідка',c:'#ff8a96'},goblin:{n:'Скарбовий гоблін',c:'#ffcf4a'},cave:{n:'Обвал',c:'#c9a46a'}};
 export const AFX=[{lv:3,id:'corr',n:'Корозія',c:'#ef6ac4',d:'атаки лишають калюжі'},{lv:5,id:'rage',n:'Лють',c:'#ff9b4a',d:'вороги на 30% HP б\'ють на 40% сильніше'},{lv:7,id:'bolster',n:'Підсилення',c:'#ffd166',d:'смерть ворога посилює інших'},
  {lv:7,id:'expl',n:'Вибухові',c:'#ffb35a',d:'з\'являються сфери, тапни сферу, щоб розбити до вибуху'},
  {lv:9,id:'tyr',n:'Тиранія',c:'#ff5a6a',d:'бос +30% HP'},{lv:9,id:'fort',n:'Фортеця',c:'#9fb6ff',d:'звичайні вороги +20% HP і урону'}];

@@ -14,6 +14,12 @@ function play(L){X.start(L);let lastSpike=null,lastMark=null,lastSoak=null,react
     if(S.wave&&!S.wave.told&&!S.wave.hit&&S.wave.t>0.5)X.command('dodge');
     const sz=S.zones.find(z=>z.spike&&!z.boom);if(sz&&sz.t>0.5&&sz!==lastSpike){X.command('scatter');lastSpike=sz}
     const st=S.enemies.filter(e=>!e.dead&&e.d.static);if(st.length&&!st.some(e=>e.mark)){const b=st.find(e=>e.d.bubble&&e.life>0.5)||st.find(e=>e.d.orb&&e.life>0.6)||st.find(e=>e.d.phyl);if(b)X.mark(b)}
+      for(const o of (S.objs||[])){if(o.used)continue;const foes=S.enemies.filter(e=>!e.dead&&!e.d.static&&!e.d.goblin),hs=S.heroes.filter(h=>!h.dead);
+        if(o.k==='keg'&&foes.filter(e=>!e.d.boss&&Math.hypot(e.x-o.x,e.y-o.y)<95).length>=3&&!hs.some(h=>Math.hypot(h.x-o.x,h.y-o.y)<105))X.useObj(o);
+        if(o.k==='fountain'&&hs.length&&hs.reduce((a,h)=>a+h.hp/h.max,0)/hs.length<0.6)X.useObj(o);
+        if(o.k==='brazier'&&foes.filter(e=>Math.hypot(e.x-o.x,e.y-o.y)<140).length>=2)X.useObj(o);
+        if(o.k==='shrine'&&(foes.some(e=>e.d.boss)||foes.length>=4))X.useObj(o)}
+      const gb=S.enemies.find(e=>!e.dead&&e.d.goblin);if(gb&&!gb.mark&&(gb.life||0)>0.8)X.mark(gb);
     if(S.over&&S.result&&!S.rec)S.rec={r:S.result,t:S.t,d:S.deaths};const rec=S.rec;raf(T);if(!X.getS())return rec}
   return null}
 function camp(){for(const r of X.ORDER)X.equipBest(r);
