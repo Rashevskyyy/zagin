@@ -1,5 +1,6 @@
 // @ts-nocheck
 // Spine visuals: atlas/skeleton building, actors, drawing, portraits. Nothing touches the DOM until init().
+import { paintGuardian } from './pixelGuardian';
 import * as spine from '@esotericsoftware/spine-canvas';
 import { buildHumanoid, buildBoss, buildAtlas, CLASSES } from './rig';
 import { mk, P, OUT } from './paint';
@@ -83,6 +84,7 @@ function setBase(v, name) {
   v.base = name; v.st.setAnimation(0, name, name !== 'death');
 }
 function act(v, name) {
+  if(v.cls==='tank'&&!v.vr&&name==='attack')v.swingAt=performance.now();
   if (v.base === 'death' || !has(v, name)) return;
   v.st.setAnimation(1, name, false); v.st.addEmptyAnimation(1, 0.15, 0);
 }
@@ -94,6 +96,12 @@ function tick(v, dt) {
 }
 function pose(v, x, y, face) { const sk = v.sk; sk.scaleX = face * v.sc; sk.scaleY = -v.sc; sk.x = x; sk.y = y; sk.updateWorldTransform(spine.Physics.update); }
 function draw(ctx, v, x, y, face, flash = 0, alpha = 1) {
+  if(v.cls==='tank'&&!v.vr){
+    pose(v,x,y,face);
+    const now=performance.now();
+    paintGuardian(ctx,x,y,face,v.top,v.base,now,now-(v.swingAt??-Infinity),alpha,flash);
+    return;
+  }
   let R = renderers.get(ctx); if (!R) { R = new spine.SkeletonRenderer(ctx); renderers.set(ctx, R); }
   pose(v, x, y, face); v.sk.color.a = alpha; R.draw(v.sk);
   if (flash > 0.05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; v.sk.color.a = Math.min(1, flash) * 0.6 * alpha; R.draw(v.sk); ctx.restore(); }
