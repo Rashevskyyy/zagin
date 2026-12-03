@@ -1,2 +1,8 @@
 import { boot } from './game';
-boot();
+import { loadPaintedParts, paintedPartUrls } from './art/painted';
+
+if (Object.keys(paintedPartUrls).length) {
+  void loadPaintedParts().then(boot);
+} else {
+  boot();
+}
