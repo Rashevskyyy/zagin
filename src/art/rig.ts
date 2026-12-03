@@ -1,5 +1,6 @@
 // @ts-nocheck
 // Builds the atlas (one canvas page) and Spine 4.3 skeleton JSON for the shared humanoid rig.
+import { attachmentImage } from './painted';
 import * as A from './parts';
 import * as F from './foes';
 
@@ -17,7 +18,7 @@ export function buildAtlas(parts, pageW = 2048) {
   const g = page.getContext('2d');
   let txt = `chibi.png\nsize:${pageW},${pageH}\nfilter:Linear,Linear\npma:false\n`;
   for (const [n, p] of list) {
-    const [px, py] = pos[n]; g.drawImage(p.cv, px, py);
+    const [px, py] = pos[n]; g.drawImage(attachmentImage(n, p.cv), px, py, p.cv.width, p.cv.height);
     txt += `${n}\nbounds:${px},${py},${p.cv.width},${p.cv.height}\n`;
   }
   return { page, txt, pos };

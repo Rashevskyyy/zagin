@@ -10,12 +10,44 @@ let HD = null, BD = null, HSD = null, BSD = null, ATL = null, hum = null, boss =
 const renderers = new WeakMap();
 const TIP = { trident: 172, gtrident: 172, coral: 120, pearlstaff: 124, hook: 66, club: 112, rustsword: 90, skullstaff: 124, sickle: 84, cleaver: 90, axe: 120, runeblade: 166, sword: 100, staff: 132, wand: 118, bow: 6, dagger: 50, pick: 80, totem: 140, hammer: 110, greatsword: 134, scepter: 112, icestaff: 130, stonemace: 104, springstaff: 122 };
 
+let battlePage = null;
+let battleDrawing = false;
+function dungeonTexture(page) {
+  const texture=new spine.CanvasTexture(page);
+  texture.getImage=()=>battleDrawing && battlePage ? battlePage : page;
+  return texture;
+}
+
+// Cache the ink and reflected light per attachment. Animation then uses the
+// normal Spine draw pass, even on devices with software canvas compositing.
+function prepareBattlePage() {
+  const page = ATL.page;
+  const [canvas, ink] = mk(page.width, page.height);
+  const [mask, brush] = mk(1,1);
+  const parts = {...hum.parts,...boss.parts};
+  for (const [name, [x,y]] of Object.entries(ATL.pos)) {
+    const {width:w,height:h}=parts[name].cv;
+    if(mask.width<w)mask.width=w;
+    if(mask.height<h)mask.height=h;
+    brush.clearRect(0,0,w,h);
+    brush.drawImage(page,x,y,w,h,0,0,w,h);
+    brush.globalCompositeOperation='source-in';
+    brush.fillStyle='#201c24';brush.fillRect(0,0,w,h);
+    ink.save();ink.beginPath();ink.rect(x,y,w,h);ink.clip();
+    for(const [dx,dy] of [[-2,0],[2,0],[0,2]])ink.drawImage(mask,0,0,w,h,x+dx,y+dy,w,h);
+    brush.fillStyle='#a8aba0';brush.fillRect(0,0,w,h);
+    ink.drawImage(mask,0,0,w,h,x,y-2,w,h);
+    brush.globalCompositeOperation='source-over';ink.restore();
+  }
+  ink.drawImage(page,0,0);
+  battlePage=canvas;
+}
 function init() {
   if (HD) return true;
   hum = buildHumanoid(); boss = buildBoss();
   ATL = buildAtlas({ ...hum.parts, ...boss.parts });
   const atlas = new spine.TextureAtlas(ATL.txt);
-  for (const p of atlas.pages) p.setTexture(new spine.CanvasTexture(ATL.page));
+  for (const p of atlas.pages) p.setTexture(dungeonTexture(ATL.page));
   const loader = new spine.AtlasAttachmentLoader(atlas);
   HD = new spine.SkeletonJson(loader).readSkeletonData(hum.json);
   BD = new spine.SkeletonJson(loader).readSkeletonData(boss.json);
@@ -58,7 +90,7 @@ function die(v) { v.st.clearTrack(1); v.st.clearTrack(2); v.base = ''; setBase(v
 function revive(v) { v.st.clearTracks(); v.sk.setupPose(); v.base = ''; setBase(v, 'idle'); }
 function tick(v, dt) {
   if (v.kind === 'hum' && v.base !== 'death' && v.base !== 'stun') { v.blink -= dt; if (v.blink <= 0) { v.blink = 2 + Math.random() * 3; v.st.setAnimation(2, 'blink', false); v.st.addEmptyAnimation(2, 0, 0.12); } }
-  v.st.update(dt); v.st.apply(v.sk);
+  v.st.update(dt); if(!(v.poseHoldUntil>performance.now()))v.st.apply(v.sk);
 }
 function pose(v, x, y, face) { const sk = v.sk; sk.scaleX = face * v.sc; sk.scaleY = -v.sc; sk.x = x; sk.y = y; sk.updateWorldTransform(spine.Physics.update); }
 function draw(ctx, v, x, y, face, flash = 0, alpha = 1) {
@@ -66,6 +98,20 @@ function draw(ctx, v, x, y, face, flash = 0, alpha = 1) {
   pose(v, x, y, face); v.sk.color.a = alpha; R.draw(v.sk);
   if (flash > 0.05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; v.sk.color.a = Math.min(1, flash) * 0.6 * alpha; R.draw(v.sk); ctx.restore(); }
   v.sk.color.a = 1;
+}
+let contactShadow=null;
+function drawBattle(ctx,v,x,y,face,flash=0,alpha=1) {
+  if(!battlePage)prepareBattlePage();
+  if(!contactShadow){
+    const [canvas,brush]=mk(80,24);
+    brush.scale(1,.3);const shade=brush.createRadialGradient(40,40,0,40,40,40);
+    shade.addColorStop(0,'rgba(8,7,12,.54)');shade.addColorStop(1,'rgba(8,7,12,0)');
+    brush.fillStyle=shade;brush.fillRect(0,0,80,80);contactShadow=canvas;
+  }
+  const radius=Math.max(12,v.top*.29);
+  ctx.drawImage(contactShadow,x-radius,y-radius*.3,radius*2,radius*.6);
+  battleDrawing=true;
+  try {draw(ctx,v,x,y,face,flash,alpha)} finally {battleDrawing=false}
 }
 function boneAt(v, bone, lx = 0, ly = 0) { const b = v.sk.findBone(bone).appliedPose; return { x: b.a * lx + b.b * ly + b.worldX, y: b.c * lx + b.d * ly + b.worldY }; }
 function tip(v) {
@@ -245,4 +291,4 @@ function floor(W, H, BF, k, theme) {
 
 function exportData() { init(); return { hum: hum.json, boss: boss.json, parts: { ...hum.parts, ...boss.parts }, atlasTxt: ATL.txt, atlasPage: ATL.page }; }
 
-export { itemIcon, init, hero, enemy, setBase, act, die, revive, tick, draw, tip, boneAt, breakPart, portrait, exportData, floor };
+export { itemIcon, init, hero, enemy, setBase, act, die, revive, tick, draw, drawBattle, tip, boneAt, breakPart, portrait, exportData, floor };
