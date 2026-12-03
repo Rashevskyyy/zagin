@@ -67,6 +67,50 @@ function draw(ctx, v, x, y, face, flash = 0, alpha = 1) {
   if (flash > 0.05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; v.sk.color.a = Math.min(1, flash) * 0.6 * alpha; R.draw(v.sk); ctx.restore(); }
   v.sk.color.a = 1;
 }
+// Two reusable surfaces per actor keep the outline independent of Canvas filter support.
+function drawBattle(ctx, v, x, y, face, flash = 0, alpha = 1) {
+  pose(v, x, y, face);
+  const now = performance.now();
+  let stamp = v.stamp;
+  if (!stamp || (now >= (v.poseHoldUntil || 0) && (now - stamp.time >= 1000 / 30 || stamp.face !== face))) {
+    const b = v.sk.getBoundsRect();
+    if (!(b.width > 0 && b.height > 0)) return;
+    const left = Math.floor(b.x) - 3, top = Math.floor(b.y) - 3;
+    const w = Math.ceil(b.width) + 7, h = Math.ceil(b.height) + 7;
+    // Round allocations up so a moving arm doesn't resize a canvas every frame.
+    if (!stamp || stamp.art.width < w || stamp.art.height < h) {
+      const width = Math.ceil(w / 32) * 32, height = Math.ceil(h / 32) * 32;
+      const [art, ink] = mk(width, height), [mask, silhouette] = mk(width, height);
+      stamp = v.stamp = {art, ink, mask, silhouette, renderer: new spine.SkeletonRenderer(ink)};
+    }
+    const { ink, silhouette } = stamp;
+    ink.setTransform(1, 0, 0, 1, 0, 0);
+    ink.clearRect(0, 0, w, h);
+    ink.translate(-left, -top);
+    stamp.renderer.draw(v.sk);
+    silhouette.clearRect(0, 0, w, h);
+    silhouette.drawImage(stamp.art, 0, 0, w, h, 0, 0, w, h);
+    silhouette.globalCompositeOperation = 'source-in';
+    const rim = silhouette.createLinearGradient(0, 0, 0, h);
+    rim.addColorStop(0, '#acb9b3'); rim.addColorStop(.24, '#343439'); rim.addColorStop(1, '#16131d');
+    silhouette.fillStyle = rim; silhouette.fillRect(0, 0, w, h);
+    silhouette.globalCompositeOperation = 'source-over';
+    Object.assign(stamp, {dx:left-x, dy:top-y, w, h, face, time:now});
+  }
+  const {w,h} = stamp, l=x+stamp.dx, t=y+stamp.dy;
+  ctx.save();
+  ctx.globalAlpha *= alpha;
+  ctx.save();
+  ctx.translate(x,y); ctx.scale(1,.28);
+  const radius = Math.max(12,v.top*.29), shadow = ctx.createRadialGradient(0,0,0,0,0,radius);
+  shadow.addColorStop(0,'rgba(8,7,12,.54)');shadow.addColorStop(1,'rgba(8,7,12,0)');
+  ctx.fillStyle=shadow;ctx.fillRect(-radius,-radius,2*radius,2*radius);
+  ctx.restore();
+  for(const [ox,oy] of [[-1.3,0],[1.3,0],[0,-1.3],[0,1.6]])ctx.drawImage(stamp.mask,0,0,w,h,l+ox,t+oy,w,h);
+  ctx.drawImage(stamp.art,0,0,w,h,l,t,w,h);
+  if(flash>.05){ctx.globalCompositeOperation='lighter';ctx.globalAlpha*=Math.min(1,flash)*.55;ctx.drawImage(stamp.art,0,0,w,h,l,t,w,h)}
+  ctx.restore();
+}
 function boneAt(v, bone, lx = 0, ly = 0) { const b = v.sk.findBone(bone).appliedPose; return { x: b.a * lx + b.b * ly + b.worldX, y: b.c * lx + b.d * ly + b.worldY }; }
 function tip(v) {
   if (v.kind === 'boss') return boneAt(v, 'horn', 30, 70);
@@ -245,4 +289,4 @@ function floor(W, H, BF, k, theme) {
 
 function exportData() { init(); return { hum: hum.json, boss: boss.json, parts: { ...hum.parts, ...boss.parts }, atlasTxt: ATL.txt, atlasPage: ATL.page }; }
 
-export { itemIcon, init, hero, enemy, setBase, act, die, revive, tick, draw, tip, boneAt, breakPart, portrait, exportData, floor };
+export { itemIcon, init, hero, enemy, setBase, act, die, revive, tick, draw, drawBattle, tip, boneAt, breakPart, portrait, exportData, floor };
