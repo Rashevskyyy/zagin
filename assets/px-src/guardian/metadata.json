@@ -1,0 +1,87 @@
+{
+  "group_id": "0169ff91-9f23-4720-8e8b-a0ff9564d1e4",
+  "states": [
+    {
+      "character": {
+        "id": "9d4f0c78-5e69-48d0-a939-2124b1f33daf",
+        "name": "Idle",
+        "prompt": "A compact armored guardian braced behind a tall royal-blue shield. Closed silver helmet with a small raised crown ridge, a straight brow and two dark rectangular eye slits. One broad silver shoulder plate. The shield is the dominant shape: flat top, tapered lower corners, pale steel rim and one small square silver boss. Shield on his left arm, short sword held low in his right hand. Show one boot beyond the shield. Use cool steel, deep navy and muted blue. Reserve the brightest pixels for the helmet brow and upper-left shield rim. Plain blue shield face.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-03T10:51:28.562817+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {
+          "Idle": {
+            "south-east": [
+              "Idle/animations/Idle/south-east/frame_000.png",
+              "Idle/animations/Idle/south-east/frame_001.png",
+              "Idle/animations/Idle/south-east/frame_002.png",
+              "Idle/animations/Idle/south-east/frame_003.png",
+              "Idle/animations/Idle/south-east/frame_004.png",
+              "Idle/animations/Idle/south-east/frame_005.png",
+              "Idle/animations/Idle/south-east/frame_006.png",
+              "Idle/animations/Idle/south-east/frame_007.png"
+            ]
+          },
+          "Walking": {
+            "south-east": [
+              "Idle/animations/Walking/south-east/frame_000.png",
+              "Idle/animations/Walking/south-east/frame_001.png",
+              "Idle/animations/Walking/south-east/frame_002.png",
+              "Idle/animations/Walking/south-east/frame_003.png",
+              "Idle/animations/Walking/south-east/frame_004.png",
+              "Idle/animations/Walking/south-east/frame_005.png",
+              "Idle/animations/Walking/south-east/frame_006.png",
+              "Idle/animations/Walking/south-east/frame_007.png"
+            ]
+          },
+          "Face_southeast_throughout._Keep_the_blue_shield_ra": {
+            "south-east": [
+              "Idle/animations/Face_southeast_throughout._Keep_the_blue_shield_ra/south-east/frame_000.png",
+              "Idle/animations/Face_southeast_throughout._Keep_the_blue_shield_ra/south-east/frame_001.png",
+              "Idle/animations/Face_southeast_throughout._Keep_the_blue_shield_ra/south-east/frame_002.png",
+              "Idle/animations/Face_southeast_throughout._Keep_the_blue_shield_ra/south-east/frame_003.png",
+              "Idle/animations/Face_southeast_throughout._Keep_the_blue_shield_ra/south-east/frame_004.png",
+              "Idle/animations/Face_southeast_throughout._Keep_the_blue_shield_ra/south-east/frame_005.png",
+              "Idle/animations/Face_southeast_throughout._Keep_the_blue_shield_ra/south-east/frame_006.png",
+              "Idle/animations/Face_southeast_throughout._Keep_the_blue_shield_ra/south-east/frame_007.png",
+              "Idle/animations/Face_southeast_throughout._Keep_the_blue_shield_ra/south-east/frame_008.png"
+            ]
+          },
+          "Face_southeast_throughout._Brace_behind_the_blue_s": {
+            "south-east": [
+              "Idle/animations/Face_southeast_throughout._Brace_behind_the_blue_s/south-east/frame_000.png",
+              "Idle/animations/Face_southeast_throughout._Brace_behind_the_blue_s/south-east/frame_001.png",
+              "Idle/animations/Face_southeast_throughout._Brace_behind_the_blue_s/south-east/frame_002.png",
+              "Idle/animations/Face_southeast_throughout._Brace_behind_the_blue_s/south-east/frame_003.png",
+              "Idle/animations/Face_southeast_throughout._Brace_behind_the_blue_s/south-east/frame_004.png",
+              "Idle/animations/Face_southeast_throughout._Brace_behind_the_blue_s/south-east/frame_005.png",
+              "Idle/animations/Face_southeast_throughout._Brace_behind_the_blue_s/south-east/frame_006.png",
+              "Idle/animations/Face_southeast_throughout._Brace_behind_the_blue_s/south-east/frame_007.png",
+              "Idle/animations/Face_southeast_throughout._Brace_behind_the_blue_s/south-east/frame_008.png"
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-03T11:28:24.454413"
+}

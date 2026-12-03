@@ -1,6 +1,7 @@
 // @ts-nocheck
 // Spine visuals: atlas/skeleton building, actors, drawing, portraits. Nothing touches the DOM until init().
 import * as spine from '@esotericsoftware/spine-canvas';
+import { hasPx, pxHero, pxSetBase, pxAct, pxDie, pxRevive, pxTick, pxDraw, pxTip, pxPortrait, preload as pxPreload, setUnit as pxUnit } from './pixel';
 import { buildHumanoid, buildBoss, buildAtlas, CLASSES } from './rig';
 import { mk, P, OUT } from './paint';
 import { itemIcon } from './icons';
@@ -67,6 +68,10 @@ function vis(sk, st, sc, top, kind, cls) {
   return v;
 }
 function hero(cls, armorTier = 0, weaponTier = 0, sc = 0.36, vr = null) {
+  if (hasPx(cls)) return pxHero(cls, sc);
+  return spineHero(cls, armorTier, weaponTier, sc, vr);
+}
+function spineHero(cls, armorTier = 0, weaponTier = 0, sc = 0.36, vr = null) {
   init(); const sk = new spine.Skeleton(HD); sk.setSkin(skinFor(cls, armorTier, weaponTier, vr)); sk.setupPose();
   const v = vis(sk, new spine.AnimationState(HSD), sc, 236, 'hum', cls); v.vr = vr; v.st.setAnimation(0, 'idle', true).trackTime = Math.random(); return v;
 }
@@ -79,21 +84,25 @@ function enemy(cls, sc) {
 }
 function has(v, name) { return !!(v.kind === 'boss' ? BD : HD).findAnimation(name); }
 function setBase(v, name) {
+  if (v.isPx) return pxSetBase(v, name);
   if (v.base === name || !has(v, name)) return;
   v.base = name; v.st.setAnimation(0, name, name !== 'death');
 }
 function act(v, name) {
+  if (v.isPx) return pxAct(v, name);
   if (v.base === 'death' || !has(v, name)) return;
   v.st.setAnimation(1, name, false); v.st.addEmptyAnimation(1, 0.15, 0);
 }
-function die(v) { v.st.clearTrack(1); v.st.clearTrack(2); v.base = ''; setBase(v, 'death'); }
-function revive(v) { v.st.clearTracks(); v.sk.setupPose(); v.base = ''; setBase(v, 'idle'); }
+function die(v) { if (v.isPx) return pxDie(v); v.st.clearTrack(1); v.st.clearTrack(2); v.base = ''; setBase(v, 'death'); }
+function revive(v) { if (v.isPx) return pxRevive(v); v.st.clearTracks(); v.sk.setupPose(); v.base = ''; setBase(v, 'idle'); }
 function tick(v, dt) {
+  if (v.isPx) return pxTick(v, dt);
   if (v.kind === 'hum' && v.base !== 'death' && v.base !== 'stun') { v.blink -= dt; if (v.blink <= 0) { v.blink = 2 + Math.random() * 3; v.st.setAnimation(2, 'blink', false); v.st.addEmptyAnimation(2, 0, 0.12); } }
   v.st.update(dt); if(!(v.poseHoldUntil>performance.now()))v.st.apply(v.sk);
 }
 function pose(v, x, y, face) { const sk = v.sk; sk.scaleX = face * v.sc; sk.scaleY = -v.sc; sk.x = x; sk.y = y; sk.updateWorldTransform(spine.Physics.update); }
 function draw(ctx, v, x, y, face, flash = 0, alpha = 1) {
+  if (v.isPx) return pxDraw(ctx, v, x, y, face, flash, alpha);
   let R = renderers.get(ctx); if (!R) { R = new spine.SkeletonRenderer(ctx); renderers.set(ctx, R); }
   pose(v, x, y, face); v.sk.color.a = alpha; R.draw(v.sk);
   if (flash > 0.05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; v.sk.color.a = Math.min(1, flash) * 0.6 * alpha; R.draw(v.sk); ctx.restore(); }
@@ -115,19 +124,21 @@ function drawBattle(ctx,v,x,y,face,flash=0,alpha=1) {
 }
 function boneAt(v, bone, lx = 0, ly = 0) { const b = v.sk.findBone(bone).appliedPose; return { x: b.a * lx + b.b * ly + b.worldX, y: b.c * lx + b.d * ly + b.worldY }; }
 function tip(v) {
+  if (v.isPx) return pxTip(v);
   if (v.kind === 'boss') return boneAt(v, 'horn', 30, 70);
   const def0 = CLASSES[v.cls], def = v.vr && def0.variants && def0.variants[v.vr] ? def0.variants[v.vr] : def0, d = TIP[def.weapon[0]] || 60, t = def.weapon[1] * Math.PI / 180;
   return boneAt(v, 'weapon', -d * Math.cos(t), -d * Math.sin(t));
 }
-function breakPart(v, part) { if (v.cls !== 'boss') return; if (part === 'horn') v.sk.setAttachment('horn', 'horn_b'); if (part === 'back') v.sk.setAttachment('crystals', 'crystals_b'); }
+function breakPart(v, part) { if (v.isPx) return; if (v.cls !== 'boss') return; if (part === 'horn') v.sk.setAttachment('horn', 'horn_b'); if (part === 'back') v.sk.setAttachment('crystals', 'crystals_b'); }
 // static portrait (head + chest) as a data URL, cached
 const pcache = {};
 function portrait(cls, a, w, size = 96, vr = null) {
+  if (hasPx(cls)) { const p = pxPortrait(cls, size); if (p) return p; }
   init(); const key = `${cls}-${a}-${w}-${size}-${vr}`; if (pcache[key]) return pcache[key];
-  const v = hero(cls, a, w, 1, vr); v.st.setAnimation(0, 'idle', true); v.st.update(0); v.st.apply(v.sk);
+  const v = spineHero(cls, a, w, 1, vr); v.st.setAnimation(0, 'idle', true); v.st.update(0); v.st.apply(v.sk);
   const c = document.createElement('canvas'); c.width = c.height = size * 2; const g = c.getContext('2d');
   const s = size * 2 / 175; v.sc = s; draw(g, v, size - 4 * s, size * 2 + 38 * s, 1);
-  return (pcache[key] = c.toDataURL('image/png'));
+  const url = c.toDataURL('image/png'); if (!hasPx(cls)) pcache[key] = url; return url;
 }
 // shared floor helpers
 function bricks(x, BF, fy, wallH, col, sh = 0.3) {
@@ -291,4 +302,4 @@ function floor(W, H, BF, k, theme) {
 
 function exportData() { init(); return { hum: hum.json, boss: boss.json, parts: { ...hum.parts, ...boss.parts }, atlasTxt: ATL.txt, atlasPage: ATL.page }; }
 
-export { itemIcon, init, hero, enemy, setBase, act, die, revive, tick, draw, drawBattle, tip, boneAt, breakPart, portrait, exportData, floor };
+export { pxUnit, pxPreload, hasPx, itemIcon, init, hero, enemy, setBase, act, die, revive, tick, draw, drawBattle, tip, boneAt, breakPart, portrait, exportData, floor };

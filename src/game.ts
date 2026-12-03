@@ -233,7 +233,7 @@ function renderCamp(){if(!$('camp'))return;$('mats').innerHTML=matsTxt();
 
   campResize()}
 function campHeroList(){const key=G.party.map(r=>r+tierOf((G.eq[r]||{}).armor)+tierOf((G.eq[r]||{}).weapon)+G.spec[r]).join('|')+'/'+(campL?campL.k.toFixed(2):1);if(key===campHK||!ZV)return;campHK=key;
-  campHeroes=G.party.map((r,i)=>{const q=G.eq[r]||{},v=ZV.hero(r,tierOf(q.armor),tierOf(q.weapon),0.5*(campL?campL.k:1),(SPECS[G.spec[r]]||{}).wv||null);v.st.setAnimation(0,'idle',true).trackTime=Math.random()*2;return{r,v,i,act:rand(2,6)}})}
+  campHeroes=G.party.map((r,i)=>{const q=G.eq[r]||{},v=ZV.hero(r,tierOf(q.armor),tierOf(q.weapon),0.5*(campL?campL.k:1),(SPECS[G.spec[r]]||{}).wv||null);if(v.st)v.st.setAnimation(0,'idle',true).trackTime=Math.random()*2;else v.t=Math.random()*2;return{r,v,i,act:rand(2,6)}})}
 function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=Math.min(2,devicePixelRatio||1),dun=DUNGEONS.find(x=>x.id===G.dun)||DUNGEONS[0];
   const key=Math.round(L.H)+'/'+d+'/'+(G.tut?dun.c:'#5fe0e0');if(key!==campKey){campKey=key;campBg=paintCamp(L,campSc*d,G.tut?dun.c:'#5fe0e0')}
   campHeroList();
@@ -356,6 +356,7 @@ let S=null,mode='hub',drag=null,banner=null,last=0,curTag=null;
 rollTime();
 /* ---------- Spine visuals ---------- */
 let ZV=null;try{if(typeof document!=='undefined'&&document.createElement&&ZC.init())ZV=ZC}catch(err){ZV=null}
+if(ZV)ZV.pxPreload();
 const tierOf=it=>it?(it.myth?5:Math.max(0,'wgbplm'.indexOf(it.r))):0;
 const EVIS={goblin:['gob',0.28],brute:['gob',0.32],caster:['sham',0.34],stalker:['stalk',0.31],big:['big',0.44],crys:['mini',0.17],fore:['fore',0.48],boss:['boss',0.46],
   deep:['deep',0.32],siren:['siren',0.33],netter:['netter',0.31],turtle:['turtle',0.44],priest:['priest',0.47],naga:['naga',0.6],
@@ -1254,7 +1255,7 @@ cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',end
 addEventListener('keydown',e=>{if(mode!=='fight')return;const m=/^Digit([1-5])$/.exec(e.code);if(m)useUlt(+m[1]-1);if(e.code==='KeyQ')kick();if(e.code==='KeyZ')command('spread');if(e.code==='KeyX')command('stack');if(e.code==='KeyE'||e.code==='KeyH'||e.code==='Digit6')heroism()});
 
 /* ================= drawing ================= */
-function resize(){if(typeof campResize==='function')try{campResize()}catch(_){}H=clamp(W*innerHeight/Math.max(1,innerWidth),900,1200);BF.h=H-306;CARD.y=H-180;dpr=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;sc=Math.min(innerWidth/W,innerHeight/H);ox=(innerWidth-W*sc)/2;oy=(innerHeight-H*sc)/2}
+function resize(){if(typeof campResize==='function')try{campResize()}catch(_){}H=clamp(W*innerHeight/Math.max(1,innerWidth),900,1200);BF.h=H-306;CARD.y=H-180;dpr=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;sc=Math.min(innerWidth/W,innerHeight/H);ox=(innerWidth-W*sc)/2;oy=(innerHeight-H*sc)/2;if(ZV)ZV.pxUnit(dpr*sc)}
 addEventListener('resize',resize);resize();
 function txt(s,x,y,size,c,al,w){cx.font=`${w||700} ${size}px ${FONT}`;cx.textAlign=al||'left';cx.lineJoin='round';cx.lineWidth=Math.max(3,size/4.5);cx.strokeStyle='rgba(10,8,18,.92)';cx.strokeText(s,x,y);cx.fillStyle=c;cx.fillText(s,x,y)}
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
