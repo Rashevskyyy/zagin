@@ -1,5 +1,6 @@
 // @ts-nocheck
 // Game: items, save, camp UI, combat simulation, rendering, input.
+import { drawLighting, spellLight } from './art/lighting';
 import { paintLedge, paintWings } from './art/arena';
 import * as ZC from './art/visuals';
 import {campLayout,paintCamp,drawCampFx,drawFlames,drawSmoke} from './art/camp';
@@ -1246,6 +1247,12 @@ function drawField(){
     cx.fillRect(0,top,W,height);
     cx.fillStyle='rgba(0,0,0,.10)';
     for(let y=BF.y;y<bottom;y+=42)for(let x=(Math.floor(y/42)%2)*38;x<W;x+=76)cx.fillRect(x,y,74,40);
+  }
+  drawLighting(cx,S.dun,top,height,Math.min(sc*dpr,2)*0.5,S.t);
+  for(const fire of S.fires)if(!fire.frost)spellLight(cx,fire.x,fire.y,fire.r*1.35,.20);
+  for(const light of S.vx){
+    if(light.k==='fireball'||light.k==='fire')spellLight(cx,light.x,light.y+24,60,.18);
+    if(light.k==='flash'&&light.r>=24)spellLight(cx,light.x,light.y+20,light.r+48,.18*Math.max(0,1-light.t/light.l));
   }
   paintWings(cx,left,right,top,bottom,W);
   paintLedge(cx,left,right,CARD.y-12,bottom);
