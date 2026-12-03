@@ -1,6 +1,6 @@
 // @ts-nocheck
 // Game: items, save, camp UI, combat simulation, rendering, input.
-import { drawLighting, spellLight } from './art/lighting';
+import { paintLighting, drawMotes, spellLight } from './art/lighting';
 import { paintLedge, paintWings } from './art/arena';
 import * as ZC from './art/visuals';
 import {campLayout,paintCamp,drawCampFx,drawFlames,drawSmoke} from './art/camp';
@@ -1265,29 +1265,39 @@ function drawField(){
   const left=-ox/sc-10, right=W+ox/sc+10, top=-oy/sc-10, bottom=H+oy/sc+10;
   const height=bottom-top;
   if(ZV){
-    const key=[H,top,sc,dpr,S.dun].join('/');
+    const key=[H,left,right,top,bottom,sc,dpr,S.dun].join('/');
     if(!floorCv||floorKey!==key){
-      floorKey=key;
-      floorCv=ZV.floor(W,height,{x:-4,y:-4,w:W+8,h:height+8},Math.min(sc*dpr,2),S.dun);
+      const scale=Math.min(sc*dpr,2);
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.ceil((right-left)*scale);canvas.height=Math.ceil(height*scale);
+      const field=canvas.getContext('2d');
+      field.setTransform(scale,0,0,scale,-left*scale,-top*scale);
+      const terrain=ZV.floor(W,height,{x:-4,y:-4,w:W+8,h:height+8},scale,S.dun);
+      field.drawImage(terrain,0,top,W,height);
+      paintLighting(field,S.dun,top,height,scale*.5);
+      paintWings(field,left,right,top,bottom,W);
+      paintLedge(field,left,right,CARD.y-12,bottom);
+      const shade=field.createLinearGradient(0,top,0,100);
+      shade.addColorStop(0,'rgba(9,12,17,.85)');shade.addColorStop(1,'rgba(9,12,17,0)');
+      field.fillStyle=shade;field.fillRect(left,top,right-left,100-top);
+      floorCv=canvas;floorKey=key;
     }
-    cx.drawImage(floorCv,0,top,W,height);
+    cx.drawImage(floorCv,left,top,right-left,height);
   }else{
     cx.fillStyle=S.dun==='temple'?'#213944':S.dun==='crypt'?'#302b39':'#31283d';
     cx.fillRect(0,top,W,height);
     cx.fillStyle='rgba(0,0,0,.10)';
     for(let y=BF.y;y<bottom;y+=42)for(let x=(Math.floor(y/42)%2)*38;x<W;x+=76)cx.fillRect(x,y,74,40);
+    paintWings(cx,left,right,top,bottom,W);
+    paintLedge(cx,left,right,CARD.y-12,bottom);
   }
-  drawLighting(cx,S.dun,top,height,Math.min(sc*dpr,2)*0.5,S.t);
+  drawMotes(cx,S.dun,top,height,S.t);
   for(const fire of S.fires)if(!fire.frost)spellLight(cx,fire.x,fire.y,fire.r*1.35,.20);
   for(const light of S.vx){
     if(light.k==='fireball'||light.k==='fire')spellLight(cx,light.x,light.y+24,60,.18);
     if(light.k==='flash'&&light.r>=24)spellLight(cx,light.x,light.y+20,light.r+48,.18*Math.max(0,1-light.t/light.l));
   }
-  paintWings(cx,left,right,top,bottom,W);
-  paintLedge(cx,left,right,CARD.y-12,bottom);
-  const shade=cx.createLinearGradient(0,top,0,100);
-  shade.addColorStop(0,'rgba(9,12,17,.85)');shade.addColorStop(1,'rgba(9,12,17,0)');
-  cx.fillStyle=shade;cx.fillRect(left,top,right-left,100-top);
+
 }
 function drawWave(w){const f=clamp(w.t/w.tel,0,1),y0=BF.y+46,y1=BF.y+BF.h,outer=w.side<0?w.x0:w.x1,inner=w.side<0?w.x1:w.x0;cx.save();
   if(!w.hit){cx.fillStyle=`rgba(70,160,255,${0.08+0.1*f})`;cx.fillRect(w.x0,y0,w.x1-w.x0,y1-y0);

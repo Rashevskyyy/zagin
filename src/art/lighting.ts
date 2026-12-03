@@ -17,7 +17,7 @@ function pool(ctx: CanvasRenderingContext2D, x: number, y: number, radius: numbe
 
 let mask: HTMLCanvasElement;
 let cachedKey = '';
-export function drawLighting(ctx: CanvasRenderingContext2D, dungeon: Dungeon, top: number, height: number, scale: number, time: number) {
+export function paintLighting(ctx: CanvasRenderingContext2D, dungeon: Dungeon, top: number, height: number, scale: number) {
   if (typeof document.createElement !== 'function') return;
   const key = [dungeon, height, scale].join('/');
   if (key !== cachedKey) {
@@ -34,6 +34,9 @@ export function drawLighting(ctx: CanvasRenderingContext2D, dungeon: Dungeon, to
     cachedKey = key;
   }
   ctx.drawImage(mask, 0, top, 540, height);
+}
+
+export function drawMotes(ctx: CanvasRenderingContext2D, dungeon: Dungeon, top: number, height: number, time: number) {
   ctx.save();
   ctx.fillStyle = dungeon === 'crypt' ? '#bce9ae' : dungeon === 'temple' ? '#a4dbe8' : '#f1ca98';
   for (let i = 0; i < 16; i++) {
