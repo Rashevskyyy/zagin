@@ -737,11 +737,36 @@ function command(k){if(!S||S.phase!=='fight'||S.over||S.cmdCd>0)return;S.cmdCd=0
     for(const h of hs){const z=zs.find(z=>Math.hypot(h.x-z.x,h.y-z.y)<z.r+h.r);if(!z)continue;let best=null,bs=-1e9;for(let i=0;i<10;i++){const a=i/10*6.283,r=z.r+h.r+26,x=clamp(h.x+Math.cos(a)*r,BF.x+24,BF.x+BF.w-24),y=clamp(h.y+Math.sin(a)*r,BF.y+64,BF.y+BF.h-24);
       if(zs.some(q=>Math.hypot(x-q.x,y-q.y)<q.r+h.r))continue;const hm=home(h),sc_=-Math.hypot(x-hm[0],y-hm[1])*0.3+(boss&&h.R!=='tank'?Math.hypot(x-boss.x,y-boss.y)*0.2:0);if(sc_>bs){bs=sc_;best={x,y}}}
       if(best){h.mv=best;h.hold=0;h.kickOrder=null;n++}}return}
-  if(k==='spread'){const boss=alive(S.enemies).find(e=>e.d.boss),tank=tankH(),mv=hs.filter(h=>h!==tank);
-    mv.forEach((h,i)=>{let x,y;if(boss){const a=boss.a+Math.PI/2+Math.PI*i/Math.max(1,mv.length-1);x=boss.x+Math.cos(a)*190;y=boss.y+Math.sin(a)*190}else{const c=partyC(),a=-Math.PI/2+i*2*Math.PI/Math.max(1,mv.length);x=c.x+Math.cos(a)*140;y=c.y+Math.sin(a)*140}
-      h.mv={x:clamp(x,BF.x+20,BF.x+BF.w-20),y:clamp(y,BF.y+60,BF.y+BF.h-20)};h.hold=0});}
+  if(k==='spread'){const plan=spreadPlan(hs),left=Math.max(0,...S.marks.filter(m=>!m.done).map(m=>m.tel-m.t));
+    for(const [h,p] of plan){h.mv={x:p.x,y:p.y};h.hold=0;h.holdMin=left+0.4;h.kickOrder=null}}
   if(k==='stack'){const s=S.soaks[0],tank=tankH(),p=s?{x:s.x,y:s.y}:(!tank.dead?{x:tank.x,y:tank.y}:partyC());
     for(const h of hs){h.mv={x:clamp(p.x+rand(-22,22),BF.x+20,BF.x+BF.w-20),y:clamp(p.y+rand(-22,22),BF.y+60,BF.y+BF.h-20)};h.hold=0}say(s?'Збір в уламок!':'Збір на танку!','#ffcf4a')}}
+/* spread: every hero ends at least SPREAD_R from every other, the tank keeps the boss, nobody crosses paths.
+   Slots are rings around the boss (or the party), outside hazards; assignment is the cheapest over all hero orders. */
+const SPREAD_R=150;
+function perms(a){if(a.length<=1)return [a.slice()];const out=[];a.forEach((x,i)=>{for(const p of perms(a.slice(0,i).concat(a.slice(i+1))))out.push([x,...p])});return out}
+function spreadPlan(hs){const boss=alive(S.enemies).find(e=>e.d.boss),tank=tankH(),stay=boss&&!tank.dead&&hs.includes(tank)?tank:null,mv=hs.filter(h=>h!==stay),c0=boss||partyC();
+  const cand=[];for(const rad of [150,195,240,290,340])for(let k=0;k<28;k++){const a=k/28*6.283,x=c0.x+Math.cos(a)*rad,y=c0.y+Math.sin(a)*rad;
+    if(x<BF.x+28||x>BF.x+BF.w-28||y<BF.y+78||y>BF.y+BF.h-26)continue;if(S.zones.some(z=>Math.hypot(x-z.x,y-z.y)<z.r+28))continue;
+    if(stay&&Math.hypot(x-stay.x,y-stay.y)<SPREAD_R)continue;cand.push({x,y,rad})}
+  const pref=h=>h.R==='mdps'?150:h.R==='tank'?150:240;let best=null,bc=1e18;
+  for(const ord of perms(mv)){const used=[];let cost=0;const out=[];
+    for(const h of ord){let b=null,bs=1e18;for(const c of cand){if(used.some(u=>Math.hypot(u.x-c.x,u.y-c.y)<SPREAD_R))continue;const sc=Math.hypot(h.x-c.x,h.y-c.y)+Math.abs(c.rad-pref(h))*0.4;if(sc<bs){bs=sc;b=c}}
+      if(!b){cost+=1e6;continue}used.push(b);out.push([h,b]);cost+=bs}
+    // penalise crossing paths: two straight moves that intersect look like heroes running into each other
+    for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length;j++)if(segX(out[i][0],out[i][1],out[j][0],out[j][1]))cost+=120;
+    if(cost<bc){bc=cost;best=out}}
+  return best||[]}
+function segX(a,b,c,d){const o=(p,q,r)=>Math.sign((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x));return o(a,b,c)!==o(a,b,d)&&o(c,d,a)!==o(c,d,b)}
+// ranged heroes step away from melee mobs that reach them, toward the tank so it can pick the mob up
+const KEEP=110; // ranged keep this gap to the nearest melee enemy
+function kiteStep(h,dt){if(h.d.range<150||S.soaks.some(s=>!s.done))return false;const th=alive(S.enemies).filter(e=>!e.d.static&&!e.d.caster&&!e.runner&&!e.d.goblin&&!(e.stun>0)&&Math.hypot(e.x-h.x,e.y-h.y)<e.r+h.r+KEEP);if(!th.length)return false;
+  let ax=0,ay=0;for(const e of th){const dx=h.x-e.x,dy=h.y-e.y,l=Math.hypot(dx,dy)||1;ax+=dx/l;ay+=dy/l}
+  const tk=tankH();if(!tk.dead&&tk!==h){const dx=tk.x-h.x,dy=tk.y-h.y,l=Math.hypot(dx,dy)||1;if(l>60){ax+=dx/l*0.55;ay+=dy/l*0.55}}
+  let l=Math.hypot(ax,ay)||1,ux=ax/l,uy=ay/l,best=null;
+  for(const rot of [0,0.6,-0.6,1.2,-1.2,1.8,-1.8]){const c=Math.cos(rot),s_=Math.sin(rot),vx=ux*c-uy*s_,vy=ux*s_+uy*c,x=h.x+vx*70,y=h.y+vy*70;
+    if(x<BF.x+24||x>BF.x+BF.w-24||y<BF.y+70||y>BF.y+BF.h-22)continue;if(S.zones.some(z=>Math.hypot(x-z.x,y-z.y)<z.r+h.r))continue;best={x,y};break}
+  if(!best)return false;moveTo(h,best.x,best.y,h.d.speed,dt);return true}
 function heroism(){if(!S||S.phase!=='fight'||S.over||S.hero>0||S.heroLeft<=0)return;S.heroLeft--;S.hero=20;sfx('heroism');lg('Героїзм','#ffcf4a');S.shake=6;for(const h of alive(S.heroes))burst(h.x,h.y,'#ffcf4a',10,180)}
 function toggleMark(e){const was=e.mark;for(const o of S.enemies)o.mark=false;e.mark=!was}
 
@@ -813,16 +838,16 @@ function heroUpdate(h,dt){
     else if(h.kickCd<=0&&canKick(h,e)){doKick(h,e);return}
     else{if(!canKick(h,e))moveTo(h,e.x,e.y,h.d.speed*1.3,dt);const t=heroTarget(h);h.tgt=t;if(t&&h.R!=='heal'&&dist(h,t)-t.r-h.r<=h.d.range&&h.cd<=0)heroAttack(h,t,haste);return}}
   if(h.job){const o=h.job.o;if(o.gone||o.opened)h.job=null;else{if(Math.hypot(h.x-o.x,h.y-(o.y+16))>22)moveTo(h,o.x,o.y+16,h.d.speed*1.5,dt);else{h.job.t+=dt;if(h.job.t>=2.5){h.job=null;openChest(o)}}return}}
-  if(h.mv){if(moveTo(h,h.mv.x,h.mv.y,h.d.speed*1.5,dt)){h.hold=2.5;h.mv=null}}else if(h.hold>0)h.hold-=dt;
-  const pinned=!!h.mv||h.hold>0;
+  if(h.mv){if(moveTo(h,h.mv.x,h.mv.y,h.d.speed*1.5,dt)){h.hold=Math.max(h.mv.hold??2.5,h.holdMin||0);h.holdMin=0;h.mv=null}}else if(h.hold>0)h.hold-=dt;
+  const pinned=!!h.mv||h.hold>0,kited=!pinned&&!S.marks.some(m=>!m.done)&&kiteStep(h,dt);
   if(h.R==='heal'){
     const hurtA=alive(S.heroes).filter(o=>o.hp/o.max<0.93).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
-    if(hurtA){const d=dist(h,hurtA);if(d<=h.d.range){if(h.cd<=0){h.cd=h.d.cd*haste;va(h,'cast');h.faceT=hurtA;shot(h,hurtA,'#7dffa0',3);if(h.sp.chain)chainHeal(h,hurtA);else healHero(h,hurtA,h.d.heal)}}else if(!pinned)moveTo(h,hurtA.x,hurtA.y,h.d.speed,dt);return}
+    if(hurtA){const d=dist(h,hurtA);if(d<=h.d.range){if(h.cd<=0){h.cd=h.d.cd*haste;va(h,'cast');h.faceT=hurtA;shot(h,hurtA,'#7dffa0',3);if(h.sp.chain)chainHeal(h,hurtA);else healHero(h,hurtA,h.d.heal)}}else if(!pinned&&!kited)moveTo(h,hurtA.x,hurtA.y,h.d.speed,dt);return}
   }
   const t=heroTarget(h);h.tgt=t;if(!t)return;
   const d=dist(h,t)-t.r-h.r;
   if(d<=h.d.range){if(h.cd<=0)heroAttack(h,t,haste)}
-  if(pinned)return;
+  if(pinned||kited)return;
   const tank=tankH();
   if(h.R==='tank'){const pc=partyC(),dx=pc.x-t.x,dy=pc.y-t.y,l=Math.hypot(dx,dy)||1;if(d>h.d.range)moveTo(h,t.x+dx/l*(t.r+18),t.y+dy/l*(t.r+18),h.d.speed,dt);
     if(t.tgt&&t.tgt!==h&&!t.d.caster&&d<60){t.taunted=true;t.tgt=h}}
