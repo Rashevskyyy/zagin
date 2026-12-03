@@ -3,7 +3,7 @@
 import { paintLighting, drawMotes, spellLight } from './art/lighting';
 import { paintLedge, paintWings } from './art/arena';
 import * as ZC from './art/visuals';
-import {campLayout,paintCamp,drawCampFx,drawFlames,drawSmoke} from './art/camp';
+import {campLayout,paintCamp,drawFlames} from './art/camp';
 import {CLASS_SPECS,SKILL_D,CLASS_IDS,CLS,ROLE_N,ROLE_RANK,SKILLS,ULTS,SPECS,DEF_SPEC,ROLE_POS,HDEF,ORDER,HOFF,ULT_N,SK,EDEF,ROOMS,DUNGEONS,THREAT,ELITE,OBJS,EVENTS,AFX,AFX_SLOTS,AFX_POOL,AFX_TOP,VAULT_T,DAILY,recPow,RAR,RX,RC,SLOTS,SLOT_N,NOUN,TRK,ADJ,GI,AFF,ASP,MYTH,EV_THREAT,EV_OPP} from './data';
 import {TALENTS,TAL_LV} from './data/talents';
 import {SND,audioInit,applyVol,tone,noise,arp,LIM,sfx,PROG,musicTick,bindAudio} from './audio';
@@ -215,14 +215,14 @@ $('bdAll').addEventListener('click',()=>{boardTab='all';renderBoard()});$('bdWee
 $('tagSave').addEventListener('click',()=>{const v=$('tagIn').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,18);G.tag=v;save();sfx('click');toast(v?'Загін тепер зветься «'+v+'»':'Назву прибрано');pushBoard();renderBoard()});
 /* ---------- camp scene ---------- */
 const SPOTS=[['gate','hub','Брама данжів'],['heroes','heroes','Намети героїв'],['forge','forge','Кузня'],['board','tasks','Дошка завдань'],['vault','vault','Скарбниця'],['obelisk','board','Обеліск слави']];
-let campOn=true,campL=null,campBg=null,campKey='',campSc=1,campHeroes=[],campT=0,campSparks=[],campSmoke=[],campHK='';
+let campOn=true,campL=null,campBg=null,campKey='',campSc=1,campHeroes=[],campT=0,campHK='';
 const ccv=$('campCv'),ccx=ccv.getContext('2d');
 function campResize(){if(!ccv)return;const w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio||1);campSc=w/540;const LH=h/campSc;
   if(ccv.width!==Math.round(w*d)||ccv.height!==Math.round(h*d)){ccv.width=Math.round(w*d);ccv.height=Math.round(h*d)}
   const tb=$('camp').querySelector?$('camp').querySelector('.ctop'):null,bb=$('camp').querySelector?$('camp').querySelector('.cbot'):null;
   const topY=((tb&&tb.offsetHeight)||84)/campSc+12,botY=LH-((bb&&bb.offsetHeight)||170)/campSc+6;
   campL=campLayout(LH,topY,Math.max(topY+520,botY));placeSpots()}
-function placeSpots(){if(!campL)return;const L=campL,pos={gate:[L.gate.x,L.gate.y-L.gate.h-2],heroes:[L.tents.x,L.tents.y-L.tents.h+4],forge:[L.forge.x,L.forge.y-34*L.k],board:[L.board.x,L.board.y-L.board.h-8],vault:[L.vault.x,L.vault.y+12],obelisk:[L.obelisk.x+6,L.obelisk.y+12]};
+function placeSpots(){if(!campL)return;const L=campL,pos={gate:[L.gate.x,L.gate.y+12],heroes:[L.tents.x,L.tents.y+8],forge:[L.forge.x,L.forge.y+8],board:[L.board.x,L.board.y],vault:[L.vault.x,L.vault.y],obelisk:[L.obelisk.x,L.obelisk.y]};
   const badge={board:dReady(),vault:vaultReady()?'!':0,heroes:G.party.reduce((a,r)=>a+talFree(r),0)||(CLASS_IDS.some(upgradeFor)?'▲':0),gate:0,forge:G.bag.filter(isWeak).length>=10?G.bag.filter(isWeak).length:0,obelisk:0};
   $('spots').innerHTML=SPOTS.map(([k,id,n])=>{const [x,y]=pos[k],b=badge[k];return`<button class="spot${b?' hot':''}" type="button" data-p="${id}" style="left:${(x*campSc).toFixed(1)}px;top:${(y*campSc).toFixed(1)}px">${n}${b?`<span class="bd">${b}</span>`:''}</button>`}).join('');
   if($('spots').querySelectorAll)for(const el of $('spots').querySelectorAll('.spot')){const w=el.offsetWidth,l=parseFloat(el.style.left);el.style.left=Math.max(w/2+6,Math.min(innerWidth-w/2-6,l))+'px'}}
@@ -233,25 +233,17 @@ function renderCamp(){if(!$('camp'))return;$('mats').innerHTML=matsTxt();
 
   campResize()}
 function campHeroList(){const key=G.party.map(r=>r+tierOf((G.eq[r]||{}).armor)+tierOf((G.eq[r]||{}).weapon)+G.spec[r]).join('|')+'/'+(campL?campL.k.toFixed(2):1);if(key===campHK||!ZV)return;campHK=key;
-  campHeroes=G.party.map((r,i)=>{const q=G.eq[r]||{},v=ZV.hero(r,tierOf(q.armor),tierOf(q.weapon),0.5*(campL?campL.k:1),(SPECS[G.spec[r]]||{}).wv||null);v.st.setAnimation(0,'idle',true).trackTime=Math.random()*2;return{r,v,i,act:rand(2,6)}})}
+  campHeroes=G.party.map((r,i)=>{const q=G.eq[r]||{},v=ZV.hero(r,tierOf(q.armor),tierOf(q.weapon),0.36*(campL?campL.k:1),(SPECS[G.spec[r]]||{}).wv||null);v.st.setAnimation(0,'idle',true).trackTime=Math.random()*2;return{r,v,i,act:rand(2,6)}})}
 function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=Math.min(2,devicePixelRatio||1),dun=DUNGEONS.find(x=>x.id===G.dun)||DUNGEONS[0];
-  const key=Math.round(L.H)+'/'+d+'/'+(G.tut?dun.c:'#5fe0e0');if(key!==campKey){campKey=key;campBg=paintCamp(L,campSc*d,G.tut?dun.c:'#5fe0e0')}
+  const key=[L.H,L.top,L.sceneHeight,campSc,d].join('/');if(key!==campKey){campKey=key;campBg=paintCamp(L,campSc*d)}
   campHeroList();
-  ccx.setTransform(1,0,0,1,0,0);ccx.drawImage(campBg,0,0,ccv.width,ccv.height);ccx.setTransform(campSc*d,0,0,campSc*d,0,0);
-  const hx=(dun.c.match(/\w\w/g)||['5f','e0','e0']).map(h=>parseInt(h,16)).join(',');
-  drawCampFx(ccx,L,campT,{portal:G.tut?hx:'95,224,224',vault:vaultReady()});
-  // sparks and chimney smoke
-  if(Math.random()<dt*14)campSparks.push({x:L.fire.x+rand(-14,14),y:L.fire.y-30*L.k,vx:rand(-12,12),vy:rand(-90,-50),t:0,l:rand(0.6,1.2)});
-  if(Math.random()<dt*2.2)campSmoke.push({x:L.forge.x+45*L.k,y:L.forge.y-180*L.k,r:rand(6,10),t:0,l:rand(2.5,3.5)});
-  for(const p of campSparks){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}campSparks=campSparks.filter(p=>p.t<p.l);
-  for(const p of campSmoke){p.t+=dt;p.y-=18*dt;p.x+=6*dt;p.r+=5*dt}campSmoke=campSmoke.filter(p=>p.t<p.l);
-  drawSmoke(ccx,L,campSmoke);
+  ccx.setTransform(1,0,0,1,0,0);ccx.imageSmoothingEnabled=false;ccx.drawImage(campBg,0,0,ccv.width,ccv.height);ccx.setTransform(campSc*d,0,0,campSc*d,0,0);
   const seats=L.seats,order=campHeroes.map((h,i)=>({h,s:seats[i%seats.length]})).sort((a,b)=>a.s.y-b.s.y);let flames=false;
-  for(const o of order){if(!flames&&o.s.y>L.fire.y-6){drawFlames(ccx,L,campT,campSparks);flames=true}
+  for(const o of order){if(!flames&&o.s.y>L.fire.y-6){drawFlames(ccx,L,campT);flames=true}
     const h=o.h;h.act-=dt;if(h.act<=0){h.act=rand(4,9);ZV.act(h.v,['cast','attack','hit'][ri(3)])}ZV.tick(h.v,dt);
     ccx.fillStyle='rgba(0,0,0,.28)';ccx.beginPath();ccx.ellipse(o.s.x,o.s.y+2,26*L.k,8*L.k,0,0,6.283);ccx.fill();
-    ZV.draw(ccx,h.v,o.s.x,o.s.y,o.s.x<L.fire.x?1:-1)}
-  if(!flames)drawFlames(ccx,L,campT,campSparks)}
+    ZV.draw(ccx,h.v,o.s.x,o.s.y,1)}
+  if(!flames)drawFlames(ccx,L,campT)}
 ccv.addEventListener('pointerdown',e=>{if(!campL)return;const x=e.clientX/campSc,y=e.clientY/campSc,L=campL;
   const hit=campHeroes.map((h,i)=>({h,s:L.seats[i%L.seats.length]})).find(o=>Math.abs(x-o.s.x)<30*L.k&&y<o.s.y+6&&y>o.s.y-120*L.k);if(hit){curHero=hit.h.r;sfx('click');renderSheet();return}
   const B=[['gate','hub'],['forge','forge'],['board','tasks'],['vault','vault'],['obelisk','board'],['tents','heroes']].find(([k])=>{const b=L[k];return x>b.x-b.w/2&&x<b.x+b.w/2&&y>b.y-b.h&&y<b.y+10});if(B)openPanel(B[1])});
