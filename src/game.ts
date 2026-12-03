@@ -1023,7 +1023,7 @@ function whyRoom(x){const out=[],top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])
   for(const [k,n] of top(x.fail).slice(0,2))out.push(k[0].toLowerCase()+k.slice(1)+(n>1?' ×'+n:''));
   const m=top(x.miss);if(m.length)out.push('не перервано: '+m.slice(0,2).map(([k,n])=>k+(n>1?' ×'+n:'')).join(', '));
   if(x.reinf)out.push('підмога від гонця');
-  if(!out.length)out.push(x.ults?'без помилок — бракує урону':'жодної ульти в цій кімнаті');
+  if(!out.length&&!x.ults)out.push('жодної ульти в цій кімнаті');
   return out.join(', ')}
 function mkEv(k,R){if(!k)return null;if(EV_OPP.includes(k)&&S.roomWipes)return null; // opportunities don't come back after a wipe
   if(k==='ambush')return {k,t:0,at:7,wave:R.wave,warn:false};if(k==='cave')return {k,t:0,next:3};
@@ -1182,16 +1182,26 @@ function tab(w){$('pLoot').hidden=w!=='loot';$('pLog').hidden=w!=='log';$('tbLoo
 $('tbLoot').addEventListener('click',()=>tab('loot'));$('tbLog').addEventListener('click',()=>tab('log'));
 $('lastRun').addEventListener('click',()=>{tab('log');show('res')});
 function renderHook(res,step){const rep=splitReport(),sp=S.splits,prev=S.rev;let wi=-1,wd=-1e9;
-  rep.delta.forEach((d,i)=>{if(d!=null&&d>wd){wd=d;wi=i}});
+  const deltas=rep.act.map((time,i)=>prev?(prev.act[i]==null?null:time-prev.act[i]):rep.delta[i]);
+  deltas.forEach((d,i)=>{if(d!=null&&d>wd){wd=d;wi=i}});
   const cells=S.rooms.map((R,i)=>{const a=rep.act[i];if(a==null)return `<div class="spc off"><i></i><b>—</b></div>`;
-    const d=prev&&prev.act[i]!=null?a-prev.act[i]:rep.delta[i],cls=d>2?'bad':d<-2?'good':'',ec=R.ev?EVENTS[R.ev].c:i===S.rooms.length-1?'#ffcf4a':'#f3f0fa';
-    return `<div class="spc ${cls}${i===wi&&!prev&&wd>2?' worst':''}"><i style="background:${ec}"></i><b>${Math.abs(d)<1?'0:00':(d<0?'−':'+')+mmss(Math.abs(d))}</b></div>`}).join('');
-  const x=wi>=0?sp[wi]:null,rn=x?`кімнаті ${wi+1} «${esc(x.n)}»`:'';let why='';
-  if(res==='fail'){const k=sp.filter(Boolean).pop();why=`Загін здався в кімнаті ${k.i+1} «${esc(k.n)}»: <em>${esc(whyRoom(k))}</em>.`}
-  else if(res==='done')why=`Не вистачило <em>${mmss(S.t-S.limit)}</em>. Найбільше втрачено в ${rn} (+${mmss(wd)}): <em>${esc(whyRoom(x))}</em>.`;
-  else if(step===1)why=`До +2 бракувало <em>${mmss(S.t-S.limit*0.8)}</em>. Найдовше — у ${rn} (+${mmss(wd)}): <em>${esc(whyRoom(x))}</em>.`;
-  else why=`Запас <span class="gd">${mmss(S.limit-S.t)}</span>.${x&&wd>4?` Ще швидше можна в ${rn}: ${esc(whyRoom(x))}.`:''}`;
-  if(res!=='fail'&&wd<=2&&step!==2)why+=' Час рівно по кімнатах — бракує загального урону: ульти й героїзм.';
+    if(deltas[i]==null)return '<div class="spc off"><i></i><b>—</b></div>';
+    const d=deltas[i],cls=d>2?'bad':d<-2?'good':'',ec=R.ev?EVENTS[R.ev].c:i===S.rooms.length-1?'#ffcf4a':'#f3f0fa';
+    return `<div class="spc ${cls}${i===wi&&wd>2?' worst':''}"><i style="background:${ec}"></i><b>${Math.abs(d)<1?'0:00':(d<0?'−':'+')+mmss(Math.abs(d))}</b></div>`}).join('');
+  const x=wi>=0?sp[wi]:null;
+  let why='';
+  if(res==='fail'){
+    const last=sp.filter(Boolean).pop(),reason=whyRoom(last);
+    why=`Загін здався в кімнаті ${last.i+1} «${esc(last.n)}»${reason?' · '+esc(reason):''}.`;
+  }else{
+    if(res==='done')why=`Не вистачило <em>${mmss(S.t-S.limit)}</em>.`;
+    else if(step===1)why=`До +2 бракувало <em>${mmss(S.t-S.limit*.8)}</em>.`;
+    else why=`Запас <span class="gd">${mmss(S.limit-S.t)}</span>.`;
+    if(x&&wd>2){
+      const reason=whyRoom(x);
+      why+=` Кімната ${wi+1} «${esc(x.n)}» · +${mmss(wd)} ${prev?'до минулої спроби':'до орієнтира'}${reason?' · '+esc(reason):''}.`;
+    }
+  }
   {const op=sp.filter(Boolean).flatMap(x=>(x.opp||[]).map(k=>k+' (кімната '+(x.i+1)+')'));if(op.length)why+=` <span style="color:#ffcf4a">Упущено: ${esc(op.join(', '))}.</span>`}
   if(prev){const tot=S.t+S.pen-prev.total;why=`<span class="${tot<=0?'gd':''}">${tot<=0?'Швидше':'Повільніше'} за минулу спробу на ${mmss(Math.abs(tot))}.</span> `+why}
   $('rHook').innerHTML=`<small>${prev?'кімнати проти минулої спроби':'кімнати проти норми таймера'}</small><div class="splits">${cells}</div><p class="why">${why}</p>`;
