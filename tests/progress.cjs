@@ -19,8 +19,10 @@ function play(L){X.start(L);let lastSpike=null,lastMark=null,lastSoak=null,react
         if(o.k==='keg'&&foes.filter(e=>!e.d.boss&&Math.hypot(e.x-o.x,e.y-o.y)<95).length>=3&&!hs.some(h=>Math.hypot(h.x-o.x,h.y-o.y)<105))X.useObj(o);
         if(o.k==='fountain'&&hs.length&&hs.reduce((a,h)=>a+h.hp/h.max,0)/hs.length<0.6)X.useObj(o);
         if(o.k==='brazier'&&foes.filter(e=>Math.hypot(e.x-o.x,e.y-o.y)<140).length>=2)X.useObj(o);
-        if(o.k==='shrine'&&(foes.some(e=>e.d.boss)||foes.length>=4))X.useObj(o)}
-      const gb=S.enemies.find(e=>!e.dead&&e.d.goblin);if(gb&&!gb.mark&&(gb.life||0)>0.8)X.mark(gb);
+        if(o.k==='shrine'&&(foes.some(e=>e.d.boss)||foes.length>=4))X.useObj(o);
+        if(o.k==='chest'&&!o.claimed&&o.t>0.8)X.useObj(o)}
+      const rn=S.enemies.find(e=>!e.dead&&e.runner);if(rn&&!rn.mark){rn._r=(rn._r||0)+1;if(rn._r>36)X.mark(rn)}
+      const gb=S.enemies.find(e=>!e.dead&&e.d.goblin);if(!rn&&gb&&!gb.mark&&(gb.life||0)>0.8)X.mark(gb);
     if(S.over&&S.result&&!S.rec)S.rec={r:S.result,t:S.t,d:S.deaths,n:S.loot.length};const rec=S.rec;raf(T);if(!X.getS())return rec}
   {const S=X.getS();if(S)console.log('stuck at room',S.room,S.phase,'t',Math.round(S.t),'over',S.over,S.result,'paused',S.paused,'enemies',S.enemies.filter(e=>!e.dead).map(e=>e.t+(e.immune?'(imm)':'')).join(','),'heroes',S.heroes.map(h=>h.role+(h.dead?'✝':'')+(h.bub?'(bub)':'')).join(','))}
   return null}

@@ -25,8 +25,10 @@ function run(L,policy){X.start(L);let res=null,lastMark=null,lastSoak=null,lastS
         if(o.k==='keg'&&foes.filter(e=>!e.d.boss&&Math.hypot(e.x-o.x,e.y-o.y)<95).length>=3&&!hs.some(h=>Math.hypot(h.x-o.x,h.y-o.y)<105))X.useObj(o);
         if(o.k==='fountain'&&hs.length&&hs.reduce((a,h)=>a+h.hp/h.max,0)/hs.length<0.6)X.useObj(o);
         if(o.k==='brazier'&&foes.filter(e=>Math.hypot(e.x-o.x,e.y-o.y)<140).length>=2)X.useObj(o);
-        if(o.k==='shrine'&&(foes.some(e=>e.d.boss)||foes.length>=4))X.useObj(o)}
-      const gb=S.enemies.find(e=>!e.dead&&e.d.goblin);if(gb&&!gb.mark&&(gb.life||0)>0.8)X.mark(gb);}
+        if(o.k==='shrine'&&(foes.some(e=>e.d.boss)||foes.length>=4))X.useObj(o);
+        if(o.k==='chest'&&!o.claimed&&o.t>0.8)X.useObj(o)}
+      const rn=S.enemies.find(e=>!e.dead&&e.runner);if(rn&&!rn.mark){rn._r=(rn._r||0)+1;if(rn._r>36)X.mark(rn)}
+      const gb=S.enemies.find(e=>!e.dead&&e.d.goblin);if(!rn&&gb&&!gb.mark&&(gb.life||0)>0.8)X.mark(gb);}
     raf(T);const S2=X.getS();if(S2&&S2.over&&S2.result)res={r:S2.result,t:S2.t,d:S2.deaths,w:S2.wipes};if(!X.getS())break}
   return res}
 const N=+process.argv[2]||6, off=+process.argv[3]||0, levels=(process.argv[4]||'1,3,5,7,9,12,15').split(',').map(Number);

@@ -86,8 +86,12 @@ export const OBJS={
  keg:{n:'Бочка з порохом',d:'вибух: урон і оглушення всім поруч, героям теж'},
  fountain:{n:'Цілющий фонтан',d:'лікує загін і знімає страх'},
  brazier:{n:'Свята жаровня',d:'святий спалах: урон і сповільнення ворогам, нежить оглушена'},
- shrine:{n:'Святилище',d:'посилення загону на 12 с'}};
-export const EVENTS={ambush:{n:'Засідка',c:'#ff8a96'},goblin:{n:'Скарбовий гоблін',c:'#ffcf4a'},cave:{n:'Обвал',c:'#c9a46a'}};
+ shrine:{n:'Святилище',d:'посилення загону на 12 с'},
+ chest:{n:'Загублена скриня',d:'боєць іде її відкривати 2.5 с — річ і руда'}};
+export const EVENTS={ambush:{n:'Засідка',c:'#ff8a96'},goblin:{n:'Скарбовий гоблін',c:'#ffcf4a'},cave:{n:'Обвал',c:'#c9a46a'},
+ runner:{n:'Гонець',c:'#ff6b6b'},chest:{n:'Загублена скриня',c:'#7dffa0'}};
+// threats cost you if ignored, opportunities pay if you spend attention on them
+export const EV_THREAT=['ambush','cave','runner'],EV_OPP=['goblin','chest'];
 export const AFX=[{lv:3,id:'corr',n:'Корозія',c:'#ef6ac4',d:'атаки лишають калюжі'},{lv:5,id:'rage',n:'Лють',c:'#ff9b4a',d:'вороги на 30% HP б\'ють на 40% сильніше'},{lv:7,id:'bolster',n:'Підсилення',c:'#ffd166',d:'смерть ворога посилює інших'},
  {lv:7,id:'expl',n:'Вибухові',c:'#ffb35a',d:'з\'являються сфери, тапни сферу, щоб розбити до вибуху'},
  {lv:9,id:'tyr',n:'Тиранія',c:'#ff5a6a',d:'бос +30% HP'},{lv:9,id:'fort',n:'Фортеця',c:'#9fb6ff',d:'звичайні вороги +20% HP і урону'}];
