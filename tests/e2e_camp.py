@@ -35,7 +35,7 @@ with sync_playwright() as pw:
             # At center height there is actual scene beyond both sides of the old canvas strip.
             page.wait_for_function("""() => {
               const e=document.getElementById('campCv'), g=e.getContext('2d'), y=Math.floor(e.height*.42);
-              const patches = [g.getImageData(8,y,120,54), g.getImageData(e.width-128,y,120,54)];
+              const patches = [g.getImageData(8,24,120,y), g.getImageData(e.width-128,24,120,y)];
               return patches.every(({data})=>{
                 const colors=new Set();
                 for(let i=0;i<data.length;i+=8){

@@ -108,19 +108,49 @@ function draw(ctx, v, x, y, face, flash = 0, alpha = 1) {
   if (flash > 0.05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; v.sk.color.a = Math.min(1, flash) * 0.6 * alpha; R.draw(v.sk); ctx.restore(); }
   v.sk.color.a = 1;
 }
-// Draw animated Spine foes to a shared low-res surface in the pixel-art mines.
+// Keep the Spine poses, but ink the final low-resolution silhouette, not the
+// individual vector edges. Read only the active bounds of the small scratch layer.
 let minesActorLayer=null;
+const extentOffset = new spine.Vector2(), extentSize = new spine.Vector2(), extentVerts = [];
+const inkChannel = Uint8ClampedArray.from({ length: 256 }, (_, i) =>
+  Math.max(0, Math.min(255, Math.round((i * 1.17 - 16) / 15) * 15)));
 function drawMinesActor(ctx,v,x,y,face,flash,alpha){
-  if(!minesActorLayer)minesActorLayer=mk(228,166);
-  const [canvas,brush]=minesActorLayer, step=3;
-  const left=Math.round(x/step)*step-canvas.width*step/2;
-  const top=Math.round(y/step)*step-117*step;
-  brush.setTransform(1,0,0,1,0,0); brush.clearRect(0,0,canvas.width,canvas.height);
+  if(!minesActorLayer){
+    const c=document.createElement('canvas');c.width=228;c.height=166;
+    const brush=c.getContext('2d',{willReadFrequently:true});
+    minesActorLayer=[c,brush,new spine.SkeletonRenderer(brush)];
+  }
+  const [canvas,brush,renderer]=minesActorLayer, step=3;
+  const anchorX=Math.round(x/step)*step,anchorY=Math.round(y/step)*step;
+  const left=anchorX-canvas.width*step/2,top=anchorY-117*step;
+  pose(v,x,y,face);
+  v.sk.getBounds(extentOffset,extentSize,extentVerts);
+  const sx=Math.max(0,Math.floor((extentOffset.x-left)/step)-2);
+  const sy=Math.max(0,Math.floor((extentOffset.y-top)/step)-2);
+  const sw=Math.min(canvas.width,Math.ceil((extentOffset.x+extentSize.x-left)/step)+2)-sx;
+  const sh=Math.min(canvas.height,Math.ceil((extentOffset.y+extentSize.y-top)/step)+2)-sy;
+  if(!(sw>0&&sh>0))return;
+  brush.setTransform(1,0,0,1,0,0);brush.clearRect(sx,sy,sw,sh);
   brush.setTransform(1/step,0,0,1/step,-left/step,-top/step);
   brush.imageSmoothingEnabled=false;
-  draw(brush,v,x,y,face,flash,alpha);
-  ctx.save(); ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(canvas,left,top,canvas.width*step,canvas.height*step);
+  renderer.draw(v.sk);
+  const pixels=brush.getImageData(sx,sy,sw,sh), d=pixels.data;
+  const hit=Math.min(.33,flash*.29);
+  for(let i=0;i<d.length;i+=4){
+    if(d[i+3]<151){d[i+3]=0;continue}
+    d[i+3]=255;
+    const r=inkChannel[d[i]],g=inkChannel[d[i+1]],b=inkChannel[d[i+2]];
+    d[i]=r+(249-r)*hit;d[i+1]=g+(243-g)*hit;d[i+2]=b+(230-b)*hit;
+  }
+  brush.putImageData(pixels,sx,sy);
+  const m=ctx.getTransform(),px=Math.max(1,Math.round(m.a*step));
+  // Map the cropped buffer about the actor's foot. Every source pixel gets
+  // an equal number of backing pixels, including at Windows fractional DPI.
+  const dx=Math.round(anchorX*m.a+m.e)+(sx-canvas.width/2)*px;
+  const dy=Math.round(anchorY*m.d+m.f)+(sy-117)*px;
+  ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  ctx.imageSmoothingEnabled=false;ctx.globalAlpha*=alpha;
+  ctx.drawImage(canvas,sx,sy,sw,sh,dx,dy,sw*px,sh*px);
   ctx.restore();
 }
 let contactShadow=null;

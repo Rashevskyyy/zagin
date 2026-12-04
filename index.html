@@ -159,23 +159,35 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 .spec small{font-size:12px;line-height:1.35;color:var(--mut)}.spec small b{color:var(--ink)}
 #go.dim{filter:saturate(.3) brightness(.75)}
 
-#camp{padding:0;overflow:hidden;background:#101723}
+#camp,#hub{padding:0;background:#101722;color:#f5e9d4;--ink:#f5e9d4;--gold:#e4b571;--mut:#a9bac5;--line:#425367;--pnl:#1a2532;--pnl2:#253444}
+#camp{overflow:hidden}
 #campCv{image-rendering:pixelated;position:absolute;inset:0;width:100%;height:100%;touch-action:manipulation}
-.ctop{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:max(12px,env(safe-area-inset-top)) 14px 22px;background:linear-gradient(180deg,rgba(16,23,35,.92),rgba(16,23,35,0));pointer-events:none}
-.ctop>*{pointer-events:auto}.ctop h1{margin:0;font-size:30px}.ctr{display:flex;align-items:center;gap:10px}
+.ctop{position:absolute;left:0;right:0;top:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:12px;padding:max(12px,env(safe-area-inset-top)) 16px 21px;background:linear-gradient(180deg,#0d1624ee,#0d162400);pointer-events:none}
+.ctop>*{pointer-events:auto}.ctop .mats{margin:4px 0 0}.ctr{display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.camp-title{margin:0;color:#ead6b1;text-align:center;font-size:clamp(16px,3vw,25px);letter-spacing:.065em;text-shadow:0 2px #121925;line-height:1.04}
+.camp-title small{display:block;color:#9eb9c4;font-size:9px;letter-spacing:.2em;margin-bottom:4px}
 .ic{width:44px;min-height:44px;padding:0;font-size:20px}
-#spots{position:absolute;inset:0;pointer-events:none}
-.spot{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;border:0;border-radius:4px;padding:6px 10px;min-height:36px;color:#f5e7cc;background:#1a222e;box-shadow:0 2px 0 2px #0e1620,inset 0 0 0 1px #556479;font-weight:800;font-size:13px;white-space:nowrap}
-.spot .bd{display:inline-block;margin-left:6px;min-width:18px;padding:0 5px;border-radius:9px;background:var(--gold);color:#2a1a00;font-size:12px;line-height:18px}
-.spot.hot{box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(255,207,74,.45)}
-.cbot{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:8px;padding:28px 14px max(14px,env(safe-area-inset-bottom));background:linear-gradient(0deg,rgba(16,23,35,.96) 60%,rgba(16,23,35,0))}
-
-.spot:focus-visible{outline:2px solid #f4cb82;outline-offset:3px}
-.spot:hover{background:#293847}
-.spot[data-p=hub]{box-shadow:0 2px 0 2px #0e1620,inset 0 0 0 1px #71b4be;color:#c1edef}
-#camp .gorow{width:min(100%,540px);margin-inline:auto}
-#camp #goQuick{border-radius:6px;background:#e7b365;box-shadow:0 4px 0 #976341,inset 0 0 0 1px #f3cb87;color:#261c21}
-#camp :is(#optBtn,#gateBtn){border-radius:5px;background:#202d3e;box-shadow:0 0 0 1px #596b7d}
+.cbot{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:7px;padding:22px 14px max(12px,env(safe-area-inset-bottom));background:linear-gradient(0deg,#101722 57%,#10172200)}
+#spots{width:min(100%,624px);margin-inline:auto;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:4px;background:#1a2636;border:1px solid #485d70;box-shadow:0 4px #0e1621;border-radius:4px}
+.spot{display:flex;align-items:center;justify-content:center;gap:5px;position:relative;min-width:0;min-height:43px;padding:3px 4px;border:0;border-bottom:1px solid #45566b;background:#242f40;color:#e3ddcf;border-radius:2px;font:800 12px system-ui;cursor:pointer}
+.spot svg{flex:none;width:15px;height:15px;color:#aabfcb;fill:currentColor;shape-rendering:crispEdges}
+.spot[data-p=hub] svg{color:#8ed8de}
+.spot .bd{position:absolute;right:4px;top:4px;width:5px;height:5px;background:#f9c96f;box-shadow:0 0 0 1px #684a2d}
+.spot:focus-visible,#camp #goQuick:focus-visible{outline:2px solid #f4cb82;outline-offset:2px;z-index:1}
+.spot:hover{background:#324558;color:#fff4d8}
+#camp .gorow{width:min(100%,624px);margin-inline:auto}
+#camp #goQuick{border-radius:4px;min-height:46px;background:#ddb16a;box-shadow:0 3px 0 #8e6147,inset 0 0 0 1px #f4cf90;color:#281f25;font-size:16px}
+#camp #goQuick:hover{background:#f0c886}
+#camp :is(#optBtn,#gateBtn){border-radius:4px;background:#202d3e;box-shadow:0 0 0 1px #596b7d}
+#hub{padding:max(14px,env(safe-area-inset-top)) 14px 28px;background:linear-gradient(#162434,#101722 380px)}
+#hub .dcard,#hub .back,#hub .btn{border-radius:5px}
+@media (max-width:620px){
+  #spots{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ctop{gap:4px;padding-inline:9px}
+  .ctr{gap:5px}
+  .ctr .pw{font-size:12px}
+  #camp #optBtn{width:34px;min-height:38px}
+}
 .wka{font-size:13px;color:var(--mut);text-align:center}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;border:0;border-radius:14px;padding:14px;background:var(--pnl);box-shadow:0 0 0 2px var(--line);min-height:86px}
@@ -234,9 +246,8 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 
 <div class="screen on" id="camp">
 <canvas id="campCv" aria-hidden="true"></canvas>
-<div class="ctop"><div><p class="mats" id="mats"></p></div><div class="ctr"><span class="pw" id="power"></span><button class="sm ic" id="optBtn" type="button" aria-label="Налаштування">⚙</button></div></div>
-<div id="spots"></div>
-<div class="cbot"><div class="gorow"><button class="btn" id="goQuick" type="button">В данж</button><button class="sm ic" id="gateBtn" type="button" aria-label="Обрати данж і рівень">⇄</button></div></div>
+<div class="ctop"><div><p class="mats" id="mats"></p></div><h1 class="camp-title"><small>ZAGIN</small>Табір загону</h1><div class="ctr"><span class="pw" id="power"></span><button class="sm ic" id="optBtn" type="button" aria-label="Налаштування">⚙</button></div></div>
+<div class="cbot"><nav id="spots" aria-label="Табір загону"></nav><div class="gorow"><button class="btn" id="goQuick" type="button">В данж</button><button class="sm ic" id="gateBtn" type="button" aria-label="Обрати данж і рівень">⇄</button></div></div>
 </div>
 
 <div class="screen" id="hub"><div class="wrap">

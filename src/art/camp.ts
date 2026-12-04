@@ -67,7 +67,8 @@ function pine(p:Pen,lit:string,dark:string){
 function slab(p:Pen,w:number,h:number,col:string){
   p.poly(C.ink,[-w,-h+2],[-w+3,-h],[w-3,-h],[w,-h+2],[w,1],[-w,1]);
   p.poly(col,[-w+1,-h+2],[-w+4,-h+1],[w-4,-h+1],[w-1,-h+3],[w-1,-2],[-w+1,-2]);
-  p.rect(C.high,-w+4,-h+1,w,1);
+  p.rect(C.high,-w+4,-h+1,Math.max(1,w-3),1);
+  if(w>12)p.rect('#566478',-w+3,-2,w*.77,1);
 }
 function crystal(p:Pen,col:string){
   p.poly(C.ink,[-5,1],[-7,-7],[-2,-16],[2,-15],[6,-9],[6,-1],[2,2]);
@@ -78,6 +79,37 @@ function crystal(p:Pen,col:string){
 function lantern(p:Pen){
   p.rect(C.ink,-3,-9,6,9);p.rect(C.ink,-1,-11,2,2);
   p.rect('#a96142',-2,-7,4,5);p.rect(C.flame,-1,-6,2,3);p.rect(C.cream,0,-6,1,1);
+}
+function ruins(p:Pen, col:string){
+  // Dark rock masses ground the arch; only edges facing the crystal get picked out.
+  p.poly('#14222d',[-58,3],[-59,-11],[-53,-16],[-50,-35],[-41,-51],[-31,-58],[-30,-63],[-21,-71],[8,-65],[23,-69],[40,-55],[48,-42],[51,-26],[58,-17],[61,2]);
+  p.poly('#2b3a47',[-55,-9],[-52,-23],[-47,-28],[-45,-40],[-38,-50],[-30,-52],[-29,-43],[-38,-39],[-43,-24],[-42,-15],[-47,-7]);
+  p.poly('#364955',[25,-59],[37,-52],[40,-41],[46,-36],[48,-25],[43,-22],[38,-37],[33,-40]);
+  p.poly('#273743',[39,-20],[45,-21],[51,-11],[51,-5],[59,0],[52,2],[43,-3]);
+  p.poly('#425363',[-48,-30],[-45,-40],[-39,-50],[-35,-50],[-38,-46],[-40,-40]);
+  crystal(p.at(-48,-6,.62),blend('#395566',col,.43));
+  crystal(p.at(43,-8,.85),blend('#395566',col,.48));
+}
+function platform(p:Pen){
+  p.poly('#1e212a',[-34,8],[-34,-3],[-19,-15],[17,-16],[32,-8],[36,4],[22,14],[-18,15]);
+  p.poly('#493b3b',[-31,6],[-29,-4],[-14,-13],[17,-13],[28,-7],[33,2],[19,12],[-17,12]);
+  // Broken ochre mortar and a tiny bench on either side of the fire.
+  for(const [x,y,w] of [[-25,2,9],[-20,8,7],[-8,10,12],[12,9,10],[21,4,8],[21,-7,7],[-15,-8,8]])
+    p.rect('#765851',x,y,w,1);
+  for(const side of [-1,1]){
+    const q=p.at(side*23,3);
+    q.rect('#27242b',-5,0,9,3);q.rect('#201d25',-5,-3,10,3);q.rect('#8c634b',-4,-3,8,1);
+  }
+}
+function trail(p:Pen,a:{x:number,y:number},b:{x:number,y:number},width:number){
+  const n=20;
+  for(let i=0;i<n;i++){
+    const t=i/n,q=t*t*(3-2*t);
+    const x=(a.x+(b.x-a.x)*q)/PX,y=(a.y+(b.y-a.y)*t)/PX;
+    const w=width*(.7+.3*Math.sin(t*Math.PI));
+    p.rect('#302d33',x-w,y-1,w*2,4);
+    if(i%3===0)p.rect('#55464a',x-w+2+noise(i,9)*w,y,2+i%4,1);
+  }
 }
 function gate(p:Pen,col:string){
   // Jagged outer stones and a stepped arch frame a distinctly darker aperture.
@@ -214,6 +246,9 @@ export function paintCamp(L:Camp, k:number, col:string, viewport=L.W){
     p.rect(path?(i%4?'#49454b':'#5a5050'):(i%4?'#354643':'#415149'),x,y,s,1);
     if(i%12===0)p.rect(path?'#27262f':'#18282c',x+1,y+1,s,1);
   }
+  trail(p,{x:L.forge.x,y:L.forge.y+9},{x:L.fire.x,y:L.fire.y+6},8);
+  trail(p,{x:L.vault.x,y:L.vault.y+1},{x:L.fire.x,y:L.fire.y+16},7);
+  trail(p,{x:L.tents.x,y:L.tents.y+4},{x:L.fire.x-12,y:L.fire.y+24},7);
   // Firelight is a few clustered colors in the paving, not a filter over the art.
   const fx=L.fire.x/PX,fy=L.fire.y/PX;
   for(let i=0;i<155;i++){
@@ -230,8 +265,8 @@ export function paintCamp(L:Camp, k:number, col:string, viewport=L.W){
     pine(p.at(x+side*7,y+Math.round(h*.29),1.2+noise(i,81)*.56),'#23363d','#13272e');
     if(i%3===0)crystal(p.at(x-side*9,y+Math.round(h*.28),.38),'#4c747d');
   }
-  gate(at(L.gate),col);monument(at(L.obelisk));board(at(L.board));
-  forge(at(L.forge));firePit(at(L.fire));vault(at(L.vault));
+  ruins(at(L.gate),col);gate(at(L.gate),col);monument(at(L.obelisk));board(at(L.board));
+  forge(at(L.forge));platform(at(L.fire));firePit(at(L.fire));vault(at(L.vault));
   tent(at(L.tents).at(-14,-4,.79),'#709cbe');
   tent(at(L.tents).at(17,0,.92),'#b77664');
   for(const [x,y,s] of [[14,L.tents.y/PX+18,.65],[165,L.vault.y/PX+31,.54]])crystal(p.at(x,y,s),'#547e8e');

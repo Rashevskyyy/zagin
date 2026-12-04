@@ -1,3 +1,4 @@
+import { battleGrid, crystalFX, crystalGround } from './art/battle-pixels';
 import { drawCrystalZone, drawCrystalCall, crystalFracture } from './art/crystal-encounter';
 import { drawMinesPixel } from './art/mines-pixel';
 // @ts-nocheck
@@ -216,7 +217,14 @@ async function loadBoard(){renderBoard();if(!dbApi)return;const tm=setTimeout(()
 $('bdAll').addEventListener('click',()=>{boardTab='all';renderBoard()});$('bdWeek').addEventListener('click',()=>{boardTab='week';renderBoard()});
 $('tagSave').addEventListener('click',()=>{const v=$('tagIn').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,18);G.tag=v;save();sfx('click');toast(v?'Загін тепер зветься «'+v+'»':'Назву прибрано');pushBoard();renderBoard()});
 /* ---------- camp scene ---------- */
-const SPOTS=[['gate','hub','Брама данжів'],['heroes','heroes','Намети героїв'],['forge','forge','Кузня'],['board','tasks','Дошка завдань'],['vault','vault','Скарбниця'],['obelisk','board','Обеліск слави']];
+const SPOTS=[
+  ['gate','hub','Данжі','Брама данжів','M2 14V6h1V4h2V2h6v2h2v2h1v8h-3V6H5v8z'],
+  ['heroes','heroes','Загін','Намети героїв','M2 13h2v-3h2V7h1V4h2v3h1v3h2v3h2v1H9v-3H7v3H2z'],
+  ['forge','forge','Кузня','Кузня','M2 4h12v3h-3v2H9v2h3v3H4v-3h3V9H5V7H2z'],
+  ['board','tasks','Завдання','Дошка завдань','M4 13V2h8v3h2v9H4zm2-8v2h5V5zm0 4v2h5V9z'],
+  ['vault','vault','Скарби','Скарбниця','M2 5h1V3h10v2h1v8H2zm1 2v2h4v2h2V9h4V7z'],
+  ['obelisk','board','Рекорди','Обеліск слави','M3 14v-2h2V5l3-4 3 4v7h2v2zm4-8v3h2V6z'],
+];
 let campOn=true,campL=null,campBg=null,campKey='',campSc=1,campOx=0,campHeroes=[],campT=0,campSparks=[],campSmoke=[],campHK='';
 const ccv=$('campCv'),ccx=ccv.getContext('2d');
 function campResize(){if(!ccv)return;const w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio||1);
@@ -225,17 +233,20 @@ function campResize(){if(!ccv)return;const w=innerWidth,h=innerHeight,d=Math.min
   campSc=Math.min(w/540,Math.max(150,h-topPx-bottomPx-16)/540);campOx=(w-540*campSc)/2;
   const LH=h/campSc;
   if(ccv.width!==Math.round(w*d)||ccv.height!==Math.round(h*d)){ccv.width=Math.round(w*d);ccv.height=Math.round(h*d)}
-  campL=campLayout(LH,topPx/campSc+12,(h-bottomPx)/campSc+6);placeSpots()}
-function placeSpots(){if(!campL)return;const L=campL,pos={gate:[L.gate.x,L.gate.y-L.gate.h-2],heroes:[L.tents.x,L.tents.y-L.tents.h+4],forge:[L.forge.x,L.forge.y+12*L.k],board:[L.board.x,L.board.y-L.board.h-8],vault:[L.vault.x,L.vault.y+12],obelisk:[L.obelisk.x+6,L.obelisk.y+12]};
-  const badge={board:dReady(),vault:vaultReady()?'!':0,heroes:G.party.reduce((a,r)=>a+talFree(r),0)||(CLASS_IDS.some(upgradeFor)?'▲':0),gate:0,forge:G.bag.filter(isWeak).length>=10?G.bag.filter(isWeak).length:0,obelisk:0};
-  $('spots').innerHTML=SPOTS.map(([k,id,n])=>{const [x,y]=pos[k],b=badge[k];return`<button class="spot${b?' hot':''}" type="button" data-p="${id}" style="left:${(campOx+x*campSc).toFixed(1)}px;top:${(y*campSc).toFixed(1)}px">${n}${b?`<span class="bd">${b}</span>`:''}</button>`}).join('');
-  if($('spots').querySelectorAll)for(const el of $('spots').querySelectorAll('.spot')){const w=el.offsetWidth,l=parseFloat(el.style.left);el.style.left=Math.max(w/2+6,Math.min(innerWidth-w/2-6,l))+'px'}}
+  campL=campLayout(LH,topPx/campSc+3,(h-bottomPx)/campSc+7)}
+function refreshCampNav(){
+  const badge={board:dReady(),vault:vaultReady()?'!':0,heroes:G.party.reduce((a,r)=>a+talFree(r),0)||(CLASS_IDS.some(upgradeFor)?'▲':0),gate:0,forge:G.bag.filter(isWeak).length>=10?1:0,obelisk:0};
+  const key=JSON.stringify(badge);
+  if($('spots').dataset?.key===key)return;
+  if($('spots').dataset)$('spots').dataset.key=key;
+  $('spots').innerHTML=SPOTS.map(([k,id,n,full,icon])=>`<button class="spot${badge[k]?' hot':''}" type="button" data-p="${id}" title="${full}"${badge[k]?` aria-label="${full} (є оновлення)"`:''}><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${icon}"/></svg><span>${n}</span>${badge[k]?'<i class="bd" aria-hidden="true"></i>':''}</button>`).join('');
+}
 function renderCamp(){if(!$('camp'))return;$('mats').innerHTML=matsTxt();
   const d=DUNGEONS.find(x=>x.id===G.dun)||DUNGEONS[0];
   $('goQuick').textContent=G.tut?d.n+' · '+G.sel:'Почати навчальний забіг';
   $('gateBtn').hidden=!G.tut;
 
-  campResize()}
+  refreshCampNav();campResize()}
 function campHeroList(){const key=G.party.map(r=>r+tierOf((G.eq[r]||{}).armor)+tierOf((G.eq[r]||{}).weapon)+G.spec[r]).join('|')+'/'+(campL?campL.k.toFixed(2):1);if(key===campHK||!ZV)return;campHK=key;
   campHeroes=G.party.map((r,i)=>{const q=G.eq[r]||{},v=ZV.hero(r,tierOf(q.armor),tierOf(q.weapon),0.39*(campL?campL.k:1),(SPECS[G.spec[r]]||{}).wv||null);if(v.st)v.st.setAnimation(0,'idle',true).trackTime=Math.random()*2;else v.t=Math.random()*2;return{r,v,i}})}
 function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=Math.min(2,devicePixelRatio||1),dun=DUNGEONS.find(x=>x.id===G.dun)||DUNGEONS[0];
@@ -491,7 +502,7 @@ function vxTick(dt){if(!ZV||!S||!S.vx)return;
   for(const p of S.vxp){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=p.g*dt;if(p.drag){const q=Math.max(0,1-p.drag*dt);p.vx*=q;p.vy*=q}p.r+=p.vr*dt;if(p.grow)p.s=Math.max(0.3,p.s+p.grow*dt)}
   S.vxp=S.vxp.filter(p=>p.t<p.l)}
 function glowDot(x,y,r,rgb,a){const g=cx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(${rgb},${a})`);g.addColorStop(1,`rgba(${rgb},0)`);cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r,0,6.283);cx.fill()}
-function drawVXGround(){if(!S.vx)return;
+function drawVXGround(){if(!S.vx)return;if(S.dun==='mines'){crystalGround(cx,S.vx);return}
   for(const f of S.vx){if(f.t<0)continue;const k=f.t/f.l;
     if(f.k==='scorch'){cx.globalAlpha=0.55*(1-k*k);cx.fillStyle='#120a10';cx.beginPath();cx.ellipse(f.x,f.y,f.r,f.r*0.42,0,0,6.283);cx.fill();cx.globalAlpha=1}
     else if(f.k==='ring'){cx.globalAlpha=1-k;cx.strokeStyle=f.c;cx.lineWidth=f.w||3;const r=f.r+(f.R-f.r)*(1-(1-k)*(1-k));cx.beginPath();cx.ellipse(f.x,f.y,r,r*0.42,0,0,6.283);cx.stroke();cx.globalAlpha=1}
@@ -502,7 +513,7 @@ function drawVXGround(){if(!S.vx)return;
 function drawArrow(x,y,ang,s){cx.save();cx.translate(x,y);cx.rotate(ang);cx.scale(s,s);cx.lineCap='round';cx.strokeStyle='#2b1f36';cx.lineWidth=4.5;cx.beginPath();cx.moveTo(-20,0);cx.lineTo(8,0);cx.stroke();cx.strokeStyle='#ecdcb8';cx.lineWidth=2.2;cx.stroke();
   cx.beginPath();cx.moveTo(15,0);cx.lineTo(5,-4.5);cx.lineTo(5,4.5);cx.closePath();cx.fillStyle='#e8eef8';cx.fill();cx.lineWidth=1.8;cx.strokeStyle='#2b1f36';cx.stroke();
   cx.fillStyle='#62d26f';cx.beginPath();cx.moveTo(-20,0);cx.lineTo(-25,-5);cx.lineTo(-15,-1);cx.closePath();cx.fill();cx.beginPath();cx.moveTo(-20,0);cx.lineTo(-25,5);cx.lineTo(-15,1);cx.closePath();cx.fill();cx.restore()}
-function drawVX(){if(!S.vx)return;const now=performance.now();
+function drawVX(){if(!S.vx)return;if(S.dun==='mines'){crystalFX(cx,S.vx,S.vxp,footY,S.meteor);return}const now=performance.now();
   for(const f of S.vx){if(f.t<0)continue;const k=Math.min(1,f.t/f.l);
     if(f.proj){
       const dx=Math.cos(f.ang),dy=Math.sin(f.ang),length=f.big?37:22;
@@ -1617,7 +1628,7 @@ function draw(){
   for(const p of S.proj){const f=p.t/p.l,x=p.x1+(p.x2-p.x1)*f,y=p.y1+(p.y2-p.y1)*f+PJO,bx=p.x1+(p.x2-p.x1)*Math.max(0,f-0.3),by=p.y1+(p.y2-p.y1)*Math.max(0,f-0.3)+PJO;cx.strokeStyle=p.c;cx.lineWidth=p.w;cx.beginPath();cx.moveTo(bx,by);cx.lineTo(x,y);cx.stroke()}
   for(const d of S.drops){const f=Math.min(1,d.t/0.4),big=d.r==='l'||d.r==='m';if(big){cx.globalAlpha=0.35*(1-d.t/1.6);cx.fillStyle=d.c;cx.fillRect(d.x-4,d.y-120*f,8,120*f);cx.globalAlpha=1}
     cx.save();cx.translate(d.x,d.y-10*f);cx.rotate(Math.PI/4);cx.fillStyle=d.c;cx.fillRect(-6,-6,12,12);cx.strokeStyle='#0b0914';cx.lineWidth=2;cx.strokeRect(-6,-6,12,12);cx.restore()}
-  if(ZV){cx.globalCompositeOperation='lighter';for(const f of S.fx){cx.globalAlpha=(1-f.t/f.l)*0.9;cx.fillStyle=f.c;cx.beginPath();cx.arc(f.x,f.y-16,Math.max(1.2,f.s*0.32),0,6.283);cx.fill()}cx.globalCompositeOperation='source-over'}else for(const f of S.fx){cx.globalAlpha=1-f.t/f.l;cx.fillStyle=f.c;cx.fillRect(f.x-f.s/2,f.y-f.s/2,f.s,f.s)}cx.globalAlpha=1;
+  if(ZV&&S.dun==='mines'){const p=battleGrid(cx);for(const f of S.fx){cx.globalAlpha=(1-f.t/f.l)*.77;p.dot(f.x,f.y-16,f.c,f.s>9?2:1)}p.end()}else if(ZV){cx.globalCompositeOperation='lighter';for(const f of S.fx){cx.globalAlpha=(1-f.t/f.l)*0.9;cx.fillStyle=f.c;cx.beginPath();cx.arc(f.x,f.y-16,Math.max(1.2,f.s*0.32),0,6.283);cx.fill()}cx.globalCompositeOperation='source-over'}else for(const f of S.fx){cx.globalAlpha=1-f.t/f.l;cx.fillStyle=f.c;cx.fillRect(f.x-f.s/2,f.y-f.s/2,f.s,f.s)}cx.globalAlpha=1;
   for(const m of S.nums){cx.globalAlpha=1-m.t/0.9;if(ZV&&!m.vo){m.vo=1;m.y-=24}if(m.lbl){txt(m.txt,m.x,m.y-m.t*20,14,m.c,'center',800)}else txt(m.txt,m.x,m.y-m.t*36,m.big?19:14,m.c,'center',800)}cx.globalAlpha=1;
   for(const tp of S.taps){const f=tp.t/0.35;cx.strokeStyle=`rgba(243,240,250,${0.8*(1-f)})`;cx.lineWidth=3;cx.beginPath();cx.arc(tp.x,tp.y,10+30*f,0,6.283);cx.stroke()}
   if(drag&&drag.h&&Math.hypot(drag.x-drag.sx,drag.y-drag.sy)>12){cx.strokeStyle='rgba(95,224,224,.9)';cx.lineWidth=2;cx.setLineDash([6,5]);cx.beginPath();cx.moveTo(drag.h.x,drag.h.y);cx.lineTo(drag.x,drag.y);cx.stroke();cx.setLineDash([]);cx.beginPath();cx.arc(drag.x,drag.y,12,0,6.283);cx.stroke()}
@@ -1629,5 +1640,5 @@ function draw(){
 function loop(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(mode==='fight'&&S&&!S.paused&&!S.userPaused)update(dt);musicTick();if(mode==='fight')draw();else if(campOn)drawCamp(dt);requestAnimationFrame(loop)}
 bindAudio({G:()=>G,mode:()=>mode,S:()=>S,rooms:()=>S?S.rooms.length-1:4,camp:()=>campOn,dun:()=>S?S.dun:G.dun});
 renderHub();requestAnimationFrame(loop);
-if(globalThis.__ZTEST)globalThis.__T={EDEF,useObj,genRun,runClock,fastFinish,crystalUrgency,dealDmg,sfx,TALENTS,upCost,canPay,pay,eip,partyPow,mark:toggleMark,DUNGEONS,setDun:id=>{G.dun=id},start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER:CLASS_IDS,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
+if(globalThis.__ZTEST)globalThis.__T={EDEF,useObj,genRun,runClock,fastFinish,crystalUrgency,vxImpact,vxAdd,dealDmg,sfx,TALENTS,upCost,canPay,pay,eip,partyPow,mark:toggleMark,DUNGEONS,setDun:id=>{G.dun=id},start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER:CLASS_IDS,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
 }
