@@ -9,7 +9,7 @@ global.innerWidth=390;global.innerHeight=844;global.devicePixelRatio=1;global.re
 eval(code);const X=globalThis.__T;
 const sc=390/540;
 const pd=(x,y)=>el('game').listeners.pointerdown[0]({pointerId:1,clientX:x*sc,clientY:y*sc});
-const pu=()=>el('game').listeners.pointerup[0]({pointerId:1});
+const pu=(x,y)=>el('game').listeners.pointerup[0]({pointerId:1,clientX:x*sc,clientY:y*sc});
 const click=id=>el(id).listeners.click[0]({target:{closest:()=>null}});
 console.log('fresh tut flag',X.getG().tut,'go label',el('go').textContent);
 click('go');const seen=[];let frames=0,pausedFrames=0;
@@ -17,13 +17,14 @@ while(frames<60*400){T+=16.7;frames++;const f=raf;raf=null;f&&f(T);const S=X.get
   if(S.tut&&S.tut.step){pausedFrames++;const st=S.tut.step;if(!seen.includes(st.id))seen.push(st.id);
     if(pausedFrames%30!==0)continue;// "read" for half a second
     let p;
+    if(st.act==='drag'){ pd(st.spot.x,st.spot.y); pu(st.dest.x,st.dest.y); continue; }
     if(st.act==='any')p={x:270,y:400};
     else if(st.act==='kick')p={x:st.target.x,y:st.target.y};
     else if(st.act==='card')p={x:X.CARD.x0+st.card*(X.CARD.w+X.CARD.gap)+50,y:X.CARD.y+80};
     else if(st.act==='hero'){const b=X.HB();p={x:b.x+b.w/2,y:b.y+b.h/2}}
     else if(st.act==='mark'){const m=S.marks.find(m=>!m.h.dead);p=m?{x:m.h.x,y:m.h.y}:{x:1,y:1}}
     else if(st.act==='soak'){const s=S.soaks[0];p=s?{x:s.x,y:s.y}:{x:1,y:1}}
-    pd(p.x,p.y);pu();
+    pd(p.x,p.y);pu(p.x,p.y);
   }
   if(el('res').classList.contains('on'))break;
 }

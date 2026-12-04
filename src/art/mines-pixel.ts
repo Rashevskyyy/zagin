@@ -73,7 +73,7 @@ function support(ctx: Paint, x: number, y: number, direction: number, boss: bool
   r(1,-5,2,6,c[2]); r(-1,0,10,2,c[0]);
 }
 
-function createLayer(w: number, h: number, bounds: Bounds, boss: boolean) {
+function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: number) {
   const canvas=document.createElement('canvas');
   canvas.width=w; canvas.height=h;
   const ctx=canvas.getContext('2d');
@@ -81,10 +81,11 @@ function createLayer(w: number, h: number, bounds: Bounds, boss: boolean) {
   const left=Math.max(0,Math.round(bounds.x)), right=Math.min(w,Math.round(bounds.x+bounds.w));
   const top=Math.max(0,Math.round(bounds.y)), bottom=Math.min(h,Math.round(bounds.y+bounds.h));
   const span=right-left;
-  const random=rng(boss?0x4ab31a1:0x28b4573);
+  const style=boss?3:room%3;
+  const random=rng(0x28b4573+style*0x831641);
   const wallY=Math.min(Math.max(8,Math.round((bottom-top)*.105)),36);
   const floorY=top+wallY;
-  const floorTones=boss?['#211a2d','#241c30','#261e32','#2a2136']:['#201d2b','#241f30','#272333','#2b2638'];
+  const floorTones=[['#201d2b','#252131','#2a2639','#342e42'],['#182629','#202c33','#283540','#314552'],['#251e29','#2d2632','#362e3a','#483749'],['#241b30','#2a1f37','#30233e','#422b4a']][style];
   const rough=[floorTones[1],floorTones[2],floorTones[3]];
   rect(ctx,0,0,w,h,'#15141e');
   rect(ctx,left,floorY,span,bottom-floorY,floorTones[0]);
@@ -148,26 +149,56 @@ function createLayer(w: number, h: number, bounds: Bounds, boss: boolean) {
       rect(ctx,rx,ry,1+Math.floor(random()*3),1,i%2?'#3f3048':'#30374b');
     }
   }
-  // Rails break up the outer floor; their color is intentionally below gameplay markers.
-  const railX=left+11, end=floorY+depth*.64;
-  for(let y=floorY+20;y<end;y+=6) {
-    const x=railX+Math.floor((y-floorY)/30);
-    rect(ctx,x-4,y,12,2,'#2b2532');
-    rect(ctx,x-3,y,10,1,'#423439');
-    rect(ctx,x-1,y,1,6,'#50464e');rect(ctx,x+5,y,1,6,'#50464e');
+  // The left bank has rails at the entrance, ore bins in the gallery, and
+  // a timber hoist at the forge. Nothing decorative occupies the combat center.
+  if(style===0||boss){
+    const railX=left+11, end=floorY+depth*.64;
+    for(let y=floorY+20;y<end;y+=6) {
+      const x=railX+Math.floor((y-floorY)/30);
+      rect(ctx,x-4,y,12,2,'#2b2532');rect(ctx,x-3,y,10,1,'#594841');
+      rect(ctx,x-1,y,1,6,'#665a60');rect(ctx,x+5,y,1,6,'#665a60');
+    }
+    const cy=floorY+depth*.36;
+    poly(ctx,[[left+3,cy],[left+18,cy],[left+16,cy+8],[left+6,cy+8]],'#181621');
+    rect(ctx,left+4,cy+1,13,4,'#423743');rect(ctx,left+5,cy+1,12,1,'#766375');
+    rect(ctx,left+7,cy+7,3,3,'#15141e');rect(ctx,left+13,cy+7,3,3,'#15141e');
+  } else if(style===1) {
+    for(let j=0;j<3;j++){
+      const side=j%2===0, x=side?left+6:right-18, y=floorY+depth*(.18+.23*j);
+      slab(ctx,x-2,y-2,17,12,'#201e29','#413c46');rect(ctx,x,y,12,7,'#3f3644');
+      rect(ctx,x+1,y+1,10,2,'#61706d');rect(ctx,x+2,y,4,2,'#8bad9d');
+      rect(ctx,x+7,y-1,4,3,'#4e8b8b');rect(ctx,x+1,y+5,10,1,'#211d28');
+    }
+  } else {
+    for(let j=0;j<2;j++){
+      const x=j===0?left+7:right-20, y=floorY+depth*(.29+.28*j);
+      support(ctx,x,y,1,false);rect(ctx,x+10,y-19,1,11,'#817071');
+      slab(ctx,x+7,y-9,9,7,'#432d35','#906650');rect(ctx,x+10,y-6,3,2,'#db9057');
+    }
   }
+  // Step soft light on the same pixel grid; only the edges get saturated tint.
+  const pools: [number,number,number][] = [[left+24,floorY+2,29],[right-24,floorY+3,33],
+    [left+5,floorY+depth*.19,16],[right-6,floorY+depth*.41,17],[left+5,floorY+depth*.63,16]];
+  ctx.save();ctx.globalCompositeOperation='screen';
+  for(const [x,y,r] of pools){
+    const glow=ctx.createRadialGradient(x,y,1,x,y,r);
+    glow.addColorStop(0,boss?'rgba(152,72,172,.38)':style===2?'rgba(196,102,62,.30)':'rgba(51,146,153,.37)');
+    glow.addColorStop(.38,boss?'rgba(128,49,157,.20)':'rgba(46,111,135,.19)');glow.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=glow;ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  ctx.restore();
   return canvas;
 }
 
 /** Draw the mines in the caller's coordinate space. Never mutates the caller's paint settings. */
-export function drawMinesPixel(ctx: Paint, width: number, height: number, bounds: Bounds, boss=false) {
+export function drawMinesPixel(ctx: Paint, width: number, height: number, bounds: Bounds, boss=false, room=0) {
   const w=Math.max(1,Math.round(width/tile)), h=Math.max(1,Math.round(height/tile));
   // The caller supplies viewport-local bounds, not combat collision geometry.
   const b={x:bounds.x/tile,y:bounds.y/tile,w:bounds.w/tile,h:bounds.h/tile};
-  const key=[w,h,b.x,b.y,b.w,b.h,boss].join('/');
+  const key=[w,h,b.x,b.y,b.w,b.h,boss,room%3].join('/');
   let layer=layers.get(key);
   if (!layer) {
-    layer=createLayer(w,h,b,boss);
+    layer=createLayer(w,h,b,boss,room);
     if (layers.size>=4) layers.delete(layers.keys().next().value!);
     layers.set(key,layer);
   }
