@@ -363,7 +363,7 @@ const EVIS={goblin:['gob',0.28],brute:['gob',0.32],caster:['sham',0.34],stalker:
   skel:['skel',0.32],necro:['necro',0.34],ghost:['ghost',0.31],ghoul:['ghoul',0.44],exec:['exec',0.48],lord:['lord',0.6]};
 const ATK={tank:'attack',rogue:'attack',hunt:'shoot',mage:'cast',heal:'cast'};
 const PJO=ZV?-32:0;
-function va(o,n){if(ZV&&o.v)ZV.act(o.v,n==='roar'&&o.v.kind==='hum'?'cast':n)}
+function va(o,n,target=null){if(ZV&&o.v){const dx=target?target.x-o.x:0;ZV.act(o.v,n==='roar'&&o.v.kind==='hum'?'cast':n,Math.abs(dx)>3?Math.sign(dx):null)}}
 function footY(o){return o.k&&!o.d?o.y:o.y+(o.d&&o.d.boss?26:o.r*0.75)}
 function bodyY(o){return ZV&&o.v?footY(o)-o.v.top*0.45:o.y}
 function ptFor(r){const q=G.eq[r]||{};return ZV?ZV.portrait(r,tierOf(q.armor),tierOf(q.weapon),48,(SPECS[G.spec[r]]||{}).wv||null):''}
@@ -721,7 +721,7 @@ function kickerFor(e){const ready=alive(S.heroes).filter(h=>h.d.kick&&h.kickCd<=
   if(!ready.length)return{state:'cd'};
   const k=ready.filter(h=>canKick(h,e)).sort((a,b)=>(a.d.kick==='melee'?0:1)-(b.d.kick==='melee'?0:1)||dist(a,e)-dist(b,e))[0];
   return k?{state:'ok',k}:{state:'far'}}
-function doKick(k,e){impactPose(e,65,'139,241,231');sfx('kick');va(k,k.d.kick==='melee'?'attack':'shoot');k.faceT=e;
+function doKick(k,e){impactPose(e,65,'139,241,231');sfx('kick');va(k,k.v?.isPx&&k.sk.some(sk=>sk.id==='bash')?'bash':k.d.kick==='melee'?'attack':'shoot',e);k.faceT=e;
   if(k.d.kick==='melee'){const a=Math.atan2(k.y-e.y,k.x-e.x),tx=e.x+Math.cos(a)*(e.r+k.r+4),ty=e.y+Math.sin(a)*(e.r+k.r+4);k.dashA={x0:k.x,y0:k.y,x1:tx,y1:ty,t:0};k.mv=null;k.hold=0;if(k.role==='rogue')k.focus=e}
   shot(k,e,'#5fe0e0',4);e.cast=null;e.castCd=2;if(e.d.boss)e.abil=Math.max(e.abil,2.5);
   k.kickCd=k.d.kcd*k.st.kick;k.kickOrder=null;if(k.st.asp.has('silence')||k.tl.has('punish'))k.kickBuff=true;
@@ -805,10 +805,10 @@ function heroTarget(h){
   if(!tank.dead&&tank.tgt&&targetable(tank.tgt))return tank.tgt;return nearest(h,foes);
 }
 function castSkills(h){if(!alive(S.enemies).length)return;
-  for(let i=0;i<2;i++){if(h.skT[i]>0)continue;const sk=h.sk[i];curTag=sk.n;SP=h.tf['p'+i]||1;const ok=trySkill(h,sk.id);SP=1;curTag=null;if(ok){va(h,ATKA(h));sfx({bash:'bash',wrath:'shoutS',pws:'shield',renew:'heal2',blade:'crit',fan:'fan',aimed:'aimed',multi:'arrow3',frost:'frost',blast:'boom2',cleave:'cleave',thirst:'drain',smite:'smite',penance:'penance',twin:'twin',step:'step',sic:'growl',bestial:'howl',ignite:'ignite',blizzard:'blizzard',stoneskin:'stone',earthtotem:'totem',tide:'tide',springtotem:'totemW'}[sk.id]||'skill');h.skT[i]=sk.cd*(sk.id==='fan'&&h.st.asp.has('fanA')?0.5:1)*(h.tf['cd'+i]||1)*(i===0&&h.tl.has('bloodstorm')&&h.ultT>0?0.5:1);h.castFx=0.45;h.skFlash[i]=0.8}}}
+  for(let i=0;i<2;i++){if(h.skT[i]>0)continue;const sk=h.sk[i];curTag=sk.n;SP=h.tf['p'+i]||1;const ok=trySkill(h,sk.id);SP=1;curTag=null;if(ok){if(sk.id!=='bash'||!h.v?.isPx)va(h,ATKA(h));sfx({bash:'bash',wrath:'shoutS',pws:'shield',renew:'heal2',blade:'crit',fan:'fan',aimed:'aimed',multi:'arrow3',frost:'frost',blast:'boom2',cleave:'cleave',thirst:'drain',smite:'smite',penance:'penance',twin:'twin',step:'step',sic:'growl',bestial:'howl',ignite:'ignite',blizzard:'blizzard',stoneskin:'stone',earthtotem:'totem',tide:'tide',springtotem:'totemW'}[sk.id]||'skill');h.skT[i]=sk.cd*(sk.id==='fan'&&h.st.asp.has('fanA')?0.5:1)*(h.tf['cd'+i]||1)*(i===0&&h.tl.has('bloodstorm')&&h.ultT>0?0.5:1);h.castFx=0.45;h.skFlash[i]=0.8}}}
 function trySkill(h,id){const foes=alive(S.enemies),t=h.tgt&&!h.tgt.dead?h.tgt:null,base=h.d.dmg*h.st.dmgMul*SP,big=e=>e.d.boss||e.d.fore,TL=h.tl;
   switch(id){
-  case 'bash':{if(!t||dist(h,t)-t.r-h.r>h.d.range+12)return false;const tg=h.st.asp.has('bashA')?foes.filter(e=>dist(e,h)-e.r<70):[t];for(const e of tg){dealDmg(e,base*2,h);if(!big(e)&&!e.dead)e.stun=Math.max(e.stun||0,(h.st.asp.has('bashA')?2:1.2)+(TL.has('bashStun')?0.8:0))}if(TL.has('bashShield')){const a=h.max*0.08;h.shield+=a;addH(h.role,'Щитоносець',a,true)}burst(t.x,t.y,'#8fb0ff',10,200);if(ZV)vxImpact('bash',t.x,bodyY(t));return true}
+  case 'bash':{if(!t||dist(h,t)-t.r-h.r>h.d.range+12)return false;const tg=h.st.asp.has('bashA')?foes.filter(e=>dist(e,h)-e.r<70):[t];for(const e of tg){dealDmg(e,base*2,h);if(!big(e)&&!e.dead)e.stun=Math.max(e.stun||0,(h.st.asp.has('bashA')?2:1.2)+(TL.has('bashStun')?0.8:0))}if(TL.has('bashShield')){const a=h.max*0.08;h.shield+=a;addH(h.role,'Щитоносець',a,true)}burst(t.x,t.y,'#8fb0ff',10,200);if(ZV)vxImpact('bash',t.x,bodyY(t));if(h.v?.isPx)va(h,'bash',t);return true}
   case 'wrath':{const near=foes.filter(e=>!e.d.caster&&dist(e,h)<150);if(!near.length)return false;for(const e of near){e.taunted=true;e.tgt=h;if(TL.has('wrathDmg'))dealDmg(e,base*1.2,h,{tag:'Відплата'})}if(TL.has('wrathParty'))S.partyDR=4;ring(h.x,h.y,150,'#8fb0ff');if(ZV)vxWave(h.x,footY(h),'#ff9a6a',2,150);S.tankDR=4;if(h.st.asp.has('bulwark'))S.partyDR=4;burst(h.x,h.y,'#8fb0ff',16,240);return true}
   case 'pws':{const al=alive(S.heroes).filter(o=>o.hp/o.max<0.9).sort((a,b)=>a.hp/a.max-b.hp/b.max).slice(0,1+(h.st.asp.has('aegis')?1:0)+(TL.has('pws2')?1:0));if(!al.length)return false;for(const o of al){if(TL.has('pwsHeal'))healHero(h,o,o.max*0.1,'Світла відповідь');const nv=o.max*0.25*h.st.heal*SP;if(nv>o.shield){addH('heal','Щит віри',nv-o.shield,true);o.shield=nv}shot(h,o,'#8fd8ff',3);ring(o.x,o.y,34,'#8fd8ff')}return true}
   case 'renew':{const al=alive(S.heroes);if(!al.some(o=>o.hp/o.max<0.85))return false;for(const o of al){o.hot=6;o.hotR=0.02*h.st.heal*SP*(h.st.asp.has('spring')&&o.hp/o.max<0.5?2:1);if(TL.has('cleanse')){o.fear=0;o.charm=null}burst(o.x,o.y,'#7dffa0',6,90)}ring(h.x,h.y,60,'#7dffa0');if(ZV)for(const o of al)for(let i=0;i<6;i++)vpart(o.x+rand(-14,14),footY(o)-rand(0,24),rand(-10,10),-rand(40,80),rand(0.6,0.9),i%2?'#7dffa0':'#c6ffd2',rand(2.5,4),{sh:'plus'});return true}
@@ -877,7 +877,7 @@ function heroUpdate(h,dt){
   else if(d>h.d.range*0.92)moveTo(h,t.x,t.y,h.d.speed,dt);
 }
 function heroAttack(h,t,haste){
-  h.cd=h.d.cd*haste;h.swing=0.14;h.hits++;va(h,ATKA(h));h.faceT=t;const AK=h.sp.atk;if(ZV&&AK==='melee')vxSlash(h,t,h.role==='rogue'?'#dcc4ff':h.sp.wv==='fury'?'#ffb08a':'#e4ecff',h.role==='rogue'?0.85:h.sp.wv==='fury'?1.3:1.15,h.role==='rogue');sfx(AK==='arrow'?'arrow':AK==='fire'?'fire':AK==='frost'?'frost':AK==='melee'?(h.role==='rogue'?'slice':h.sp.wv==='fury'?'heavy':h.role==='seer'?'stoneHit':'sword'):h.sp.chain?'water':'holy');let d=h.d.dmg*h.st.dmgMul;
+  h.cd=h.d.cd*haste;h.swing=0.14;h.hits++;va(h,ATKA(h),t);h.faceT=t;const AK=h.sp.atk;if(ZV&&AK==='melee')vxSlash(h,t,h.role==='rogue'?'#dcc4ff':h.sp.wv==='fury'?'#ffb08a':'#e4ecff',h.role==='rogue'?0.85:h.sp.wv==='fury'?1.3:1.15,h.role==='rogue');sfx(AK==='arrow'?'arrow':AK==='fire'?'fire':AK==='frost'?'frost':AK==='melee'?(h.role==='rogue'?'slice':h.sp.wv==='fury'?'heavy':h.role==='seer'?'stoneHit':'sword'):h.sp.chain?'water':'holy');let d=h.d.dmg*h.st.dmgMul;
   if(h.st.asp.has('echo')&&h.hits%3===0)d*=2;
   if(h.tl.has('rhythm')&&h.hits%4===0)d*=2;
   if(h.tl.has('rampage')&&Math.random()<0.15)h.skT[0]=0;

@@ -88,8 +88,8 @@ function setBase(v, name) {
   if (v.base === name || !has(v, name)) return;
   v.base = name; v.st.setAnimation(0, name, name !== 'death');
 }
-function act(v, name) {
-  if (v.isPx) return pxAct(v, name);
+function act(v, name, face = null) {
+  if (v.isPx) return pxAct(v, name, face);
   if (v.base === 'death' || !has(v, name)) return;
   v.st.setAnimation(1, name, false); v.st.addEmptyAnimation(1, 0.15, 0);
 }

@@ -1,0 +1,55 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const vm = require('node:vm');
+const { buildSync } = require('esbuild');
+
+const { outputFiles } = buildSync({
+  entryPoints: [path.join(__dirname, '../src/art/pixel.ts')],
+  bundle: true, write: false, format: 'cjs', loader: { '.png': 'dataurl' },
+});
+const moduleStub = { exports: {} };
+vm.runInNewContext(outputFiles[0].text, {
+  module: moduleStub,
+  Image: class { complete = true; naturalWidth = 128; },
+});
+const { pxHero, pxAct, pxDraw, pxTick, pxDie, pxRevive, pxTip } = moduleStub.exports;
+const v = pxHero('tank');
+let mirror, row;
+const ctx = {
+  save() {}, restore() {}, translate() {}, rotate() {},
+  scale(x) { mirror = Math.sign(x); },
+  drawImage(_, __, sy) { row = sy / v.m.ch; },
+};
+const draw = (face) => pxDraw(ctx, v, 100, 100, face);
+
+pxAct(v, 'attack', -1);
+draw(1);
+assert.equal(mirror, -1, 'sword swing faces the selected target');
+assert.equal(row, v.m.anims.attack.row);
+assert.ok(pxTip(v).x < 100);
+pxAct(v, 'bash', 1);
+pxAct(v, 'attack', -1);
+pxAct(v, 'hit');
+draw(-1);
+assert.equal(row, v.m.anims.cast.row, 'shield bash is not replaced by a sword swing');
+assert.equal(mirror, 1, 'shield bash keeps the original direction');
+pxTick(v, 0.1);
+draw(-1);
+assert.equal(mirror, 1, 'turning mid-animation does not flip the sprite');
+pxTick(v, 1);
+draw(-1);
+assert.equal(row, v.m.anims.idle.row);
+assert.equal(mirror, -1, 'facing follows movement again once the action ends');
+
+pxAct(v, 'attack');
+draw(-1);
+draw(1);
+assert.equal(mirror, -1, 'untargeted actions keep the first rendered direction');
+pxDie(v);
+draw(1);
+assert.equal(row, v.m.anims.idle.row);
+pxRevive(v);
+pxAct(v, 'attack', 1);
+draw(-1);
+assert.equal(mirror, 1, 'reviving clears the previous animation');
+console.log('Pixel Guardian: sword, shield bash, direction and revive passed');

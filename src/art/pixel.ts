@@ -24,7 +24,7 @@ const snap = s => unit > 0 ? Math.max(1, Math.round(s * unit)) / unit : s;
 
 export function pxHero(cls, sc = 0.36) {
   load(cls); const m = PX_SETS[cls], k = sc / 0.36;
-  return { isPx: true, kind: 'px', cls, m, k, base: 'idle', face: 1, spd: 0, px: null, py: null, top: m.height * m.scale * k, t: 0, one: null, ot: 0, dieT: 0, lx: 0, ly: 0 };
+  return { isPx: true, kind: 'px', cls, m, k, base: 'idle', face: 1, spd: 0, px: null, py: null, top: m.height * m.scale * k, t: 0, one: null, oneFace: null, oneBash: false, ot: 0, dieT: 0, lx: 0, ly: 0 };
 }
 const BASES = { idle: 'idle', run: 'run', walk: 'run', stun: 'idle' };
 export function pxSetBase(v, name) {
@@ -32,11 +32,15 @@ export function pxSetBase(v, name) {
   if (name === 'death') { v.base = 'death'; v.dieT = 0; v.one = null; return; }
   const b = BASES[name] || 'idle'; if (v.base !== b) { v.base = b; v.t = 0; } v.stun = name === 'stun';
 }
-export function pxAct(v, name) {
+export function pxAct(v, name, face = null) {
   if (v.base === 'death') return;
-  const a = name === 'attack' ? 'attack' : name === 'cast' || name === 'roar' ? 'cast' : null;
+  const a = name === 'attack' ? 'attack' : name === 'cast' || name === 'roar' || name === 'bash' ? 'cast' : null;
   if (name === 'hit') { v.hitT = 0.18; return; }
-  if (a && v.m.anims[a]) { v.one = a; v.ot = 0; }
+  if (a && v.m.anims[a]) {
+    // Do not let a simultaneous auto-attack hide the shield-bash animation.
+    if (name === 'attack' && v.one && v.oneBash) return;
+    v.one = a; v.oneFace = face; v.oneBash = name === 'bash'; v.ot = 0;
+  }
 }
 export function pxDie(v) { pxSetBase(v, 'death'); }
 export function pxRevive(v) { v.base = 'idle'; v.t = 0; v.dieT = 0; v.one = null; }
@@ -51,6 +55,7 @@ function frame(v) {
   const a = v.m.anims[v.base] || v.m.anims.idle; return [v.base in v.m.anims ? v.base : 'idle', Math.floor(v.t * a.fps) % a.n];
 }
 export function pxDraw(ctx, v, x, y, face = 1, flash = 0, alpha = 1) {
+  if (v.one) face = v.oneFace ??= face;
   v.lx = x; v.ly = y; v.lf = face;
   if (!ready(v.cls)) return;
   const m = v.m, s = snap(m.scale * v.k), [an, fi] = frame(v), a = m.anims[an], sx = fi * m.cw, sy = a.row * m.ch;

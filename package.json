@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:test": "esbuild src/main.ts --bundle --format=iife --outfile=.test/game.js --log-level=warning --loader:.png=dataurl",
-    "test": "npm run build:test && node tests/smoke.cjs && node tests/tutorial.cjs && node tests/meta.cjs",
+    "test": "npm run build:test && node tests/smoke.cjs && node tests/tutorial.cjs && node tests/meta.cjs && node tests/pixel.cjs",
     "sim": "npm run build:test && node tests/sim.cjs",
     "test:talents": "npm run build:test && node tests/talents.cjs"
   },
