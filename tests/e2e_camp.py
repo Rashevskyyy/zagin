@@ -1,38 +1,50 @@
-import asyncio, json, os
-from playwright.async_api import async_playwright
-ROOT=os.path.dirname(os.path.abspath(__file__))+'/..'; OUT=ROOT+'/.test/shots'; os.makedirs(OUT,exist_ok=True)
-SAVE=open('/home/claude/shardhunt/testa/save2.json').read()
-async def main():
-    async with async_playwright() as p:
-        b = await p.chromium.launch(executable_path='/usr/bin/google-chrome')
-        errs=[]
-        for vw,vh,tag in [(390,844,''),(375,667,'_se')]:
-            pg = await b.new_page(viewport={'width':vw,'height':vh}, device_scale_factor=2, has_touch=True)
-            pg.on('pageerror', lambda e: errs.append(str(e)))
-            await pg.add_init_script("globalThis.__ZTEST=true")
-            await pg.add_init_script("localStorage.setItem('zagin-alpha-save',"+json.dumps(SAVE)+")")
-            await pg.goto('file://'+ROOT+'/dist/index.html'); await pg.wait_for_timeout(1200)
-            await pg.evaluate("(()=>{const G=__T.getG();G.tut=true;G.dun='temple';G.wk={id:0,runs:[]};})()")
-            await pg.click('#optBtn'); await pg.wait_for_timeout(200); await pg.click('[data-back]:visible'); await pg.wait_for_timeout(1500)
-            await pg.screenshot(path=OUT+f'/camp{tag}.png')
-            if tag: await pg.close(); continue
-            for sp in ['hub','heroes','forge','tasks','vault','board','opts']:
-                if sp=='opts': await pg.click('#optBtn')
-                else: await pg.click(f'.spot[data-p="{sp}"]')
-                await pg.wait_for_timeout(700); await pg.screenshot(path=OUT+f'/panel_{sp}.png')
-                await pg.click(f'#{sp} [data-back]'); await pg.wait_for_timeout(300)
-            # vault with a pending reward
-            await pg.evaluate("(()=>{const G=__T.getG();G.wk.runs=[{L:9,d:'mines',timed:true},{L:8,d:'temple',timed:true},{L:7,d:'crypt',timed:false},{L:7,d:'mines',timed:true}];})()")
-            await pg.click('#optBtn'); await pg.click('#devWeek'); await pg.wait_for_timeout(200); await pg.click('#opts [data-back]'); await pg.wait_for_timeout(900)
-            await pg.screenshot(path=OUT+'/camp_vault.png')
-            await pg.click('.spot[data-p="vault"]'); await pg.wait_for_timeout(600); await pg.screenshot(path=OUT+'/panel_vault_claim.png', full_page=False)
-            await pg.click('#vault [data-back]'); await pg.wait_for_timeout(300)
-            # tap a hero in the scene opens the sheet
-            pos=await pg.evaluate("(()=>{const r=document.getElementById('campCv').getBoundingClientRect();return [r.width,r.height]})()")
-            await pg.click('#goQuick'); await pg.wait_for_timeout(2500); await pg.screenshot(path=OUT+'/camp_fight.png')
-            await pg.evaluate("(()=>{const S=__T.getS();S.over=0.01;S.result='timed'})()"); await pg.wait_for_timeout(1500)
-            await pg.click('#toHub'); await pg.wait_for_timeout(900); await pg.screenshot(path=OUT+'/camp_after.png')
-            await pg.close()
-        print('errors:', errs[:5])
-        await b.close()
-asyncio.run(main())
+"""Public camp controls stay reachable without depending on canvas hit regions."""
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+PANELS = ("hub", "heroes", "forge", "tasks", "vault", "board")
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN") or None)
+    for w, h, dpi in [(320,568,1), (390,844,2), (844,390,1), (1366,768,1.25), (1920,1080,1)]:
+        mobile = w <= 844
+        page = browser.new_page(viewport={"width":w,"height":h}, device_scale_factor=dpi, has_touch=mobile)
+        errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        page.goto((ROOT/"dist/index.html").as_uri())
+        camp = page.locator("#camp")
+        assert camp.evaluate("e=>e.classList.contains('on')")
+        for target in PANELS:
+            btn = camp.locator(f'.spot[data-p="{target}"]')
+            assert btn.evaluate("""e=>{
+              const r=e.getBoundingClientRect();
+              return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth &&
+                document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('.spot')===e;
+            }"""), (w,h,target)
+            if mobile:
+                btn.tap()
+            else:
+                btn.focus()
+                btn.press("Enter")
+            panel=page.locator("#"+target)
+            assert panel.evaluate("e=>e.classList.contains('on')"), (w,h,target)
+            panel.locator("[data-back]").first.click()
+        if w > 1000:
+            # At center height there is actual scene beyond both sides of the old canvas strip.
+            page.wait_for_function("""() => {
+              const e=document.getElementById('campCv'), g=e.getContext('2d'), y=Math.floor(e.height*.42);
+              const patches = [g.getImageData(8,y,120,54), g.getImageData(e.width-128,y,120,54)];
+              return patches.every(({data})=>{
+                const colors=new Set();
+                for(let i=0;i<data.length;i+=8){
+                  if(data[i+3]!==255)return false;
+                  colors.add(data[i]*65536+data[i+1]*256+data[i+2]);
+                }
+                return colors.size>2;
+              });
+            }""", timeout=2500)
+        assert not errs, errs
+        page.close()
+    print("All six camp destinations verified by touch and keyboard at five screen sizes.")

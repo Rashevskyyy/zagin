@@ -1,16 +1,4 @@
-// @ts-nocheck
-// Camp hub scene: a night clearing with the dungeon gate, forge, notice board, vault, obelisk and tents.
-// paintCamp() renders the static layer once per size; drawCampFx() animates fire, portal, smoke and fireflies.
-import { mk, P, paint, line, curve, glow, OUT, dark, lite } from './paint';
-const rnd = (a, b) => a + Math.random() * (b - a);
-
-const STONE = { f: '#6b6380', s: '#4a4460', h: '#9c94b4' };
-const STONE2 = { f: '#57506b', s: '#3c3650', h: '#827a9c' };
-const WOOD = { f: '#8a5a36', s: '#5f3c22', h: '#b8845a' };
-const DWOOD = { f: '#5f3c22', s: '#3f2614', h: '#8a5a36' };
-const ROOF = { f: '#7a3a3a', s: '#552424', h: '#a85a5a' };
-const GOLD = { f: '#f2c94c', s: '#b88a2a', h: '#fff0b0' };
-const CANVAS_ = { f: '#d9ccb0', s: '#a8987a', h: '#f4ead4' };
+import { mk } from './paint';
 
 export function campLayout(H, topY = 118, botY = H - 214) {
   // k shrinks every building on short screens so nothing overlaps; buildings are scaled about their base point
@@ -26,172 +14,277 @@ export function campLayout(H, topY = 118, botY = H - 214) {
     forge: B(98, v(0.5), 176, 170),
     vault: B(456, v(0.8), 112, 96),
     tents: B(130, v(1.0), 230, 130),
-    seats: [[-118, -4], [120, -2], [-58, -56], [62, -54], [0, -78]].map(([dx, dy]) => ({ x: fire.x + dx * k, y: fire.y + dy * k })),
+    seats: [[-119, 3], [112, 1], [-74, -56], [72, -55], [-4, -99]].map(([dx, dy]) => ({ x: fire.x + dx * k, y: fire.y + dy * k })),
   };
 }
-const at = (x, b, k, fn) => { x.save(); x.translate(b.x * (1 - k), b.y * (1 - k)); x.scale(k, k); fn(); x.restore(); };
+// Buildings and scenery are painted on the same logical three-unit grid as
+// the heroes, then copied to the physical canvas once with nearest sampling.
+const PX=3;
+const C={
+  sky:'#101723', mist:'#202f42', far:'#223744', pine:'#162b33', bark:'#1b2428',
+  ground:'#202a2d', turf:'#2b3839', path:'#38363b', slate:'#485466', high:'#738698',
+  ink:'#111722', deep:'#252e3d', lip:'#313e50', gold:'#dfa369', flame:'#ffbf73',
+  cream:'#ead7a6', fabric:'#b9a184', shade:'#796962', red:'#754c50', hot:'#8fdeda',
+};
+type XY=[number,number];
+type Pen=ReturnType<typeof pen>;
+type Camp=ReturnType<typeof campLayout>;
+function pen(g:CanvasRenderingContext2D,x=0,y=0,k=1){
+  const pt=([a,b]:XY):XY=>[Math.round(x+a*k),Math.round(y+b*k)];
+  function rect(s:string,a:number,b:number,w:number,h:number){
+    const [l,t]=pt([a,b]),[r,d]=pt([a+w,b+h]);g.fillStyle=s;g.fillRect(l,t,r-l,d-t);
+  }
+  function poly(s:string,...p:XY[]){
+    // Rasterize each span instead of asking canvas for antialiased vector edges.
+    const ps=p.map(pt);g.fillStyle=s;
+    const min=Math.min(...ps.map(a=>a[1])),max=Math.max(...ps.map(a=>a[1]));
+    for(let y=min;y<max;y++){
+      const tx:number[]=[];for(let i=0;i<ps.length;i++){
+        const [ax,ay]=ps[i], [bx,by]=ps[(i+1)%ps.length], ry=y+.5;
+        if((ay>ry)!==(by>ry))tx.push(ax+(bx-ax)*(ry-ay)/(by-ay));
+      }
+      tx.sort((a,b)=>a-b);
+      for(let j=0;j+1<tx.length;j+=2){
+        const l=Math.ceil(tx[j]-.5),r=Math.ceil(tx[j+1]-.5);g.fillRect(l,y,r-l,1);
+      }
+    }
+  }
+  return {rect,poly,at:(a:number,b:number,s=1)=>pen(g,x+a*k,y+b*k,k*s)};
+}
+function noise(x:number,y:number){
+  const n=Math.imul(x+457,374761393)+Math.imul(y+613,668265263);
+  return (Math.imul(n^n>>>13,1274126177)>>>0)/4294967296;
+}
+function blend(a:string,b:string,t:number){
+  const rgb=(s:string)=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));
+  const other=rgb(b);return 'rgb('+rgb(a).map((v,i)=>Math.round(v+(other[i]-v)*t)).join(',')+')';
+}
+function pine(p:Pen,lit:string,dark:string){
+  p.rect(C.bark,-2,-35,4,43);
+  p.poly(dark,[0,-53],[6,-40],[4,-40],[10,-30],[7,-30],[15,-18],[11,-19],[19,-5],[11,-6],[14,0],[1,-3],[-13,0],[-10,-6],[-19,-4],[-14,-13],[-9,-17],[-14,-17],[-5,-29],[-9,-28],[-3,-41]);
+  p.poly(lit,[0,-51],[3,-39],[-1,-40],[-3,-33],[4,-34],[2,-29],[-6,-24],[-1,-25],[2,-20],[-11,-14],[-6,-15],[-5,-11],[-15,-6],[-9,-14],[-12,-14],[-5,-26],[-7,-26]);
+}
+function slab(p:Pen,w:number,h:number,col:string){
+  p.poly(C.ink,[-w,-h+2],[-w+3,-h],[w-3,-h],[w,-h+2],[w,1],[-w,1]);
+  p.poly(col,[-w+1,-h+2],[-w+4,-h+1],[w-4,-h+1],[w-1,-h+3],[w-1,-2],[-w+1,-2]);
+  p.rect(C.high,-w+4,-h+1,w,1);
+}
+function crystal(p:Pen,col:string){
+  p.poly(C.ink,[-5,1],[-7,-7],[-2,-16],[2,-15],[6,-9],[6,-1],[2,2]);
+  p.poly(col,[-5,-7],[-2,-15],[1,-14],[4,-8],[3,-1],[-3,0]);
+  p.poly(C.cream,[-2,-14],[-1,-13],[-2,-5],[-4,-7]);
+  p.poly(C.deep,[2,-11],[5,-7],[4,-2],[1,0]);
+}
+function lantern(p:Pen){
+  p.rect(C.ink,-3,-9,6,9);p.rect(C.ink,-1,-11,2,2);
+  p.rect('#a96142',-2,-7,4,5);p.rect(C.flame,-1,-6,2,3);p.rect(C.cream,0,-6,1,1);
+}
+function gate(p:Pen,col:string){
+  // Jagged outer stones and a stepped arch frame a distinctly darker aperture.
+  slab(p,39,7,C.lip);slab(p.at(0,-5),34,7,C.slate);
+  p.poly(C.ink,[-32,-11],[-33,-55],[-31,-64],[-26,-71],[-20,-76],[-12,-80],[0,-83],[13,-80],[24,-75],[30,-68],[33,-55],[32,-11]);
+  p.poly(C.lip,[-29,-11],[-30,-53],[-29,-63],[-24,-69],[-17,-75],[-9,-77],[0,-80],[12,-78],[22,-73],[27,-66],[30,-54],[29,-11]);
+  p.poly(C.ink,[-20,-12],[-20,-56],[-17,-65],[-10,-70],[0,-74],[10,-70],[17,-64],[20,-55],[20,-12]);
+  p.poly(blend(C.ink,col,.16),[-18,-13],[-18,-56],[-15,-63],[-9,-69],[0,-72],[9,-68],[15,-62],[18,-54],[18,-13]);
+  // An uneven turquoise reflection inside the aperture, brighter near its base.
+  p.poly(blend(C.ink,col,.23),[-17,-18],[-13,-31],[-5,-42],[1,-56],[6,-58],[3,-47],[8,-41],[4,-30],[12,-25],[16,-18]);
+  p.rect(blend(C.ink,col,.30),-16,-18,32,1);
+  for(const s of [-1,1]){
+    for(let i=0;i<4;i++){
+      const x=s*25, y=-13-i*11;slab(p.at(x,y),5,10,i%2?C.slate:C.lip);
+      p.rect(C.lip,x-3,y-3,6,2);
+    }
+    for(const [x,y,w] of [[27,-56,6],[24,-63,6],[19,-69,5],[12,-74,5]])slab(p.at(s*x,y),w,7,C.slate);
+    p.rect(C.ink,s*33-3,-39,6,19);
+    p.rect(blend(C.ink,col,.45),s*33-2,-38,4,14);
+    p.rect(col,s*33-1,-35,2,5);
+    lantern(p.at(s*29,-13));
+  }
+  slab(p.at(0,-71),7,8,C.high);
+  crystal(p.at(0,-77,.58),col);
+  for(const [x,y,s] of [[-45,-1,.6],[-40,3,.38],[41,2,.8],[50,4,.43]])crystal(p.at(x,y,s),col);
+}
+function monument(p:Pen){
+  slab(p,13,7,C.lip);slab(p.at(0,-5),10,6,C.slate);
+  p.poly(C.ink,[-9,-10],[-8,-52],[0,-66],[8,-54],[9,-10]);
+  p.poly(C.slate,[-7,-11],[-6,-51],[0,-63],[5,-52],[7,-12]);
+  p.poly(C.lip,[0,-62],[6,-54],[7,-13],[1,-14]);
+  p.rect(C.high,-5,-49,2,29);
+  for(let i=0;i<3;i++){p.rect(C.gold,-2,-43+i*7,4,1);p.rect(C.gold,0,-45+i*7,1,3);}
+}
+function board(p:Pen){
+  for(const x of [-15,15]){p.rect(C.ink,x-2,-36,5,39);p.rect('#815e52',x-1,-34,2,35);}
+  p.rect(C.ink,-18,-37,37,29);p.rect('#624a48',-16,-36,33,25);
+  for(let y=-34;y<-12;y+=6)p.rect('#8b6957',-16,y,33,2);
+  p.poly(C.ink,[-23,-37],[-18,-42],[-6,-48],[7,-48],[18,-42],[23,-37],[21,-34],[-21,-34]);
+  p.poly(C.red,[-20,-38],[-7,-46],[6,-46],[19,-38]);
+  p.rect('#b27771',-8,-46,15,2);
+  for(let i=0;i<3;i++){
+    const x=-13+i*10,y=-32+(i%2)*2;p.rect(C.cream,x,y,8,11);p.rect(C.gold,x,y+9,8,2);
+    p.rect(C.red,x+3,y,2,2);p.rect(C.shade,x+2,y+5,4,1);p.rect(C.shade,x+2,y+7,3,1);
+  }
+  lantern(p.at(20,-19));
+}
+function forge(p:Pen){
+  slab(p,29,39,C.lip);
+  p.rect(C.ink,9,-59,13,22);p.rect(C.slate,11,-57,8,19);p.rect(C.high,11,-57,8,2);
+  for(let row=0;row<4;row++)for(let x=-25+row%2*4;x<27;x+=8)p.rect(C.slate,x,-33+row*8,6,2);
+  p.poly(C.ink,[-33,-36],[-23,-48],[-10,-54],[11,-54],[23,-48],[32,-36],[30,-32],[-30,-32]);
+  p.poly(C.red,[-30,-36],[-22,-46],[-9,-52],[10,-52],[22,-45],[29,-36]);
+  for(let y=-49,row=0;y<-36;y+=5,row++){
+    const width=11+row*6;
+    for(let x=-width;x<width;x+=6)p.rect(x%3?'#8a5857':'#9f665d',x,y,4,1);
+  }
+  p.poly(C.ink,[-21,-6],[-21,-20],[-17,-26],[-4,-26],[1,-20],[1,-6]);
+  p.rect('#973f36',-19,-12,18,4);p.rect('#db7747',-18,-11,13,2);p.rect(C.flame,-17,-10,8,1);
+  p.rect('#725349',13,-12,11,13);
+  p.poly(C.ink,[6,-19],[25,-19],[29,-17],[24,-13],[17,-12],[10,-14]);
+  p.rect(C.high,7,-18,18,2);p.rect(C.slate,13,-16,10,3);lantern(p.at(-24,-14,.72));
+}
+function vault(p:Pen){
+  slab(p,20,7,C.lip);
+  p.poly(C.ink,[-16,-24],[-11,-31],[11,-31],[16,-24],[16,-7],[-16,-7]);
+  p.poly('#815649',[-14,-24],[-10,-29],[10,-29],[14,-24],[14,-9],[-14,-9]);
+  p.rect('#ab7357',-12,-26,24,3);p.rect('#49343a',-14,-20,28,2);
+  for(const x of [-11,9]){p.rect(C.gold,x,-27,3,17);p.rect(C.cream,x,-26,1,6);}
+  p.rect(C.ink,-3,-21,6,8);p.rect(C.gold,-2,-20,4,6);p.rect(C.ink,0,-17,1,2);
+}
+function tent(p:Pen,flag:string){
+  p.poly(C.ink,[-27,1],[-22,-9],[-13,-19],[-5,-30],[0,-36],[6,-30],[12,-20],[23,-6],[29,1]);
+  p.poly(C.fabric,[-25,0],[-20,-9],[-11,-21],[0,-34],[8,-24],[17,-11],[26,0]);
+  p.poly(C.shade,[0,-33],[8,-23],[17,-11],[26,0],[11,0],[4,-10]);
+  p.poly(C.cream,[-22,-3],[-15,-12],[-11,-19],[-2,-31],[-5,-21],[-10,-13],[-16,-3]);
+  p.poly(C.ink,[-7,0],[-5,-8],[0,-20],[3,-10],[8,0]);
+  p.rect(C.bark,0,-43,1,11);
+  p.poly(flag,[1,-43],[12,-41],[9,-39],[1,-38]);
+  lantern(p.at(-18,-1,.75));
+}
+function firePit(p:Pen){
+  p.poly('#131e24',[-18,4],[-15,-3],[0,-7],[14,-3],[18,4],[12,7],[-11,7]);
+  for(let i=0;i<12;i++){
+    const a=i/12*Math.PI*2;const q=p.at(Math.cos(a)*14,Math.sin(a)*5);
+    q.rect(C.deep,-3,-2,6,4);q.rect(i%3===0?C.high:C.slate,-2,-2,4,1);
+  }
+  p.poly('#94644a',[-8,-1],[-5,-4],[7,1],[9,3],[5,4]);
+  p.poly('#ab7450',[-8,2],[5,-4],[8,-3],[7,-1],[-5,4]);
+}
+export function paintCamp(L:Camp, k:number, col:string, viewport=L.W){
+  const w=Math.ceil(viewport/PX),h=Math.ceil(L.H/PX),mid=(w-L.W/PX)/2;
+  const left=-mid,right=w-mid;
+  const [canvas,g]=mk(w,h),p=pen(g,mid),at=(b:{x:number,y:number})=>p.at(b.x/PX,b.y/PX,L.k);
+  const horizon=Math.round(L.gate.y/PX)-10;
+  for(let y=0;y<h;y++){
+    const bg=y<horizon?blend(C.sky,C.mist,Math.floor(y/5)*5/Math.max(1,horizon)):
+      blend(C.ground,'#172227',Math.min(1,Math.floor((y-horizon)/9)*9/(h*.68)));
+    p.rect(bg,left,y,w,1);
+  }
+  for(let i=0;i<Math.round(67*w/180);i++){
+    const x=Math.floor(noise(i,6)*w+left),y=Math.floor(noise(i,3)*Math.max(1,horizon-12));
+    p.rect(i%13===0?'#889aa9':'#435466',x,y,i%13===0?2:1,1);
+  }
+  const moon=p.at(38,Math.round(horizon*.22)+11);
+  moon.poly('#536778',[-5,-6],[2,-7],[6,-4],[7,2],[4,6],[-3,7],[-7,3],[-7,-2]);
+  moon.poly('#b6c4c6',[-4,-4],[0,-5],[4,-3],[5,1],[3,4],[-1,5],[-5,2],[-5,-1]);
+  moon.poly('#3e5062',[1,-5],[5,-5],[7,-2],[6,2],[3,3],[0,2],[-1,-1]);
+  const ridge=(x:number,offset:number)=>{
+    const segment=Math.floor(x/27),pos=x/27-segment;
+    const a=offset+Math.round(4+noise(segment,offset)*22), b=offset+Math.round(4+noise(segment+1,offset)*22);
+    return horizon-Math.round(a+(b-a)*pos);
+  };
+  for(let i=0;i<2;i++)for(let x=Math.floor(left);x<right;x++){
+    const r=ridge(x,22-i*10);
+    p.rect(i?'#253848':'#293d50',x,r,1,horizon-r+2);
+  }
+  for(let i=Math.floor(left/6);i*6<right+14;i++){
+    const x=i*6, y=horizon+Math.floor(noise(i,51)*13);
+    pine(p.at(x,y,.23+noise(i,13)*.38),'#30454d','#283c45');
+  }
+  for(let i=Math.floor(left/11);i*11<right+14;i++){
+    const x=i*11+Math.round(noise(i,46)*4),y=horizon+9+noise(i,62)*18;
+    pine(p.at(x,y,.39+noise(i,14)*.45),'#263d42','#1a3038');
+  }
+  for(let y=horizon+5;y<h;y++){
+    const t=(y-horizon)/(h-horizon), d=Math.round(17+t*21), cx=Math.round(90+5*Math.sin(t*5));
+    p.rect('#2c2d34',cx-d-2,y,d*2+4,1);p.rect(C.path,cx-d,y,d*2,1);
+  }
+  for(let i=0;i<Math.round(430*w/180);i++){
+    const x=Math.floor(noise(i,7)*w+left),y=horizon+6+Math.floor(noise(i,17)*(h-horizon-6));
+    const t=(y-horizon)/(h-horizon),dx=Math.abs(x-Math.round(90+5*Math.sin(t*5))),path=dx<17+t*21;
+    const s=i%12===0?3:i%3===0?2:1;
+    p.rect(path?(i%4?'#49454b':'#5a5050'):(i%4?'#354643':'#415149'),x,y,s,1);
+    if(i%12===0)p.rect(path?'#27262f':'#18282c',x+1,y+1,s,1);
+  }
+  // Firelight is a few clustered colors in the paving, not a filter over the art.
+  const fx=L.fire.x/PX,fy=L.fire.y/PX;
+  for(let i=0;i<155;i++){
+    const x=Math.round(fx-31+noise(i,11)*62),y=Math.round(fy-12+noise(i,23)*29);
+    const d=((x-fx)/34)**2+((y-fy)/17)**2;if(d<.98)
+      p.rect(d<.32?'#6a4c42':d<.65?'#4c3b39':'#433638',x,y,1+i%3,1);
+  }
+  for(const [x,y,s] of [[3,horizon+44,1],[174,horizon+47,1.12],[3,L.forge.y/PX+20,1.06],[178,L.vault.y/PX+25,1.18]])
+    pine(p.at(x,y,s),'#284146','#14282f');
+  // Desktop reveals forest wings instead of stretching or letterboxing the camp.
+  for(let i=0;i<Math.ceil((right-180)/17);i++)for(const side of [-1,1]){
+    const x=90+side*(104+i*17),y=horizon+46+noise(i,side)*43+(i%3)*3;
+    pine(p.at(x,y,1+noise(i,67)*.56),'#253b40','#12262e');
+    pine(p.at(x+side*7,y+Math.round(h*.29),1.2+noise(i,81)*.56),'#23363d','#13272e');
+    if(i%3===0)crystal(p.at(x-side*9,y+Math.round(h*.28),.38),'#4c747d');
+  }
+  gate(at(L.gate),col);monument(at(L.obelisk));board(at(L.board));
+  forge(at(L.forge));firePit(at(L.fire));vault(at(L.vault));
+  tent(at(L.tents).at(-14,-4,.79),'#709cbe');
+  tent(at(L.tents).at(17,0,.92),'#b77664');
+  for(const [x,y,s] of [[14,L.tents.y/PX+18,.65],[165,L.vault.y/PX+31,.54]])crystal(p.at(x,y,s),'#547e8e');
+  const [out,o]=mk(viewport*k,L.H*k);o.imageSmoothingEnabled=false;
+  o.drawImage(canvas,0,0,out.width,out.height);
+  return out;
+}
 
-function tree(x, X, Y, s, c1, c2) {
-  for (let i = 0; i < 4; i++) {
-    const w = (46 - i * 9) * s, y = Y - i * 26 * s;
-    P.poly(x, [[X - w, y], [X, y - 48 * s], [X + w, y]], 4 * s); x.fillStyle = i % 2 ? c1 : c2; x.fill();
+// Square-edged animated accents. Map block bounds to exact backing pixels.
+function pixelBlocks(g:CanvasRenderingContext2D){
+  const m=g.getTransform();
+  return (s:string,x:number,y:number,w:number,h:number)=>{
+    const l=Math.round(x/PX)*PX,t=Math.round(y/PX)*PX;
+    const sx=(v:number)=>(Math.round(v*m.a+m.e)-m.e)/m.a;
+    const sy=(v:number)=>(Math.round(v*m.d+m.f)-m.f)/m.d;
+    g.fillStyle=s;g.fillRect(sx(l),sy(t),sx(l+w*PX)-sx(l),sy(t+h*PX)-sy(t));
+  };
+}
+export function drawCampFx(g:CanvasRenderingContext2D,L:Camp,t:number,st:{portal?:string,vault:boolean}){
+  const K=L.k,G=L.gate,block=pixelBlocks(g);
+  const col=st.portal||'95,224,224';
+  for(let i=0;i<33;i++){
+    const u=(noise(i,25)+t*(.09+noise(i,38)*.06))%1;
+    const x=(noise(i,31)*2-1)*(u<.22?25+u*100:49)*K;
+    const y=(-206+166*u)*K;
+    block(`rgba(${col},${.17+(i%5)*.11})`,G.x+x+Math.sin(t*2+i)*3,G.y+y,1+i%4,i%9===0?2:1);
   }
-  x.fillStyle = '#1a1220'; x.fillRect(X - 4 * s, Y, 8 * s, 14 * s);
-}
-
-export function paintCamp(L, k, dunColor) {
-  const W = L.W, H = L.H, [c, x] = mk(W * k, H * k); x.scale(k, k);
-  // sky
-  const sky = x.createLinearGradient(0, 0, 0, H * 0.45); sky.addColorStop(0, '#0d0a1c'); sky.addColorStop(1, '#2a1f45'); x.fillStyle = sky; x.fillRect(0, 0, W, H);
-  for (let i = 0; i < 90; i++) { const sx = rnd(0, W), sy = rnd(0, H * 0.32), r = rnd(0.6, 1.8); x.fillStyle = `rgba(255,255,255,${rnd(0.3, 0.9)})`; x.beginPath(); x.arc(sx, sy, r, 0, 7); x.fill(); }
-  glow(x, 430, 70, 90, '#cfd8ff', 0.35); P.ell(x, 430, 70, 26, 26); x.fillStyle = '#eef0ff'; x.fill(); P.ell(x, 440, 64, 22, 22); x.fillStyle = '#2a2350'; x.globalAlpha = 0.15; x.fill(); x.globalAlpha = 1;
-  // far mountains + forest silhouettes
-  const gy = L.gate.y - 40;
-  x.fillStyle = '#231a3a'; x.beginPath(); x.moveTo(0, gy - 40); for (let px = 0; px <= W; px += 60) x.lineTo(px, gy - 120 - Math.sin(px * 0.013) * 50 - (px % 120 ? 0 : 30)); x.lineTo(W, gy); x.lineTo(0, gy); x.fill();
-  for (let i = 0; i < 16; i++) tree(x, i * 36 + rnd(-8, 8), gy + rnd(-10, 14), rnd(0.9, 1.3), '#1c1530', '#211936');
-  // ground
-  const g = x.createLinearGradient(0, gy, 0, H); g.addColorStop(0, '#1f2a2c'); g.addColorStop(1, '#16201f'); x.fillStyle = g; x.fillRect(0, gy, W, H - gy);
-  for (let i = 0; i < 140; i++) { const px = rnd(0, W), py = rnd(gy + 10, H); x.strokeStyle = `rgba(${rnd(60, 90)},${rnd(110, 140)},${rnd(90, 110)},.35)`; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, py); x.lineTo(px + rnd(-3, 3), py - rnd(4, 9)); x.stroke(); }
-  // path from the bottom to the gate
-  x.fillStyle = '#3a3128'; x.beginPath(); x.moveTo(L.gate.x - 46, L.gate.y + 4); x.quadraticCurveTo(L.fire.x - 120, L.fire.y - 20, 220, H); x.lineTo(360, H); x.quadraticCurveTo(L.fire.x + 80, L.fire.y - 30, L.gate.x + 46, L.gate.y + 4); x.closePath(); x.fill();
-  for (let i = 0; i < 46; i++) { const t = Math.random(), py = L.gate.y + (H - L.gate.y) * t, px = L.gate.x + (rnd(-1, 1) * (46 + 80 * t)); x.fillStyle = 'rgba(90,76,62,.9)'; P.ell(x, px, py, rnd(5, 11), rnd(3, 6)); x.fill(); }
-  // side trees (frame)
-  for (const [X, Y, s] of [[18, L.forge.y + 40, 1.5], [522, L.board.y + 60, 1.4], [530, L.vault.y + 120, 1.6], [8, L.obelisk.y + 20, 1.2]]) tree(x, X, Y, s, '#18221f', '#1d2a26');
-  const K = L.k;
-  at(x, L.gate, K, () => drawGate(x, L.gate, dunColor));
-  at(x, L.obelisk, K, () => drawObelisk(x, L.obelisk));
-  at(x, L.board, K, () => drawBoard(x, L.board));
-  at(x, L.forge, K, () => drawForge(x, L.forge));
-  at(x, L.fire, K, () => drawFirePit(x, L.fire));
-  at(x, L.vault, K, () => drawVault(x, L.vault));
-  at(x, L.tents, K, () => drawTents(x, L.tents));
-  // soft vignette
-  const vg = x.createRadialGradient(W / 2, H * 0.55, H * 0.25, W / 2, H * 0.55, H * 0.8); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(4,2,10,.55)'); x.fillStyle = vg; x.fillRect(0, 0, W, H);
-  return c;
-}
-
-function drawGate(x, G, col) {
-  const { x: X, y: Y } = G, pw = 34, ph = 190, iw = 118;
-  // steps
-  paint(x, x => P.rr(x, X - 104, Y - 10, 208, 20, 6), { ...STONE2, lw: 4, sx: 2, sy: 3 });
-  paint(x, x => P.rr(x, X - 90, Y - 24, 180, 18, 6), { ...STONE, lw: 4, sx: 2, sy: 3 });
-  // inner dark
-  x.save(); x.beginPath(); x.moveTo(X - iw / 2, Y - 24); x.lineTo(X - iw / 2, Y - 150); x.quadraticCurveTo(X, Y - 236, X + iw / 2, Y - 150); x.lineTo(X + iw / 2, Y - 24); x.closePath(); x.fillStyle = '#0c0818'; x.fill(); x.restore();
-  // pillars
-  for (const sg of [-1, 1]) {
-    const px = X + sg * (iw / 2 + pw / 2);
-    paint(x, x => P.rr(x, px - pw / 2, Y - 24 - ph, pw, ph, 6), { ...STONE, lw: 5, sx: 4, sy: 0, hl: x => x.fillRect(px - pw / 2 + 4, Y - 20 - ph, 5, ph - 8), detail: x => { x.strokeStyle = STONE.s; x.lineWidth = 2; for (let k = 1; k < 6; k++) { x.beginPath(); x.moveTo(px - pw / 2, Y - 24 - k * 34); x.lineTo(px + pw / 2, Y - 24 - k * 34); x.stroke(); } } });
-    paint(x, x => P.rr(x, px - pw / 2 - 6, Y - 32, pw + 12, 12, 3), { ...STONE2, lw: 4, sx: 1, sy: 2 });
-    // banner in the dungeon colour
-    paint(x, x => P.poly(x, [[px - 12, Y - 186], [px + 12, Y - 186], [px + 12, Y - 110], [px, Y - 120], [px - 12, Y - 110]], 2), { f: dark(col, 0.25), s: dark(col, 0.5), lw: 3.5, sx: 2, sy: 2, detail: x => { x.fillStyle = lite(col, 0.3); x.fillRect(px - 3, Y - 176, 6, 40); } });
+  for(let i=0;i<9;i++){
+    const f=(t*1.7+i*.23)%1;
+    block(i%3?'#d87b4a':'#ffe19a',L.forge.x+(-47+18*noise(i,71))*K,L.forge.y+(-32-f*20)*K,1,f>.64?1:2);
   }
-  // arch stones
-  for (let i = 0; i <= 8; i++) {
-    const a = Math.PI + i * Math.PI / 8, r1 = iw / 2 + 2, r2 = iw / 2 + 34, cy = Y - 150;
-    const pts = [[X + Math.cos(a - 0.17) * r1, cy + Math.sin(a - 0.17) * r1 * 1.25], [X + Math.cos(a - 0.17) * r2, cy + Math.sin(a - 0.17) * r2 * 1.12], [X + Math.cos(a + 0.17) * r2, cy + Math.sin(a + 0.17) * r2 * 1.12], [X + Math.cos(a + 0.17) * r1, cy + Math.sin(a + 0.17) * r1 * 1.25]];
-    paint(x, x => P.poly(x, pts, 3), { ...(i === 4 ? { f: '#8a80a8', s: '#5f5680', h: '#c0b8dc' } : STONE), lw: 4, sx: 2, sy: 2 });
-  }
-  // keystone rune
-  P.poly(x, [[X, Y - 268], [X + 8, Y - 256], [X, Y - 244], [X - 8, Y - 256]], 1); x.fillStyle = col; x.fill(); glow(x, X, Y - 256, 30, col, 0.6);
-}
-function drawObelisk(x, O) {
-  const { x: X, y: Y } = O;
-  paint(x, x => P.rr(x, X - 34, Y - 22, 68, 22, 5), { ...STONE2, lw: 4, sx: 2, sy: 3 });
-  paint(x, x => P.poly(x, [[X - 22, Y - 22], [X - 15, Y - 172], [X, Y - 196], [X + 15, Y - 172], [X + 22, Y - 22]], 3), { ...STONE, lw: 5, sx: 5, sy: 0, hl: x => x.fillRect(X - 12, Y - 168, 4, 140) });
-  for (let i = 0; i < 5; i++) { const yy = Y - 50 - i * 24; line(x, [[X - 6, yy], [X + 6, yy - 6], [X - 2, yy - 12]], 2.5, '#ffcf4a', 0.85); }
-  glow(x, X, Y - 120, 50, '#ffcf4a', 0.25);
-  // laurel crown emblem
-  x.save(); x.translate(X, Y - 160); for (const sg of [-1, 1]) for (let i = 0; i < 3; i++) { x.save(); x.rotate(sg * (0.4 + i * 0.35)); P.ell(x, 0, -12, 3, 6); x.fillStyle = '#ffcf4a'; x.fill(); x.restore(); } x.restore();
-}
-function drawBoard(x, B) {
-  const { x: X, y: Y } = B;
-  for (const sg of [-1, 1]) paint(x, x => P.rr(x, X + sg * 46 - 5, Y - 120, 10, 120, 3), { ...DWOOD, lw: 4, sx: 1, sy: 0 });
-  paint(x, x => P.poly(x, [[X - 64, Y - 118], [X, Y - 146], [X + 64, Y - 118], [X + 58, Y - 108], [X - 58, Y - 108]], 4), { ...ROOF, lw: 4.5, sx: 2, sy: 3 });
-  paint(x, x => P.rr(x, X - 52, Y - 108, 104, 70, 5), { ...WOOD, lw: 5, sx: 3, sy: 4, detail: x => { x.strokeStyle = WOOD.s; x.lineWidth = 2; for (const yy of [-90, -72, -56]) { x.beginPath(); x.moveTo(X - 52, Y + yy); x.lineTo(X + 52, Y + yy); x.stroke(); } } });
-  for (const [px, py, r] of [[-30, -84, -0.1], [2, -90, 0.06], [30, -80, 0.12]]) { x.save(); x.translate(X + px, Y + py); x.rotate(r); paint(x, x => P.rr(x, -13, -14, 26, 30, 2), { ...CANVAS_, lw: 3, sx: 1, sy: 2, detail: x => { for (const ly of [-6, 0, 6]) line(x, [[-8, ly], [8, ly]], 1.5, OUT, 0.4); } }); P.ell(x, 0, -12, 2.5, 2.5); x.fillStyle = '#d64545'; x.fill(); x.restore(); }
-  // lantern
-  x.strokeStyle = OUT; x.lineWidth = 2; x.beginPath(); x.moveTo(X + 52, Y - 112); x.lineTo(X + 58, Y - 100); x.stroke();
-  paint(x, x => P.rr(x, X + 52, Y - 100, 12, 16, 3), { f: '#ffd56a', s: '#c98a2a', lw: 3, sx: 1, sy: 1 });
-}
-function drawForge(x, F) {
-  const { x: X, y: Y } = F;
-  // back wall + roof
-  paint(x, x => P.rr(x, X - 80, Y - 120, 160, 120, 6), { ...STONE2, lw: 5, sx: 4, sy: 4, detail: x => { x.strokeStyle = STONE2.s; x.lineWidth = 2; for (let r = 0; r < 5; r++) for (let i = 0; i < 5; i++) { x.strokeRect(X - 80 + i * 34 + (r % 2) * 17, Y - 118 + r * 24, 34, 24); } } });
-  // chimney
-  paint(x, x => P.rr(x, X + 30, Y - 178, 30, 70, 4), { ...STONE, lw: 4.5, sx: 2, sy: 0 });
-  paint(x, x => P.poly(x, [[X - 96, Y - 112], [X - 30, Y - 164], [X + 34, Y - 164], [X + 96, Y - 112], [X + 86, Y - 102], [X - 86, Y - 102]], 4), { ...ROOF, lw: 5, sx: 3, sy: 4, detail: x => { x.strokeStyle = ROOF.s; x.lineWidth = 2; for (let i = -4; i < 5; i++) { x.beginPath(); x.moveTo(X + i * 20, Y - 160); x.lineTo(X + i * 22, Y - 106); x.stroke(); } } });
-  // furnace mouth
-  x.save(); P.rr(x, X - 52, Y - 82, 56, 50, 16); x.fillStyle = '#1a0c08'; x.fill(); x.lineWidth = 4; x.strokeStyle = OUT; x.stroke(); x.restore();
-  // anvil on a stump
-  paint(x, x => P.rr(x, X + 24, Y - 34, 34, 34, 5), { ...DWOOD, lw: 4, sx: 2, sy: 2 });
-  paint(x, x => P.poly(x, [[X + 14, Y - 50], [X + 70, Y - 50], [X + 78, Y - 44], [X + 62, Y - 40], [X + 56, Y - 34], [X + 28, Y - 34], [X + 24, Y - 40]], 3), { f: '#7e8494', s: '#545a68', h: '#b8bdc8', lw: 4, sx: 2, sy: 2, hl: x => x.fillRect(X + 20, Y - 49, 40, 3) });
-  // hammer sign
-  paint(x, x => P.rr(x, X - 74, Y - 100, 30, 22, 3), { ...WOOD, lw: 3.5, sx: 1, sy: 1 });
-  x.save(); x.translate(X - 59, Y - 89); x.rotate(-0.6); x.fillStyle = '#c9ccd6'; x.fillRect(-7, -6, 14, 6); x.fillStyle = '#5f3c22'; x.fillRect(-1.5, 0, 3, 9); x.restore();
-}
-function drawFirePit(x, F) {
-  const { x: X, y: Y } = F;
-  for (const [dx, a] of [[-30, 0.5], [26, -0.5]]) { x.save(); x.translate(X + dx * 2.6, Y + 14); x.rotate(a * 0.2); paint(x, x => P.rr(x, -34, -8, 68, 16, 7), { ...DWOOD, lw: 4, sx: 1, sy: 2 }); x.restore(); }
-  x.fillStyle = 'rgba(0,0,0,.35)'; P.ell(x, X, Y + 4, 46, 16); x.fill();
-  for (let i = 0; i < 9; i++) { const a = i / 9 * 6.283, px = X + Math.cos(a) * 38, py = Y + Math.sin(a) * 13; paint(x, x => P.ell(x, px, py, 9, 7), { ...STONE, lw: 3, sx: 1, sy: 2 }); }
-  for (const a of [-0.5, 0.5, 0]) { x.save(); x.translate(X, Y - 2); x.rotate(a); paint(x, x => P.rr(x, -26, -5, 52, 10, 5), { ...WOOD, lw: 3.5, sx: 1, sy: 1 }); x.restore(); }
-}
-function drawVault(x, V) {
-  const { x: X, y: Y } = V;
-  paint(x, x => P.rr(x, X - 54, Y - 18, 108, 18, 5), { ...STONE2, lw: 4, sx: 2, sy: 3 });
-  paint(x, x => P.rr(x, X - 44, Y - 66, 88, 50, 6), { ...WOOD, lw: 5, sx: 3, sy: 4 });
-  paint(x, x => { x.beginPath(); x.moveTo(X - 46, Y - 62); x.quadraticCurveTo(X, Y - 104, X + 46, Y - 62); x.closePath(); }, { ...WOOD, lw: 5, sx: 3, sy: 3 });
-  for (const px of [-30, 0, 30]) paint(x, x => P.rr(x, X + px - 5, Y - 90 + Math.abs(px) * 0.5, 10, 76 - Math.abs(px) * 0.5, 3), { ...GOLD, lw: 3, sx: 1, sy: 0 });
-  paint(x, x => P.rr(x, X - 46, Y - 66, 92, 8, 3), { ...GOLD, lw: 3, sx: 1, sy: 1 });
-  paint(x, x => P.rr(x, X - 9, Y - 62, 18, 20, 4), { ...GOLD, lw: 3.5, sx: 1, sy: 2 });
-  P.poly(x, [[X, Y - 58], [X + 5, Y - 52], [X, Y - 46], [X - 5, Y - 52]], 1); x.fillStyle = '#b97cff'; x.fill();
-}
-function drawTents(x, T) {
-  const { x: X, y: Y } = T;
-  for (const [dx, s, c] of [[-50, 0.9, '#5f80d2'], [46, 1.05, '#c9783a']]) {
-    const tx = X + dx, w = 70 * s, h = 96 * s;
-    paint(x, x => P.poly(x, [[tx - w, Y], [tx, Y - h], [tx + w, Y]], 4), { ...CANVAS_, lw: 5, sx: 5, sy: 3 });
-    P.poly(x, [[tx - 14 * s, Y], [tx, Y - h * 0.55], [tx + 14 * s, Y]], 2); x.fillStyle = '#2a1f2a'; x.fill();
-    line(x, [[tx, Y - h], [tx, Y - h - 26 * s]], 3, OUT, 1);
-    paint(x, x => P.poly(x, [[tx, Y - h - 26 * s], [tx + 24 * s, Y - h - 20 * s], [tx, Y - h - 13 * s]], 1), { f: c, s: dark(c, 0.3), lw: 3, sx: 1, sy: 1 });
+  if(st.vault)for(let i=0;i<6;i++){
+    const p=(t*.9+i*.27)%1;if(p>.58)continue;
+    block('#ffe0a2',L.vault.x+(noise(i,25)*65-32)*K,L.vault.y-(30+p*66)*K,1,1);
   }
 }
-
-// ---------- animated layer ----------
-const FF = Array.from({ length: 22 }, () => ({ x: rnd(0, 540), y: rnd(300, 1000), p: rnd(0, 6.28), s: rnd(0.4, 1) }));
-export function drawCampFx(g, L, t, st) {
-  const F = L.fire;
-  // fire glow on the ground
-  g.save(); g.globalCompositeOperation = 'lighter';
-  const fl = 0.85 + 0.15 * Math.sin(t * 9) * Math.sin(t * 5.3);
-  let gr = g.createRadialGradient(F.x, F.y - 20, 0, F.x, F.y - 20, 230 * fl); gr.addColorStop(0, 'rgba(255,150,60,.34)'); gr.addColorStop(1, 'rgba(255,120,40,0)'); g.fillStyle = gr; g.fillRect(F.x - 240, F.y - 260, 480, 480);
-  // portal swirl
-  const Gt = L.gate, pc = st.portal || [95, 224, 224], K = L.k, cy = Gt.y - 112 * K;
-  gr = g.createRadialGradient(Gt.x, cy, 0, Gt.x, cy, 90 * K); gr.addColorStop(0, `rgba(${pc},.55)`); gr.addColorStop(1, `rgba(${pc},0)`); g.fillStyle = gr; g.fillRect(Gt.x - 100, cy - 110, 200, 220);
-  g.lineCap = 'round';
-  for (let i = 0; i < 7; i++) { const a = t * (0.9 + i * 0.12) + i * 0.9, r = (18 + i * 7) * K; g.strokeStyle = `rgba(${pc},${0.55 - i * 0.05})`; g.lineWidth = 3; g.beginPath(); g.ellipse(Gt.x, cy, r, r * 1.5, 0, a, a + 2.2); g.stroke(); }
-  // forge coals
-  const Fo = L.forge; gr = g.createRadialGradient(Fo.x - 24 * K, Fo.y - 50 * K, 0, Fo.x - 24 * K, Fo.y - 50 * K, 46 * K); gr.addColorStop(0, `rgba(255,120,40,${0.55 + 0.2 * Math.sin(t * 7)})`); gr.addColorStop(1, 'rgba(255,90,30,0)'); g.fillStyle = gr; g.fillRect(Fo.x - 74, Fo.y - 100, 100, 100);
-  // vault glow when a reward waits
-  if (st.vault) { const V = L.vault, p = 0.5 + 0.5 * Math.sin(t * 3); gr = g.createRadialGradient(V.x, V.y - 50 * K, 0, V.x, V.y - 50 * K, 90 * K); gr.addColorStop(0, `rgba(255,210,90,${0.35 + 0.25 * p})`); gr.addColorStop(1, 'rgba(255,210,90,0)'); g.fillStyle = gr; g.fillRect(V.x - 100, V.y - 140, 200, 180); }
-  // obelisk runes
-  { const O = L.obelisk; gr = g.createRadialGradient(O.x, O.y - 120 * K, 0, O.x, O.y - 120 * K, 60 * K); gr.addColorStop(0, `rgba(255,207,74,${0.12 + 0.1 * Math.sin(t * 2)})`); gr.addColorStop(1, 'rgba(255,207,74,0)'); g.fillStyle = gr; g.fillRect(O.x - 60, O.y - 180, 120, 120); }
-  // fireflies
-  for (const f of FF) { const x = f.x + Math.sin(t * 0.6 * f.s + f.p) * 22, y = f.y + Math.cos(t * 0.45 * f.s + f.p) * 14, a = 0.4 + 0.6 * Math.max(0, Math.sin(t * 2 * f.s + f.p)); g.fillStyle = `rgba(210,255,150,${0.7 * a})`; g.beginPath(); g.arc(x, y * (L.H / 1100), 2, 0, 7); g.fill(); }
-  g.restore();
-}
-// flames are drawn after heroes sitting behind the fire and before heroes in front of it
-export function drawFlames(g, L, t, sparks) {
-  const F = L.fire, K = L.k; g.save(); g.translate(F.x * (1 - K), F.y * (1 - K)); g.scale(K, K);
-  const layers = [['#ff6a2a', 1], ['#ffb347', 0.72], ['#fff1b0', 0.42]];
-  for (const [c, s] of layers) for (let i = -1; i <= 1; i++) {
-    const h = (62 + 14 * Math.sin(t * 8 + i * 2)) * s * (i ? 0.75 : 1), w = 20 * s, x0 = F.x + i * 15 * s;
-    g.beginPath(); g.moveTo(x0 - w, F.y - 4); g.quadraticCurveTo(x0 - w * 0.9, F.y - h * 0.55, x0 + Math.sin(t * 6 + i) * 6, F.y - h); g.quadraticCurveTo(x0 + w * 0.9, F.y - h * 0.55, x0 + w, F.y - 4); g.closePath(); g.fillStyle = c; g.fill();
+export function drawFlames(g:CanvasRenderingContext2D,L:Camp,t:number,sparks:Array<{x:number,y:number,t:number,l:number}>){
+  const F=L.fire,K=L.k,frame=Math.floor(t*13),block=pixelBlocks(g);
+  const cx=Math.round(F.x/PX)*PX,cy=Math.round(F.y/PX)*PX;
+  block("#793d34",cx-9*PX,cy,18,1);
+  for(let y=1;y<=17;y++){
+    const q=y/17,w=Math.max(1,Math.round(K*(8-7*q)+noise(frame%7,y)*2-.7)),dx=Math.round(Math.sin(y*.28+frame*.63)*q*2);
+    block(y>13?'#df713e':'#f78449',cx+(dx-w)*PX,cy-y*PX,2*w,1);
+    if(y<15)block(y<8?'#ffd27a':'#ffb25d',cx+(dx-Math.ceil(w*.62))*PX,cy-y*PX,Math.ceil(w*1.24),1);
+    if(y<8)block('#fff0b0',cx-Math.max(1,3-Math.floor(y*.33))*PX,cy-y*PX,Math.max(2,7-y),1);
   }
-  g.restore(); g.save(); g.globalCompositeOperation = 'lighter';
-  for (const p of sparks) { const a = 1 - p.t / p.l; g.fillStyle = `rgba(255,200,110,${a})`; g.beginPath(); g.arc(p.x, p.y, 1.8, 0, 7); g.fill(); }
-  g.restore();
+  for(const p of sparks)block(p.t/p.l<.44?'#ffe5a0':'#b7664a',p.x,p.y,1,1);
 }
-export function drawSmoke(g, L, puffs) {
-  g.save(); for (const p of puffs) { const a = (1 - p.t / p.l) * 0.35; g.fillStyle = `rgba(120,110,140,${a})`; g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill(); } g.restore();
+export function drawSmoke(g:CanvasRenderingContext2D,_L:Camp,puffs:Array<{x:number,y:number,r:number,t:number,l:number}>){
+  const block=pixelBlocks(g);
+  for(const p of puffs){
+    const a=(1-p.t/p.l)*.3,w=Math.max(1,Math.round(p.r/PX));
+    block(`rgba(123,143,147,${a})`,p.x-p.r,p.y,w*2,2);
+    block(`rgba(112,129,147,${a})`,p.x-p.r+PX,p.y-PX,w*2-1,1);
+  }
 }
