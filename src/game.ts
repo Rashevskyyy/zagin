@@ -400,7 +400,7 @@ function visTick(dt){if(!ZV||!S)return;
     if(h.dead){if(v.base!=='death')ZV.die(v)}else{if(v.base==='death')ZV.revive(v);ZV.setBase(v,h.bub||h.stun>0?'stun':v.spd>22?'run':'idle')}
     ZV.tick(v,dt)}
   for(const q of S.pets||[]){if(!q.v)q.v=ZV.enemy('wolf',0.15);visMove(q,dt);ZV.setBase(q.v,q.v.spd>18?'walk':'idle');ZV.tick(q.v,dt)}
-  for(const e of S.enemies){if(e.d.static)continue;if(!e.v){const k=EVIS[e.t]||['gob',0.32];e.v=ZV.enemy(k[0],k[1]*(e.elite?1.18:1))}const v=e.v;
+  for(const e of S.enemies){if(e.d.static)continue;if(!e.v){const k=EVIS[e.t]||['gob',0.32];e.v=ZV.enemy(k[0],k[1]*(e.elite?1.18:1),S.dun==='mines'?e.t:null)}const v=e.v;
     if(e.dead){if(v.base!=='death'){ZV.die(v);e.deadAt=S.t}if(S.t-e.deadAt<1.7)ZV.tick(v,dt);continue}
     visMove(e,dt);
     if(e.stun>0){if(v.kind==='boss'){if(!v.stunned){v.stunned=true;ZV.act(v,'stagger')}ZV.setBase(v,'idle')}else ZV.setBase(v,'stun')}
@@ -1353,7 +1353,7 @@ function drawField(){
   const height=bottom-top;
   if(ZV){
     const minesBoss=S.dun==='mines'&&S.room===S.rooms.length-1;
-    const key=[H,left,right,top,bottom,sc,dpr,S.dun,minesBoss,S.dun==='mines'?S.room%3:0].join('/');
+    const key=[H,left,right,top,bottom,sc,dpr,S.dun,minesBoss,S.room===0,S.dun==='mines'?S.room%3:0].join('/');
     if(!floorCv||floorKey!==key){
       const scale=Math.min(sc*dpr,2);
       const canvas=document.createElement('canvas');
@@ -1590,17 +1590,17 @@ function drawHUD(){
     txt('СЕРЦЕ ПРОКИНУЛОСЯ',W/2,BF.y+77,16,'#e2b9fb','center',800);cx.restore();
   }
   if(S.roomIntro&&!beat?.victory&&!cue&&!S.tut?.step&&!S.userPaused&&!S.over&&S.t-S.roomIntro.at<1.6){
-    const room=S.roomIntro,t=S.t-room.at,alpha=Math.min(1,t/.18,(1.6-t)/.4),y=room.boss?BF.y+255:BF.y+8;
+    const room=S.roomIntro,t=S.t-room.at,alpha=Math.min(1,t/.18,(1.6-t)/.4),y=room.boss?BF.y+255:BF.y-17;
     const c=room.boss?'#e4b7f5':'#e7c889';
     cx.save();cx.globalAlpha=clamp(alpha,0,1);
     const bg=cx.createLinearGradient(W/2-175,0,W/2+175,0);
     bg.addColorStop(0,'rgba(16,12,24,0)');bg.addColorStop(.17,'rgba(16,12,24,.94)');bg.addColorStop(.83,'rgba(16,12,24,.94)');bg.addColorStop(1,'rgba(16,12,24,0)');
-    cx.fillStyle=bg;cx.fillRect(W/2-175,y,350,room.events?77:61);
+    cx.fillStyle=bg;cx.fillRect(W/2-175,y,350,room.events?64:49);
     const label=room.boss?'ФІНАЛЬНИЙ БІЙ':'КІМНАТА '+(S.room+1)+' / '+S.rooms.length;
-    txt(label,W/2,y+18,11,c,'center',800);
-    cx.font=`800 23px ${DISPLAY_FONT}`;cx.textAlign='center';cx.fillStyle='#fff0da';cx.fillText(room.name,W/2,y+44,300);
-    cx.fillStyle=c;cx.fillRect(W/2-55,y+53,110,1);
-    if(room.events)txt(room.events,W/2,y+69,11,'#c8bacf','center',650);
+    txt(label,W/2,y+14,11,c,'center',800);
+    cx.font=`800 22px ${DISPLAY_FONT}`;cx.textAlign='center';cx.fillStyle='#fff0da';cx.fillText(room.name,W/2,y+37,300);
+    cx.fillStyle=c;cx.fillRect(W/2-55,y+44,110,1);
+    if(room.events)txt(room.events,W/2,y+58,11,'#c8bacf','center',650);
     cx.restore();
   }
   if(banner&&!cue&&!(beat?.victory&&S.t-beat.t<1.6)&&!(beat?.phase&&S.t-beat.t<1.13)){const a=banner.t<0.15?banner.t/0.15:banner.t>2?(2.4-banner.t)/0.4:1;cx.globalAlpha=clamp(a,0,1);txt(banner.txt,W/2,BF.y+76,18,banner.c,'center',800);cx.globalAlpha=1}

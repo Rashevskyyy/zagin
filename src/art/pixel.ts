@@ -3,18 +3,22 @@
    Same surface as the Spine visuals (setBase / act / die / revive / tick / draw / tip / portrait),
    so a class switches to pixel art just by having an entry in PX_SETS. */
 import { PX_SETS as LAB_PX } from './px/manifest';
+import { MINE_CREW } from './px/mine-crew';
 import { REFERENCE_PX } from './px/reference';
 // This release uses the unified reference pixel grid, including Zagin's original Guardian.
-const PX_SETS = { ...LAB_PX, ...REFERENCE_PX };
+const PX_SETS = { ...LAB_PX, ...REFERENCE_PX, ...MINE_CREW };
 
-const imgs = {}, white = {};
+const imgs = {}, sheets = {}, flashes = {};
 function load(name) {
   if (imgs[name] || typeof Image === 'undefined') return imgs[name];
-  const im = new Image(); im.src = PX_SETS[name].src; imgs[name] = im;
+  const url=PX_SETS[name].src;
+  if(sheets[url])return (imgs[name]=sheets[url]);
+  const im = new Image(); sheets[url]=imgs[name] = im;
   im.onload = () => { // white silhouette for hit flashes
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d');
-    g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); white[name] = c;
+    g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); flashes[url]=c;
   };
+  im.src=url;
   return im;
 }
 const ready = name => { const im = imgs[name]; return im && im.complete && im.naturalWidth > 0; };
@@ -29,11 +33,11 @@ export function pxHero(cls, sc = 0.36) {
   load(cls); const m = PX_SETS[cls], k = sc / 0.36;
   return { isPx: true, kind: 'px', cls, m, k, base: 'idle', face: 1, spd: 0, px: null, py: null, top: m.height * m.scale * k, t: 0, one: null, oneFace: null, oneBash: false, ot: 0, dieT: 0, lx: 0, ly: 0 };
 }
-const BASES = { idle: 'idle', run: 'run', walk: 'run', stun: 'idle' };
+const BASES = { idle: 'idle', run: 'run', walk: 'run', cast: 'cast', stun: 'idle' };
 export function pxSetBase(v, name) {
   if (v.base === 'death') { if (name === 'death') return; }
   if (name === 'death') { v.base = 'death'; v.dieT = 0; v.one = null; return; }
-  const b = BASES[name] || 'idle'; if (v.base !== b) { v.base = b; v.t = 0; } v.stun = name === 'stun';
+  const b = BASES[name] && v.m.anims[BASES[name]] ? BASES[name] : 'idle'; if (v.base !== b) { v.base = b; v.t = 0; } v.stun = name === 'stun';
 }
 export function pxAct(v, name, face = null) {
   if (v.base === 'death') return;
@@ -76,7 +80,7 @@ export function pxDraw(ctx, v, x, y, face = 1, flash = 0, alpha = 1) {
   const dx = -m.foot[0], dy = -m.foot[1];
   ctx.drawImage(imgs[v.cls], sx, sy, m.cw, m.ch, dx, dy, m.cw, m.ch);
   const fl = Math.max(flash, v.hitT > 0 ? v.hitT / 0.18 * 0.8 : 0);
-  if (fl > 0.05 && white[v.cls]) { ctx.globalAlpha = Math.min(1, fl) * 0.75 * alpha; ctx.drawImage(white[v.cls], sx, sy, m.cw, m.ch, dx, dy, m.cw, m.ch); }
+  if (fl > 0.05 && flashes[m.src]) { ctx.globalAlpha = Math.min(1, fl) * 0.75 * alpha; ctx.drawImage(flashes[m.src], sx, sy, m.cw, m.ch, dx, dy, m.cw, m.ch); }
   ctx.imageSmoothingEnabled = sm; ctx.restore();
 }
 // weapon point (sword hand) in world space, from where the sprite was last drawn

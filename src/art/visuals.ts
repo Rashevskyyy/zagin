@@ -76,7 +76,9 @@ function spineHero(cls, armorTier = 0, weaponTier = 0, sc = 0.36, vr = null) {
   const v = vis(sk, new spine.AnimationState(HSD), sc, 236, 'hum', cls); v.vr = vr; v.st.setAnimation(0, 'idle', true).trackTime = Math.random(); return v;
 }
 const TOPS = { sham: 270, priest: 262, naga: 266, siren: 246, necro: 258, lord: 272, deep: 248, ghost: 250, exec: 244 };
-function enemy(cls, sc) {
+function enemy(cls, sc, source = null) {
+  const key='mine-'+source;
+  if(source&&hasPx(key))return pxHero(key,source==='big'?Math.min(.46,sc):sc*.36/(source==='caster'?.34:.32));
   init();
   if (cls === 'boss' || cls === 'mini' || cls === 'wolf') { const sk = new spine.Skeleton(BD); sk.setSkin(cls === 'wolf' ? 'wolf' : 'boss'); sk.setupPose(); return vis(sk, new spine.AnimationState(BSD), sc, cls === 'wolf' ? 220 : 330, 'boss', cls); }
   const sk = new spine.Skeleton(HD); sk.setSkin(skinFor(cls, 0, 0)); sk.setupPose();

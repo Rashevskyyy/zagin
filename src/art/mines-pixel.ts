@@ -73,6 +73,82 @@ function support(ctx: Paint, x: number, y: number, direction: number, boss: bool
   r(1,-5,2,6,c[2]); r(-1,0,10,2,c[0]);
 }
 
+// First-room art has a clearly framed combat rectangle and recognisable set
+// dressing. These marks are scenery only and do not alter paths or collision.
+function oreStorage(ctx: Paint,left:number,right:number,bottom:number,floorY:number,random:()=>number){
+  const center=(left+right)/2,depth=bottom-floorY;
+  const r=(x:number,y:number,w:number,h:number,c:string)=>rect(ctx,x,y,w,h,c);
+  const p=(s:readonly Point[],c:string)=>poly(ctx,s,c);
+  r(left,floorY,right-left,depth,'#222938');
+  for(const s of [-1,1]){
+    const x=s<0?left:right;
+    p([[x,floorY],[x+19*s*-1,floorY+3],[x+16*s*-1,floorY+depth*.23],
+      [x+29*s*-1,floorY+depth*.42],[x+21*s*-1,floorY+depth*.70],[x+30*s*-1,bottom],[x,bottom]],'#182330');
+  }
+  const standY=floorY+Math.round(depth*.17);
+  const endY=floorY+Math.round(depth*.71);
+  const leftInner=left+25,rightInner=right-25;
+  p([[leftInner+11,standY-14],[rightInner-11,standY-14],[rightInner,standY-3],
+    [rightInner,endY],[rightInner-12,endY+10],[leftInner+12,endY+10],[leftInner,endY],[leftInner,standY-3]],'#454552');
+  p([[leftInner+12,standY-12],[rightInner-12,standY-12],[rightInner-2,standY-2],
+    [rightInner-2,endY-1],[rightInner-13,endY+8],[leftInner+13,endY+8],[leftInner+2,endY-1],[leftInner+2,standY-2]],'#2f3544');
+  r(leftInner+15,standY-12,rightInner-leftInner-30,1,'#646473');
+  r(leftInner+17,endY+8,rightInner-leftInner-34,2,'#252938');
+  for(let row=0; row<Math.floor((endY-standY)/19); row++){
+    const y=standY+10+row*19;
+    const seam=leftInner+5+Math.floor(random()*13);
+    const seam2=rightInner-5-Math.floor(random()*10);
+    r(seam,y,Math.round((seam2-seam)*(.24+random()*.34)),1,'#282f3e');
+    r(seam2-15,y,15,1,'#282f3e');
+    for(let i=0;i<5;i++){
+      const x=leftInner+7+Math.floor(random()*(rightInner-leftInner-15));
+      r(x,y-2,4+Math.floor(random()*7),1,'#394052');
+    }
+  }
+  // Shallow charcoal panels and occlusion around the walls avoid a flat,
+  // repeating checkerboard while leaving the center open for targeting.
+  const floorShards: [number,number,number,number][] = [
+    [leftInner+12,standY+10,19,21],[rightInner-19,standY+42,13,16],
+    [center-22,standY+depth*.28,24,20],[rightInner-24,endY-11,23,11],
+    [leftInner+5,endY-34,16,24],
+  ];
+  for(const [x,y,w,h] of floorShards){
+    p([[x,y+3],[x+4,y],[x+w-5,y],[x+w,y+5],[x+w-1,y+h-5],[x+w-7,y+h],[x+2,y+h]],'#353a49');
+    r(x+4,y,w*.55,1,'#424554');
+  }
+  // Old rail tracks mostly stay outside the active floor.
+  for(let y=floorY+3;y<bottom-14;y+=6){
+    r(left+7,y,12,2,'#4e4143');r(left+9,y,1,6,'#83818a');r(left+16,y,1,6,'#676e7c');
+    if(y%12===1)r(left+7,y,2,1,'#726058');
+  }
+  function cart(x:number,y:number,loaded:boolean) {
+    p([[x-12,y+6],[x-11,y-6],[x+12,y-6],[x+12,y+4],[x+8,y+7],[x-7,y+7]],'#101722');
+    r(x-10,y-4,21,6,'#625051');r(x-9,y-4,18,1,'#9b795e');r(x-10,y+2,21,2,'#3a3541');
+    for(const dx of [-8,6]){r(x+dx,y+4,4,4,'#101722');r(x+dx+1,y+5,2,2,'#68727f')}
+    if(loaded){crystal(ctx,x-4,y-4,.47,1,false);crystal(ctx,x+3,y-4,.66,-1,false);}
+  }
+  cart(left+13,floorY+37,true);cart(left+14,floorY+Math.round(depth*.57),false);
+  function bin(x:number,y:number) {
+    p([[x-9,y-6],[x+9,y-6],[x+11,y+1],[x+9,y+8],[x-9,y+8],[x-11,y+1]],'#171b27');
+    r(x-9,y-4,18,9,'#51424a');r(x-8,y-4,16,2,'#97816c');r(x+4,y-3,2,8,'#785f59');
+    crystal(ctx,x-4,y-5,.38,1,false);crystal(ctx,x+2,y-5,.44,-1,false);
+  }
+  bin(right-13,floorY+31);bin(right-13,floorY+Math.round(depth*.43));
+  bin(right-17,floorY+Math.round(depth*.47));
+  // Layered warm inspection lamps and cold crystal edges anchor both sides.
+  for(const [x,y,t] of [[left+18,floorY+66,0],[right-16,floorY+55,0],[right-14,endY,1]] as const){
+    const glow=t?['#263449','#305364','#71a5a9']:['#332d3a','#4e3b40','#d59660'];
+    p([[x-10,y],[x-6,y-4],[x+7,y-4],[x+11,y],[x+5,y+7],[x-4,y+7]],glow[0]);
+    r(x-4,y,9,3,glow[1]);r(x-1,y-7,3,9,'#1a1d2b');r(x,y-5,1,3,glow[2]);r(x,y-5,1,1,'#eaddb5');
+  }
+  r(center-21,floorY+3,42,3,'#151c2a');
+  r(center-17,floorY+2,34,1,'#7d777a');
+  for(let i=0;i<80;i++){
+    const side=i%2===0,x=side?left+Math.floor(random()*22):right-22+Math.floor(random()*22),y=floorY+2+Math.floor(random()*(depth-5));
+    r(x,y,1+Math.floor(random()*3),1,i%7?'#30394a':'#474758');
+  }
+}
+
 function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: number) {
   const canvas=document.createElement('canvas');
   canvas.width=w; canvas.height=h;
@@ -81,7 +157,7 @@ function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: 
   const left=Math.max(0,Math.round(bounds.x)), right=Math.min(w,Math.round(bounds.x+bounds.w));
   const top=Math.max(0,Math.round(bounds.y)), bottom=Math.min(h,Math.round(bounds.y+bounds.h));
   const span=right-left;
-  const style=boss?3:room%3;
+  const style=boss?3:room%3,storage=!boss&&room===0;
   const random=rng(0x28b4573+style*0x831641);
   const wallY=Math.min(Math.max(8,Math.round((bottom-top)*.105)),36);
   const floorY=top+wallY;
@@ -105,6 +181,7 @@ function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: 
     const edge=x<left+25||x>right-25;
     rect(ctx,x,y,1+Math.floor(random()*3),1,edge?floorTones[3]:floorTones[0]);
   }
+  if(storage)oreStorage(ctx,left,right,bottom,floorY,random);
   wall(ctx,w,top,wallY,random);
   for(let x=left;x<right;x+=12) {
     const d=2+Math.floor(random()*5);
@@ -151,7 +228,9 @@ function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: 
   }
   // The left bank has rails at the entrance, ore bins in the gallery, and
   // a timber hoist at the forge. Nothing decorative occupies the combat center.
-  if(style===0||boss){
+  if(storage){
+    // The ore carts and rails above replace the repeating tunnel dressing.
+  } else if(style===0||boss){
     const railX=left+11, end=floorY+depth*.64;
     for(let y=floorY+20;y<end;y+=6) {
       const x=railX+Math.floor((y-floorY)/30);
@@ -195,7 +274,7 @@ export function drawMinesPixel(ctx: Paint, width: number, height: number, bounds
   const w=Math.max(1,Math.round(width/tile)), h=Math.max(1,Math.round(height/tile));
   // The caller supplies viewport-local bounds, not combat collision geometry.
   const b={x:bounds.x/tile,y:bounds.y/tile,w:bounds.w/tile,h:bounds.h/tile};
-  const key=[w,h,b.x,b.y,b.w,b.h,boss,room%3].join('/');
+  const key=[w,h,b.x,b.y,b.w,b.h,boss,room===0,room%3].join('/');
   let layer=layers.get(key);
   if (!layer) {
     layer=createLayer(w,h,b,boss,room);
