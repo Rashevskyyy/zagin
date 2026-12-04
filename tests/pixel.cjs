@@ -12,7 +12,7 @@ vm.runInNewContext(outputFiles[0].text, {
   module: moduleStub,
   Image: class { complete = true; naturalWidth = 128; },
 });
-const { pxHero, pxAct, pxDraw, pxTick, pxDie, pxRevive, pxTip } = moduleStub.exports;
+const { pxHero, pxAct, pxDraw, pxTick, pxDie, pxRevive, pxTip, hasPx } = moduleStub.exports;
 const v = pxHero('tank');
 let mirror, row;
 const ctx = {
@@ -53,3 +53,16 @@ pxAct(v, 'attack', 1);
 draw(-1);
 assert.equal(mirror, 1, 'reviving clears the previous animation');
 console.log('Pixel Guardian: sword, shield bash, direction and revive passed');
+
+for (const cls of ['tank', 'heal', 'rogue', 'hunt', 'mage', 'seer']) {
+  assert.ok(hasPx(cls), cls + ' has a pixel atlas');
+  const actor = pxHero(cls);
+  assert.deepEqual(Object.keys(actor.m.anims), ['idle', 'run', 'attack', 'cast']);
+  pxAct(actor, cls === 'hunt' ? 'shoot' : 'attack', -1);
+  assert.equal(actor.one, 'attack');
+  pxTick(actor, 1);
+  assert.equal(actor.one, null);
+  pxAct(actor, 'cast', 1);
+  assert.equal(actor.one, 'cast');
+}
+console.log('Six pixel hero atlases, ranged attacks and casts passed');

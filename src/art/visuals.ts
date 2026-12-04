@@ -108,8 +108,23 @@ function draw(ctx, v, x, y, face, flash = 0, alpha = 1) {
   if (flash > 0.05) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; v.sk.color.a = Math.min(1, flash) * 0.6 * alpha; R.draw(v.sk); ctx.restore(); }
   v.sk.color.a = 1;
 }
+// Draw animated Spine foes to a shared low-res surface in the pixel-art mines.
+let minesActorLayer=null;
+function drawMinesActor(ctx,v,x,y,face,flash,alpha){
+  if(!minesActorLayer)minesActorLayer=mk(228,166);
+  const [canvas,brush]=minesActorLayer, step=3;
+  const left=Math.round(x/step)*step-canvas.width*step/2;
+  const top=Math.round(y/step)*step-117*step;
+  brush.setTransform(1,0,0,1,0,0); brush.clearRect(0,0,canvas.width,canvas.height);
+  brush.setTransform(1/step,0,0,1/step,-left/step,-top/step);
+  brush.imageSmoothingEnabled=false;
+  draw(brush,v,x,y,face,flash,alpha);
+  ctx.save(); ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(canvas,left,top,canvas.width*step,canvas.height*step);
+  ctx.restore();
+}
 let contactShadow=null;
-function drawBattle(ctx,v,x,y,face,flash=0,alpha=1) {
+function drawBattle(ctx,v,x,y,face,flash=0,alpha=1,minesPixel=false) {
   if(!battlePage)prepareBattlePage();
   if(!contactShadow){
     const [canvas,brush]=mk(80,24);
@@ -120,7 +135,7 @@ function drawBattle(ctx,v,x,y,face,flash=0,alpha=1) {
   const radius=Math.max(12,v.top*.29);
   ctx.drawImage(contactShadow,x-radius,y-radius*.3,radius*2,radius*.6);
   battleDrawing=true;
-  try {draw(ctx,v,x,y,face,flash,alpha)} finally {battleDrawing=false}
+  try { if(minesPixel&&!v.isPx)drawMinesActor(ctx,v,x,y,face,flash,alpha); else draw(ctx,v,x,y,face,flash,alpha); } finally {battleDrawing=false}
 }
 function boneAt(v, bone, lx = 0, ly = 0) { const b = v.sk.findBone(bone).appliedPose; return { x: b.a * lx + b.b * ly + b.worldX, y: b.c * lx + b.d * ly + b.worldY }; }
 function tip(v) {

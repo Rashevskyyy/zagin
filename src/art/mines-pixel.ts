@@ -1,0 +1,179 @@
+/* Crystal Mines terrain. Painted once on a logical pixel grid, then composited at viewport scale. */
+type Bounds = { x: number; y: number; w: number; h: number };
+type Point = readonly [number, number];
+type Paint = CanvasRenderingContext2D;
+
+const layers = new Map<string, HTMLCanvasElement>();
+const tile = 4;
+const rockFace = ['#221d31', '#292238', '#2f2941', '#322b46', '#39314d'];
+const shadow = '#100f1a';
+
+function poly(ctx: Paint, points: readonly Point[], color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  points.forEach(([x, y], i) => {
+    x = Math.round(x); y = Math.round(y);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.closePath();
+  ctx.fill();
+}
+function rect(ctx: Paint, x: number, y: number, w: number, h: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+}
+function rng(seed: number) {
+  return () => {
+    seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  };
+}
+function crystal(ctx: Paint, x: number, y: number, size: number, flip: number, boss: boolean) {
+  const shape = (pts: readonly Point[], c: string) =>
+    poly(ctx, pts.map(([a, b]) => [x + a * size * flip, y + b * size]), c);
+  const p = boss ? ['#4b365f', '#78568d', '#aa79b9', '#edb4dc'] : ['#224457', '#36697a', '#60a5a9', '#a8e1cf'];
+  shape([[-5, 1], [-4, -5], [0, -17], [4, -20], [7, -13], [5, -4], [2, 1]], shadow);
+  shape([[-3, 0], [-3, -5], [1, -16], [4, -18], [6, -13], [4, -5], [1, 0]], p[0]);
+  shape([[-3, -4], [1, -16], [4, -18], [2, -10], [-1, -1]], p[2]);
+  shape([[2, -10], [4, -18], [6, -13], [4, -5], [0, 0]], p[1]);
+  shape([[1, -15], [4, -18], [3, -14], [1, -12], [0, -10]], p[3]);
+  shape([[-5, -4], [-8, -9], [-7, -12], [-4, -10], [-2, -5], [-2, -1]], '#151421');
+  shape([[-6, -10], [-4, -8], [-3, -5], [-3, -2], [-5, -5]], p[1]);
+  shape([[3, 0], [5, -5], [8, -8], [11, -9], [10, -5], [7, -1]], p[0]);
+  shape([[5, -4], [8, -7], [10, -8], [8, -5], [6, -3]], p[2]);
+}
+function slab(ctx: Paint, x: number, y: number, w: number, h: number, tone: string, light: string) {
+  poly(ctx, [[x+2,y], [x+w-3,y], [x+w,y+2], [x+w,y+h-3], [x+w-3,y+h], [x+2,y+h], [x,y+h-2], [x,y+2]], tone);
+  rect(ctx,x+3,y,w-7,1,light);
+}
+function wall(ctx: Paint, w: number, y: number, h: number, random: () => number) {
+  rect(ctx,0,y,w,h,shadow);
+  for (let row=0; row<Math.ceil(h/8); row++) {
+    for(let x=-(row%2)*10; x<w; ) {
+      const width=15+Math.floor(random()*13), sy=y+row*8;
+      const index=Math.min(rockFace.length-1,Math.floor(random()*3)+Math.floor(row/3));
+      slab(ctx,x+1,sy+1,width-2,7,rockFace[index],row>0?'#423751':'#332b42');
+      if (random()>.55) {
+        rect(ctx,x+4,sy+4,Math.floor(width*.42),1,'#1b1828');
+        rect(ctx,x+7,sy+5,Math.floor(width*.30),1,'#332b41');
+      }
+      x+=width;
+    }
+  }
+  rect(ctx,0,y+h-2,w,2,'#191523');
+}
+
+function support(ctx: Paint, x: number, y: number, direction: number, boss: boolean) {
+  const c = boss ? ['#191421','#382d44','#483a51','#5a485e'] : ['#17131d','#382b32','#4b3739','#69504a'];
+  const r = (a:number,b:number,w:number,h:number,tone:string) => rect(ctx,x+(direction>0?a:-a-w),y+b,w,h,tone);
+  r(0,-29,8,32,c[0]); r(1,-28,6,29,c[1]); r(1,-28,2,27,c[2]);
+  r(-2,-30,24,5,c[0]); r(-1,-30,22,3,c[2]); r(0,-30,20,1,c[3]);
+  for(let i=0;i<8;i++){ r(7+i,-21-i,3,3,c[1]); r(7+i,-22-i,3,1,c[2]); }
+  r(0,-15,8,3,'#222031'); r(2,-14,1,1,'#898092');
+  r(1,-5,2,6,c[2]); r(-1,0,10,2,c[0]);
+}
+
+function createLayer(w: number, h: number, bounds: Bounds, boss: boolean) {
+  const canvas=document.createElement('canvas');
+  canvas.width=w; canvas.height=h;
+  const ctx=canvas.getContext('2d');
+  if (!ctx) return canvas;
+  const left=Math.max(0,Math.round(bounds.x)), right=Math.min(w,Math.round(bounds.x+bounds.w));
+  const top=Math.max(0,Math.round(bounds.y)), bottom=Math.min(h,Math.round(bounds.y+bounds.h));
+  const span=right-left;
+  const random=rng(boss?0x4ab31a1:0x28b4573);
+  const wallY=Math.min(Math.max(8,Math.round((bottom-top)*.105)),36);
+  const floorY=top+wallY;
+  const floorTones=boss?['#211a2d','#241c30','#261e32','#2a2136']:['#201d2b','#241f30','#272333','#2b2638'];
+  const rough=[floorTones[1],floorTones[2],floorTones[3]];
+  rect(ctx,0,0,w,h,'#15141e');
+  rect(ctx,left,floorY,span,bottom-floorY,floorTones[0]);
+  // Opposing banks are dark. Operational cues and silhouettes own the combat interior.
+  for(let y=floorY+2,row=0; y<bottom; y+=10,row++) {
+    for(let x=left-8-(row%2)*9; x<right; ) {
+      const width=12+Math.floor(random()*12), inset=Math.floor(random()*2);
+      const edge=x<left+22||x+width>right-22;
+      const color=edge?rough[Math.floor(random()*rough.length)]:floorTones[1+Math.floor(random()*2)];
+      slab(ctx,x+2,y+inset,width-3,8-inset,color,edge?floorTones[3]:floorTones[2]);
+      if(edge&&random()>.5) rect(ctx,x+2+Math.floor(random()*6),y+5,3+Math.floor(random()*4),1,floorTones[0]);
+      x+=width;
+    }
+  }
+  for(let i=0;i<Math.floor(h*.55);i++) {
+    const x=left+Math.floor(random()*span), y=floorY+Math.floor(random()*Math.max(1,bottom-floorY));
+    const edge=x<left+25||x>right-25;
+    rect(ctx,x,y,1+Math.floor(random()*3),1,edge?floorTones[3]:floorTones[0]);
+  }
+  wall(ctx,w,top,wallY,random);
+  for(let x=left;x<right;x+=12) {
+    const d=2+Math.floor(random()*5);
+    poly(ctx,[[x,floorY-2],[x+11,floorY-2],[x+10,floorY+d],[x+5,floorY+d+1],[x+1,floorY+d]],'#201a2a');
+    rect(ctx,x+1,floorY+d,4,1,'#181521');
+  }
+  // Strong silhouette around the entrance; stronger violet masonry frames the boss version.
+  support(ctx,left+6,floorY+2,1,boss);
+  support(ctx,right-6,floorY+2,-1,boss);
+  const mid=(left+right)/2;
+  const gateW=boss?42:28, gateH=boss?28:20, gateX=mid-gateW/2, gateY=floorY-gateH;
+  poly(ctx,[[gateX-4,floorY+2],[gateX-4,gateY+10],[gateX+6,gateY+1],[gateX+12,gateY-2],
+    [gateX+gateW-12,gateY-2],[gateX+gateW-6,gateY+1],[gateX+gateW+4,gateY+10],[gateX+gateW+4,floorY+2]],'#14121e');
+  poly(ctx,[[gateX-2,floorY],[gateX-2,gateY+10],[gateX+7,gateY+2],[gateX+13,gateY],
+    [gateX+gateW-13,gateY],[gateX+gateW-7,gateY+2],[gateX+gateW+2,gateY+10],[gateX+gateW+2,floorY]],boss?'#59415f':'#40394f');
+  poly(ctx,[[gateX+3,floorY],[gateX+3,gateY+11],[gateX+11,gateY+5],[gateX+gateW-11,gateY+5],
+    [gateX+gateW-3,gateY+11],[gateX+gateW-3,floorY]],'#131321');
+  for(let i=5;i<gateW-3;i+=4) rect(ctx,gateX+i,gateY+11,2,gateH-11,boss?'#352438':'#2c2a3d');
+  rect(ctx,gateX+3,floorY-5,gateW-6,2,boss?'#48334c':'#353146');
+  slab(ctx,gateX-3,floorY+1,gateW+6,4,boss?'#3e2d43':'#352c3f',boss?'#654763':'#474056');
+  // Two warm safety lanterns announce the route without tinting combat rings.
+  for(const x of [gateX-9,gateX+gateW+7]){
+    const ly=floorY-8;
+    rect(ctx,x-4,ly-2,10,9,boss?'#352838':'#39303a');
+    rect(ctx,x-2,ly-3,6,9,boss?'#513645':'#584047');
+    rect(ctx,x,ly-3,3,7,'#1c1624');
+    rect(ctx,x+1,ly-2,1,1,'#9b795a');
+    rect(ctx,x+1,ly,1,3,'#eaa053');
+    rect(ctx,x+1,ly+2,1,1,'#fff0a0');
+  }
+  // Crystal seams fall around the chamber, not under actors or combat indicators.
+  crystal(ctx,left+24,floorY+7,boss?1.05:.76,1,boss);
+  crystal(ctx,right-25,floorY+7,boss?1.25:.88,-1,boss);
+  const depth=bottom-floorY;
+  for(let i=0;i<3;i++) {
+    const y=floorY+depth*(.18+i*.22)+Math.floor(random()*7);
+    const side=i%2===0;
+    crystal(ctx,side?left+4:right-4,y,boss?.75:.62,side?1:-1,boss);
+    for(let k=0;k<6;k++){
+      const rx=side?left+1+Math.floor(random()*9):right-12+Math.floor(random()*9);
+      const ry=y+Math.floor(random()*12);
+      rect(ctx,rx,ry,1+Math.floor(random()*3),1,i%2?'#3f3048':'#30374b');
+    }
+  }
+  // Rails break up the outer floor; their color is intentionally below gameplay markers.
+  const railX=left+11, end=floorY+depth*.64;
+  for(let y=floorY+20;y<end;y+=6) {
+    const x=railX+Math.floor((y-floorY)/30);
+    rect(ctx,x-4,y,12,2,'#2b2532');
+    rect(ctx,x-3,y,10,1,'#423439');
+    rect(ctx,x-1,y,1,6,'#50464e');rect(ctx,x+5,y,1,6,'#50464e');
+  }
+  return canvas;
+}
+
+/** Draw the mines in the caller's coordinate space. Never mutates the caller's paint settings. */
+export function drawMinesPixel(ctx: Paint, width: number, height: number, bounds: Bounds, boss=false) {
+  const w=Math.max(1,Math.round(width/tile)), h=Math.max(1,Math.round(height/tile));
+  // The caller supplies viewport-local bounds, not combat collision geometry.
+  const b={x:bounds.x/tile,y:bounds.y/tile,w:bounds.w/tile,h:bounds.h/tile};
+  const key=[w,h,b.x,b.y,b.w,b.h,boss].join('/');
+  let layer=layers.get(key);
+  if (!layer) {
+    layer=createLayer(w,h,b,boss);
+    if (layers.size>=4) layers.delete(layers.keys().next().value!);
+    layers.set(key,layer);
+  }
+  ctx.save();
+  ctx.imageSmoothingEnabled=false;
+  ctx.drawImage(layer,0,0,width,height);
+  ctx.restore();
+}
+

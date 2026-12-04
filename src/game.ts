@@ -1,3 +1,4 @@
+import { drawMinesPixel } from './art/mines-pixel';
 // @ts-nocheck
 // Game: items, save, camp UI, combat simulation, rendering, input.
 import { paintLighting, drawMotes, spellLight } from './art/lighting';
@@ -264,7 +265,14 @@ $('devDay').addEventListener('click',()=>{G.dev.off=(G.dev.off||0)+1;save();rend
 $('devWeek').addEventListener('click',()=>{G.dev.off=(G.dev.off||0)+7;save();renderHub();toast('Календар гри: +1 тиждень')});
 $('devReset').addEventListener('click',()=>{G.dev.off=0;save();renderHub();toast('Календар гри: справжня дата')});
 const dunArt={};
-function dunBg(id){if(!ZV)return'';if(dunArt[id])return dunArt[id];try{const c=ZV.floor(W,1000,{x:0,y:0,w:W,h:1000},0.3,id);dunArt[id]=c.toDataURL('image/jpeg',0.8)}catch(_){dunArt[id]=''}return dunArt[id]}
+function dunBg(id){if(!ZV)return'';if(dunArt[id])return dunArt[id];try{
+  const area={x:0,y:0,w:W,h:1000};
+  let c;
+  if(id==='mines'){c=document.createElement('canvas');c.width=Math.ceil(W*.25);c.height=250;
+    const g=c.getContext('2d');g.scale(.25,.25);drawMinesPixel(g,W,1000,area,true);
+  }else c=ZV.floor(W,1000,area,0.3,id);
+  dunArt[id]=c.toDataURL('image/jpeg',.84);
+}catch(_){dunArt[id]=''}return dunArt[id]}
 function renderDuns(){const d0=DUNGEONS.find(d=>d.id===G.dun)||DUNGEONS[0];
   $('duns').innerHTML=DUNGEONS.map(d=>{const b=G.best[d.id],lock=!G.tut&&d.id!=='mines',on=(G.tut?d.id===G.dun:d.id==='mines'),bg=dunBg(d.id);
     return`<button class="dun" type="button" role="radio" aria-checked="${on}" data-d="${d.id}" style="--dc:${d.c};${bg?`background-image:url(${bg})`:''}"${lock?' disabled':''}><i></i><b>${d.n}</b><small>${EDEF[d.boss].n}</small>${lock?'<span class="rec">після навчання</span>':b?'<span class="rec">★ '+b.L+(b.timed?' ✓':'')+'</span>':''}</button>`}).join('');
@@ -404,7 +412,7 @@ function spEnemy(e){if(e.d.static){if(!e.dead)drawStatic(e);return}const v=e.v;i
   if(!e.dead&&(e.elite||e.d.goblin)){const col=e.d.goblin?'#ffcf4a':e.ec,pl=0.6+0.4*Math.sin(S.t*5);cx.save();cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(e.x,fy-v.top*0.4,0,e.x,fy-v.top*0.4,v.top*0.75);g.addColorStop(0,col+'55');g.addColorStop(1,col+'00');cx.fillStyle=g;cx.beginPath();cx.arc(e.x,fy-v.top*0.4,v.top*0.75,0,6.283);cx.fill();cx.restore();cx.strokeStyle=col;cx.globalAlpha=.75+.25*pl;cx.lineWidth=e.elite?4:3;cx.beginPath();cx.ellipse(e.x,fy,e.r+12,(e.r+12)*0.38,0,0,6.283);cx.stroke();cx.globalAlpha=1}
   if(!e.dead&&e.t==='ghost'){cx.save();cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(e.x,fy-v.top*0.45,0,e.x,fy-v.top*0.45,v.top*0.6);g.addColorStop(0,'rgba(150,230,255,.28)');g.addColorStop(1,'rgba(150,230,255,0)');cx.fillStyle=g;cx.beginPath();cx.arc(e.x,fy-v.top*0.45,v.top*0.6,0,6.283);cx.fill();cx.restore()}
   if(!e.dead&&e.slow>0&&!e.d.boss){cx.strokeStyle='#9fd8ff';cx.lineWidth=2;cx.beginPath();cx.ellipse(e.x,fy,e.r+8,(e.r+8)*0.38,0,0,6.283);cx.stroke()}
-  ZV.drawBattle(cx,v,e.x,fy-(e.t==='ghost'?6+3*Math.sin(S.t*2.4+e.x):0),v.face,e.flash>0?e.flash/0.07:0,al);
+  ZV.drawBattle(cx,v,e.x,fy-(e.t==='ghost'?6+3*Math.sin(S.t*2.4+e.x):0),v.face,e.flash>0?e.flash/0.07:0,al,S.dun==='mines');
   if(!e.dead&&e.shellUp>0){const cyy=fy-v.top*0.42,rx=v.top*0.55,ry=v.top*0.6,pl=0.5+0.5*Math.sin(S.t*6);cx.save();cx.fillStyle=`rgba(120,220,200,${0.14+0.06*pl})`;cx.strokeStyle='rgba(170,255,230,.85)';cx.lineWidth=2.5;cx.beginPath();cx.ellipse(e.x,cyy,rx,ry,0,0,6.283);cx.fill();cx.stroke();cx.globalAlpha=0.5;cx.beginPath();cx.ellipse(e.x-rx*0.3,cyy-ry*0.45,rx*0.25,ry*0.12,-0.5,0,6.283);cx.fillStyle='#fff';cx.fill();cx.restore()}
   if(!e.dead&&e.cast&&e.d.caster){const tp=ZV.tip(v),k=clamp(e.cast.t/e.cast.dur,0,1),big=e.cast.kick,r=(big?7:4)+k*(big?14:6);
     cx.save();cx.globalCompositeOperation='lighter';const g=cx.createRadialGradient(tp.x,tp.y,0,tp.x,tp.y,r*2.4);const oc=e.t==='siren'?['150,220,255','40,120,220']:e.t==='necro'?['170,255,170','60,160,90']:['210,150,255','120,40,200'];g.addColorStop(0,`rgba(${oc[0]},${big?0.95:0.8})`);g.addColorStop(1,`rgba(${oc[1]},0)`);cx.fillStyle=g;cx.beginPath();cx.arc(tp.x,tp.y,r*2.4,0,6.283);cx.fill();cx.restore();
@@ -1266,16 +1274,23 @@ function drawField(){
   const left=-ox/sc-10, right=W+ox/sc+10, top=-oy/sc-10, bottom=H+oy/sc+10;
   const height=bottom-top;
   if(ZV){
-    const key=[H,left,right,top,bottom,sc,dpr,S.dun].join('/');
+    const minesBoss=S.dun==='mines'&&S.room===S.rooms.length-1;
+    const key=[H,left,right,top,bottom,sc,dpr,S.dun,minesBoss].join('/');
     if(!floorCv||floorKey!==key){
       const scale=Math.min(sc*dpr,2);
       const canvas=document.createElement('canvas');
       canvas.width=Math.ceil((right-left)*scale);canvas.height=Math.ceil(height*scale);
       const field=canvas.getContext('2d');
       field.setTransform(scale,0,0,scale,-left*scale,-top*scale);
-      const terrain=ZV.floor(W,height,{x:-4,y:-4,w:W+8,h:height+8},scale,S.dun);
-      field.drawImage(terrain,0,top,W,height);
-      paintLighting(field,S.dun,top,height,scale*.5);
+      if(S.dun==='mines'){
+        field.save(); field.translate(0,top);
+        drawMinesPixel(field,W,height,{x:-4,y:-4,w:W+8,h:height+8},minesBoss);
+        field.restore();
+      }else{
+        const terrain=ZV.floor(W,height,{x:-4,y:-4,w:W+8,h:height+8},scale,S.dun);
+        field.drawImage(terrain,0,top,W,height);
+        paintLighting(field,S.dun,top,height,scale*.5);
+      }
       paintWings(field,left,right,top,bottom,W);
       paintLedge(field,left,right,CARD.y-12,bottom);
       const shade=field.createLinearGradient(0,top,0,100);
@@ -1481,7 +1496,7 @@ function draw(){
   for(const r of S.rings){const f=r.t/0.45;cx.globalAlpha=1-f;cx.strokeStyle=r.c;cx.lineWidth=4;cx.beginPath();cx.arc(r.x,r.y,r.r*(0.35+0.65*f),0,6.283);cx.stroke()}cx.globalAlpha=1;
   if(ZV){for(const h of S.heroes)groundHero(h);drawVXGround();
     const list=S.heroes.concat(S.pets||[],S.enemies.filter(e=>!e.dead||(e.v&&e.deadAt!=null&&S.t-e.deadAt<1.6)),(S.objs||[]).filter(o=>!o.gone));list.sort((a,b)=>footY(a)-footY(b));
-    for(const o of list)o.k?drawObj(o):o.role?spHero(o):o.pet?(o.v&&ZV.drawBattle(cx,o.v,o.x,footY(o),o.v.face,0,o.temp?Math.min(1,o.temp)*0.8:1)):spEnemy(o);
+    for(const o of list)o.k?drawObj(o):o.role?spHero(o):o.pet?(o.v&&ZV.drawBattle(cx,o.v,o.x,footY(o),o.v.face,0,o.temp?Math.min(1,o.temp)*0.8:1,S.dun==='mines')):spEnemy(o);
     for(const h of alive(S.heroes))for(const e of alive(S.enemies))if(e.v&&(e.d.boss||e.d.fore||e.t==='big')&&footY(e)>footY(h)&&Math.abs(e.x-h.x)<e.v.top*0.6&&footY(h)>footY(e)-e.v.top*0.8){ZV.drawBattle(cx,h.v,h.x,footY(h),h.v.face,0,0.42);break}
     drawVX();barsAt.length=0;
     for(const e of S.enemies)ovEnemy(e);for(const h of S.heroes)ovHero(h)}

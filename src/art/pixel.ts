@@ -2,7 +2,10 @@
 /* Pixel-art characters from PixelLab exports (tools/pack_px.py -> src/art/px).
    Same surface as the Spine visuals (setBase / act / die / revive / tick / draw / tip / portrait),
    so a class switches to pixel art just by having an entry in PX_SETS. */
-import { PX_SETS } from './px/manifest';
+import { PX_SETS as LAB_PX } from './px/manifest';
+import { REFERENCE_PX } from './px/reference';
+// This release uses the unified reference pixel grid, including a derived Guardian atlas.
+const PX_SETS = { ...LAB_PX, ...REFERENCE_PX };
 
 const imgs = {}, white = {};
 function load(name) {
@@ -34,11 +37,11 @@ export function pxSetBase(v, name) {
 }
 export function pxAct(v, name, face = null) {
   if (v.base === 'death') return;
-  const a = name === 'attack' ? 'attack' : name === 'cast' || name === 'roar' || name === 'bash' ? 'cast' : null;
+  const a = name === 'attack' || name === 'shoot' ? 'attack' : name === 'cast' || name === 'roar' || name === 'bash' ? 'cast' : null;
   if (name === 'hit') { v.hitT = 0.18; return; }
   if (a && v.m.anims[a]) {
     // Do not let a simultaneous auto-attack hide the shield-bash animation.
-    if (name === 'attack' && v.one && v.oneBash) return;
+    if (a === 'attack' && v.one && v.oneBash) return;
     v.one = a; v.oneFace = face; v.oneBash = name === 'bash'; v.ot = 0;
   }
 }
@@ -72,7 +75,7 @@ export function pxDraw(ctx, v, x, y, face = 1, flash = 0, alpha = 1) {
   ctx.imageSmoothingEnabled = sm; ctx.restore();
 }
 // weapon point (sword hand) in world space, from where the sprite was last drawn
-export function pxTip(v) { const s = v.m.scale * v.k; return { x: v.lx + (v.lf || 1) * 16 * s, y: v.ly - 22 * s }; }
+export function pxTip(v) { const s = snap(v.m.scale * v.k), [tx, ty] = v.m.tip ?? [16, -22]; return { x: v.lx + (v.lf || 1) * tx * s, y: v.ly + ty * s }; }
 const pcache = {};
 export function pxPortrait(cls, size = 96) {
   const key = cls + '-' + size; if (pcache[key]) return pcache[key];
