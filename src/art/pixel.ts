@@ -4,7 +4,7 @@
    so a class switches to pixel art just by having an entry in PX_SETS. */
 import { PX_SETS as LAB_PX } from './px/manifest';
 import { REFERENCE_PX } from './px/reference';
-// This release uses the unified reference pixel grid, including a derived Guardian atlas.
+// This release uses the unified reference pixel grid, including Zagin's original Guardian.
 const PX_SETS = { ...LAB_PX, ...REFERENCE_PX };
 
 const imgs = {}, white = {};
@@ -64,9 +64,14 @@ export function pxDraw(ctx, v, x, y, face = 1, flash = 0, alpha = 1) {
   const m = v.m, s = snap(m.scale * v.k), [an, fi] = frame(v), a = m.anims[an], sx = fi * m.cw, sy = a.row * m.ch;
   ctx.save(); const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
   // the contact shadow comes from the caller (drawBattle in a fight, the camp draws its own)
-  ctx.translate(Math.round(x * unit) / unit, Math.round(y * unit) / unit);
+  // Include the viewport origin (letterboxing can position it on a half-pixel)
+  // and the hit recoil in the snap. Snapping only world x/y is not sufficient.
+  const transform = ctx.getTransform(), recoil = v.hitT > 0 ? -face * 2 * (v.hitT / 0.18) : 0;
+  ctx.translate(
+    (Math.round(transform.e + (x + recoil) * unit) - transform.e) / unit,
+    (Math.round(transform.f + y * unit) - transform.f) / unit,
+  );
   if (v.base === 'death') { const f = Math.min(1, v.dieT / 0.35); ctx.rotate(face * f * 1.35); ctx.globalAlpha = alpha * (1 - 0.35 * f); } else ctx.globalAlpha = alpha;
-  if (v.hitT > 0) ctx.translate(-face * 2 * (v.hitT / 0.18), 0);
   ctx.scale(face * s, s);
   const dx = -m.foot[0], dy = -m.foot[1];
   ctx.drawImage(imgs[v.cls], sx, sy, m.cw, m.ch, dx, dy, m.cw, m.ch);
@@ -80,8 +85,14 @@ const pcache = {};
 export function pxPortrait(cls, size = 96) {
   const key = cls + '-' + size; if (pcache[key]) return pcache[key];
   if (!ready(cls)) return null;
-  const m = PX_SETS[cls], p = m.portrait, c = document.createElement('canvas'); c.width = c.height = size * 2; const g = c.getContext('2d');
-  g.imageSmoothingEnabled = false; const s = Math.floor(size * 2 / Math.max(p.w, p.h)) || 1, w = p.w * s, h = p.h * s;
-  g.drawImage(imgs[cls], p.x, p.y, p.w, p.h, (c.width - w) / 2, c.height - h, w, h);
+  const m = PX_SETS[cls], p = m.portrait, c = document.createElement('canvas');
+  // The HUD requests the native portrait; HTML requests its exact device size.
+  // This avoids scaling an already enlarged thumbnail back down at fractional DPI.
+  const native = Math.max(p.w, p.h) + 2;
+  c.width = c.height = size || native;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const w = Math.round(p.w * c.width / native), h = Math.round(p.h * c.height / native);
+  g.drawImage(imgs[cls], p.x, p.y, p.w, p.h,
+    Math.floor((c.width - w) / 2), Math.round(c.height - h - c.height / native), w, h);
   return (pcache[key] = c.toDataURL('image/png'));
 }

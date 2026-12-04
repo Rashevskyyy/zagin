@@ -6,7 +6,7 @@ import huntPng from './reference-hunt.png';
 import magePng from './reference-mage.png';
 import seerPng from './reference-seer.png';
 export const REFERENCE_PX: Record<string, any> = {
-  tank: { src: tankPng, ...{"cw":44,"ch":44,"anims":{"idle":{"row":0,"n":8,"fps":8},"run":{"row":1,"n":8,"fps":13},"attack":{"row":2,"n":9,"fps":20},"cast":{"row":3,"n":9,"fps":16}},"foot":[22,38],"height":31,"scale":2.58,"portrait":{"x":6,"y":176,"w":20,"h":16},"tip":[8,-11]} },
+  tank: { src: tankPng, ...{"cw":108,"ch":108,"foot":[59,74],"height":50,"scale":1.65,"tip":[10,-19],"portrait":{"x":0,"y":432,"w":17,"h":16},"anims":{"idle":{"row":0,"n":8,"fps":7},"run":{"row":1,"n":8,"fps":13},"attack":{"row":2,"n":9,"fps":20},"cast":{"row":3,"n":9,"fps":16}}} },
   heal: { src: healPng, ...{"cw":72,"ch":72,"foot":[35,62],"height":46,"scale":1.65,"tip":[13,-30],"portrait":{"x":0,"y":288,"w":13,"h":13},"anims":{"idle":{"row":0,"n":8,"fps":7},"run":{"row":1,"n":8,"fps":12},"attack":{"row":2,"n":8,"fps":17},"cast":{"row":3,"n":8,"fps":13}}} },
   rogue: { src: roguePng, ...{"cw":72,"ch":72,"foot":[35,62],"height":42,"scale":1.65,"tip":[21,-10],"portrait":{"x":0,"y":288,"w":15,"h":14},"anims":{"idle":{"row":0,"n":8,"fps":7},"run":{"row":1,"n":8,"fps":12},"attack":{"row":2,"n":8,"fps":22},"cast":{"row":3,"n":8,"fps":20}}} },
   hunt: { src: huntPng, ...{"cw":72,"ch":72,"foot":[35,62],"height":50,"scale":1.65,"tip":[13,-26],"portrait":{"x":0,"y":288,"w":14,"h":13},"anims":{"idle":{"row":0,"n":8,"fps":7},"run":{"row":1,"n":8,"fps":12},"attack":{"row":2,"n":8,"fps":18},"cast":{"row":3,"n":8,"fps":14}}} },

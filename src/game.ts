@@ -241,7 +241,7 @@ function campHeroList(){const key=G.party.map(r=>r+tierOf((G.eq[r]||{}).armor)+t
 function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=Math.min(2,devicePixelRatio||1),dun=DUNGEONS.find(x=>x.id===G.dun)||DUNGEONS[0];
   const key=[L.H.toFixed(2),L.gate.y.toFixed(2),L.tents.y.toFixed(2),campSc.toFixed(3),d].join('/')+'/'+(G.tut?dun.c:'#5fe0e0');if(key!==campKey){campKey=key;campBg=paintCamp(L,campSc*d,G.tut?dun.c:'#5fe0e0')}
   campHeroList();
-  ccx.setTransform(1,0,0,1,0,0);ccx.fillStyle='#0d0a1c';ccx.fillRect(0,0,ccv.width,ccv.height);ccx.drawImage(campBg,campOx*d,0,540*campSc*d,ccv.height);ccx.setTransform(campSc*d,0,0,campSc*d,campOx*d,0);ZV.pxUnit(campSc*d);
+  ccx.setTransform(1,0,0,1,0,0);ccx.fillStyle='#0d0a1c';ccx.fillRect(0,0,ccv.width,ccv.height);ccx.drawImage(campBg,Math.round(campOx*d),0);ccx.setTransform(campSc*d,0,0,campSc*d,campOx*d,0);ZV.pxUnit(campSc*d);
   const hx=(dun.c.match(/\w\w/g)||['5f','e0','e0']).map(h=>parseInt(h,16)).join(',');
   drawCampFx(ccx,L,campT,{portal:G.tut?hx:'95,224,224',vault:vaultReady()});
   // sparks and chimney smoke
@@ -377,14 +377,14 @@ const PJO=ZV?-32:0;
 function va(o,n,target=null){if(ZV&&o.v){const dx=target?target.x-o.x:0;ZV.act(o.v,n==='roar'&&o.v.kind==='hum'?'cast':n,Math.abs(dx)>3?Math.sign(dx):null)}}
 function footY(o){return o.k&&!o.d?o.y:o.y+(o.d&&o.d.boss?26:o.r*0.75)}
 function bodyY(o){return ZV&&o.v?footY(o)-o.v.top*0.45:o.y}
-function ptFor(r){const q=G.eq[r]||{};return ZV?ZV.portrait(r,tierOf(q.armor),tierOf(q.weapon),48,(SPECS[G.spec[r]]||{}).wv||null):''}
+function ptFor(r,size=Math.round(48*Math.min(2,devicePixelRatio||1))){const q=G.eq[r]||{};return ZV?ZV.portrait(r,tierOf(q.armor),tierOf(q.weapon),size,(SPECS[G.spec[r]]||{}).wv||null):''}
 let floorCv=null,floorKey='';
 function visMove(o,dt){const v=o.v;if(v.px==null){v.px=o.x;v.py=o.y}const dx=o.x-v.px,dy=o.y-v.py,sp=dt>0?Math.hypot(dx,dy)/dt:0;v.spd=v.spd*0.75+sp*0.25;v.px=o.x;v.py=o.y;
   const boss=o.d&&o.d.boss;let tx=0;
   if(v.spd>22&&Math.abs(dx)>0.05)tx=dx;else if(boss)tx=Math.cos(o.a);else{const t=o.faceT&&!o.faceT.dead?o.faceT:o.tgt&&!o.tgt.dead?o.tgt:null;if(t)tx=t.x-o.x}
   if(Math.abs(tx)>(boss?0.2:3))v.face=tx>0?1:-1}
 function visTick(dt){if(!ZV||!S)return;
-  for(const h of S.heroes){if(!h.v){const q=G.eq[h.role]||{};h.v=ZV.hero(h.role,tierOf(q.armor),tierOf(q.weapon),0.36,h.sp.wv||null);h.pt=new Image();h.pt.src=ptFor(h.role)}
+  for(const h of S.heroes){if(!h.v){const q=G.eq[h.role]||{};h.v=ZV.hero(h.role,tierOf(q.armor),tierOf(q.weapon),0.36,h.sp.wv||null);h.pt=new Image();h.pt.src=ptFor(h.role,0)}
     const v=h.v;visMove(h,dt);
     if(h.dead){if(v.base!=='death')ZV.die(v)}else{if(v.base==='death')ZV.revive(v);ZV.setBase(v,h.bub||h.stun>0?'stun':v.spd>22?'run':'idle')}
     ZV.tick(v,dt)}
@@ -1330,7 +1330,7 @@ addEventListener('keydown',e=>{
 });
 
 /* ================= drawing ================= */
-function resize(){if(typeof campResize==='function')try{campResize()}catch(_){}H=clamp(W*innerHeight/Math.max(1,innerWidth),900,1200);BF.h=H-306;CARD.y=H-144;dpr=Math.min(2,devicePixelRatio||1);cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;sc=Math.min(innerWidth/W,innerHeight/H);ox=(innerWidth-W*sc)/2;oy=(innerHeight-H*sc)/2;if(ZV)ZV.pxUnit(dpr*sc)}
+function resize(){if(typeof campResize==='function')try{campResize()}catch(_){}H=clamp(W*innerHeight/Math.max(1,innerWidth),900,1200);BF.h=H-306;CARD.y=H-144;dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);sc=Math.min(innerWidth/W,innerHeight/H);ox=(innerWidth-W*sc)/2;oy=(innerHeight-H*sc)/2;if(ZV)ZV.pxUnit(dpr*sc)}
 addEventListener('resize',resize);resize();
 function txt(s,x,y,size,c,al,w){cx.font=`${w||700} ${size}px ${FONT}`;cx.textAlign=al||'left';cx.lineJoin='round';cx.lineWidth=Math.max(3,size/4.5);cx.strokeStyle='rgba(10,8,18,.92)';cx.strokeText(s,x,y);cx.fillStyle=c;cx.fillText(s,x,y)}
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}

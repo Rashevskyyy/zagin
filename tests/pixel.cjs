@@ -12,11 +12,12 @@ vm.runInNewContext(outputFiles[0].text, {
   module: moduleStub,
   Image: class { complete = true; naturalWidth = 128; },
 });
-const { pxHero, pxAct, pxDraw, pxTick, pxDie, pxRevive, pxTip, hasPx } = moduleStub.exports;
+const { pxHero, pxAct, pxDraw, pxTick, pxDie, pxRevive, pxTip, hasPx, setUnit } = moduleStub.exports;
 const v = pxHero('tank');
-let mirror, row;
+let mirror, row, origin;
 const ctx = {
-  save() {}, restore() {}, translate() {}, rotate() {},
+  save() {}, restore() {}, translate(x,y) { origin = [x,y]; }, rotate() {},
+  getTransform() { return {e: .375, f: .625}; },
   scale(x) { mirror = Math.sign(x); },
   drawImage(_, __, sy) { row = sy / v.m.ch; },
 };
@@ -66,3 +67,11 @@ for (const cls of ['tank', 'heal', 'rogue', 'hunt', 'mage', 'seer']) {
   assert.equal(actor.one, 'cast');
 }
 console.log('Six pixel hero atlases, ranged attacks and casts passed');
+
+setUnit(1.25);
+pxAct(v, 'hit');
+pxDraw(ctx, v, 15.375, 22.25);
+assert.ok(Math.abs((origin[0]*1.25 + .375) % 1) < 1e-8);
+assert.ok(Math.abs((origin[1]*1.25 + .625) % 1) < 1e-8);
+assert.equal(v.m.scale, pxHero('rogue').m.scale, 'all class sprites use the same reference pixel grid');
+console.log('Pixel rendering: snap includes letterbox and recoil at fractional scale');

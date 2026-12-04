@@ -149,6 +149,7 @@ function breakPart(v, part) { if (v.isPx) return; if (v.cls !== 'boss') return; 
 const pcache = {};
 function portrait(cls, a, w, size = 96, vr = null) {
   if (hasPx(cls)) { const p = pxPortrait(cls, size); if (p) return p; }
+  size ||= 48;
   init(); const key = `${cls}-${a}-${w}-${size}-${vr}`; if (pcache[key]) return pcache[key];
   const v = spineHero(cls, a, w, 1, vr); v.st.setAnimation(0, 'idle', true); v.st.update(0); v.st.apply(v.sk);
   const c = document.createElement('canvas'); c.width = c.height = size * 2; const g = c.getContext('2d');

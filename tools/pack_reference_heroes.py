@@ -1,11 +1,11 @@
 """Pack the concept-reference heroes into compact, deterministic 2x pixel atlases.
 
-The Guardian is derived from the production PixelLab atlas. It keeps all of
-its original animation timing but uses the same coarse grid as the concept heroes.
+The Guardian is drawn on the same pixel grid as the concept heroes.
 """
 from pathlib import Path
 import json
 from PIL import Image, ImageColor, ImageDraw
+from draw_guardian import pack_guardian
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "src/art/px"
@@ -116,41 +116,9 @@ def draw_frame(name, im, body, weapon, motion, f):
     frame.alpha_composite(layer)
     return frame
 
-def pack_guardian():
-    # Keep the high-resolution original export as the editable source.
-    from functools import lru_cache
-    import re
-    src = Image.open(OUT / "tank.png").convert("RGBA")
-    generated = (OUT / "manifest.ts").read_text(encoding="utf-8")
-    match = re.search(r"^  tank: .*?\.\.\.(\{.*\}) \},$", generated, re.M)
-    if not match:
-        raise ValueError("Guardian metadata missing from PixelLab manifest")
-    m = json.loads(match[1])
-    colors = [ImageColor.getrgb(c) for c in (
-        "#18131d","#282538","#343651","#485675","#62718c","#8893aa",
-        "#aab5c5","#cedae5","#e5ebf0","#2b3763","#354d88","#46659d",
-        "#385781","#674738","#a6764f","#d1a96c",
-    )]
-    @lru_cache(maxsize=8192)
-    def color(rgba):
-        r,g,b,a = rgba
-        if a < 128:
-            return (0,0,0,0)
-        return (*min(colors,key=lambda c:(c[0]-r)**2*2+(c[1]-g)**2*3+(c[2]-b)**2),255)
-    half = src.resize((src.width//2,src.height//2),Image.Resampling.BOX)
-    half.putdata([color(px) for px in half.getdata()])
-    half.save(OUT / "reference-tank.png", optimize=True)
-    for k in ("cw","ch","height"):
-        m[k] //= 2
-    m["foot"] = [round(x/2) for x in m["foot"]]
-    m["portrait"] = {k:v//2 for k,v in m["portrait"].items()}
-    m["tip"] = [8,-11]
-    m["scale"] = 2.58
-    return m
-
 def main():
     source = json.loads(SOURCE.read_text(encoding="utf-8"))
-    tank = pack_guardian()
+    tank = pack_guardian(OUT / "reference-tank.png")
     imports = ["import tankPng from './reference-tank.png';"]
     entries = [f"  tank: {{ src: tankPng, ...{json.dumps(tank, separators=(',', ':'))} }},"]
     for name, spec in source.items():
