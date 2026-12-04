@@ -35,6 +35,11 @@ export function sfx(n){if(!SND.ctx||!ENV.G().opts.sfx)return;const now=performan
   case 'shoutS':tone(140,0.3,{type:'sawtooth',v:0.07,f2:110});noise(0.25,{v:0.1,f:700,f2:200});break;
   case 'kick':tone(880,0.12,{type:'square',v:0.07});tone(1320,0.2,{type:'triangle',v:0.07});noise(0.08,{v:0.18,type:'highpass',f:2200});break;
   case 'warn':tone(320,0.32,{type:'sawtooth',v:0.045,f2:640});tone(640,0.3,{type:'sine',v:0.03,f2:1280,t0:0.05});break;
+  case 'crystal_fall':tone(64,0.65,{type:'triangle',v:.21,f2:35});noise(.4,{v:.19,f:900,f2:210});arp([392,523,659],.11,{type:'sine',v:.064,d:.8,t0:.24});break;
+  case 'crystal_gate':tone(55,1.05,{type:'triangle',v:0.19,f2:43,a:0.08});noise(0.57,{v:0.17,f:560,f2:100});arp([392,587,784],0.09,{type:'sine',v:0.048,d:0.64,t0:0.18});break;
+  case 'crystal_phase':tone(72,0.82,{type:'triangle',v:0.18,f2:39});noise(0.55,{v:0.18,type:'bandpass',f:940,f2:200,q:1.1});arp([1318,1047,784],0.085,{type:'triangle',v:0.055,d:0.42});break;
+  case 'crystal_spread':arp([330,494,740],0.105,{type:'triangle',v:0.07,d:0.32});break;
+  case 'crystal_stack':arp([262,196,131],0.11,{type:'triangle',v:0.092,d:0.42});noise(0.32,{v:0.13,f:430,f2:100,t0:0.2});break;
   case 'mark':tone(110,0.6,{type:'sawtooth',v:0.06,f2:92});tone(220,0.6,{v:0.05});tone(330,0.5,{v:0.03,t0:0.1});break;
   case 'soak':noise(0.7,{v:0.18,f:320,f2:70});tone(62,0.7,{v:0.22,f2:40});break;
   case 'shout':tone(88,0.8,{type:'sawtooth',v:0.1,f2:58});noise(0.7,{v:0.14,f:520,f2:140});break;

@@ -1,3 +1,4 @@
+import { drawCrystalZone, drawCrystalCall, crystalFracture } from './art/crystal-encounter';
 import { drawMinesPixel } from './art/mines-pixel';
 // @ts-nocheck
 // Game: items, save, camp UI, combat simulation, rendering, input.
@@ -628,13 +629,13 @@ function genRun(dun,L,seed){const r=rng(seed),names=shuf(dun.names.slice(),r),mi
     rooms.push(room)}
   return rooms}
 function makeElite(e,ids){e.elite=ids;e.max=Math.round(e.max*2);e.hp=e.max;e.r=Math.round(e.r*1.15);e.title=ids.map(id=>ELITE.find(a=>a.id===id).n).join(' ')+' '+e.d.n.toLowerCase();e.ec=ELITE.find(a=>a.id===ids[0]).c}
-function spawnRoom(){const R=S.rooms[S.room];S.wave=null;S.soloT=0;S.enemies=R.mobs.map(([t,x,y,el])=>{const e=mkEnemy(t,x,y);if(el)makeElite(e,el);return e});S.phase='fight';S.zones=[];S.marks=[];S.soaks=[];S.objs=(R.obj||[]).map(o=>({...o,used:false,t:0}));S.ev=null;
+function spawnRoom(){const R=S.rooms[S.room];S.wave=null;S.crystalBeat=null;S.soloT=0;S.enemies=R.mobs.map(([t,x,y,el])=>{const e=mkEnemy(t,x,y);if(el)makeElite(e,el);return e});S.phase='fight';S.zones=[];S.marks=[];S.soaks=[];S.objs=(R.obj||[]).map(o=>({...o,used:false,t:0}));S.ev=null;
   for(const h of S.heroes){h.heart=false;h.focus=null;h.kickOrder=null}
   S.ev=mkEv(R.ev,R);S.ev2=mkEv(R.ev2,R);
   if(S.reinf&&S.reinf[S.room]){const ids=S.reinf[S.room],boss=S.enemies.find(e=>e.d.boss),e=mkEnemy(curDun().gen.melee,boss?boss.x+(Math.random()<0.5?-90:90):270,boss?boss.y+70:300);makeElite(e,ids);e.reinf=true;S.enemies.push(e);S.later.push({t:0.8,f:()=>{if(!e.dead)say('Підмога від гонця: '+e.title,'#ff6b6b')}})}
   splitStart(R);
   const el=S.enemies.find(e=>e.elite&&!e.reinf),evn=k=>k==='cave'?curDun().cave:EVENTS[k].n,evs=[R.ev,R.ev2].filter(Boolean);
-  if(S.dun==='mines'){S.roomIntro={at:S.t,name:R.n,boss:S.room===S.rooms.length-1,events:evs.map(evn).join(' + ')};banner=null}
+  if(S.dun==='mines'){S.roomIntro={at:S.t,name:R.n,boss:S.room===S.rooms.length-1,events:evs.map(evn).join(' + ')};banner=null;if(S.roomIntro.boss)sfx('crystal_gate')}
   else say(R.n+(evs.length?' · '+evs.map(evn).join(' + '):''),R.ev?EVENTS[R.ev].c:'#f3f0fa');lg('Кімната '+(S.room+1)+': '+R.n+(evs.length?' ('+evs.map(evn).join(', ')+')':''),'#f3f0fa');
   if(el)S.later.push({t:1.6,f:()=>{if(!el.dead){say('Еліта: '+el.title,el.ec);lg('Еліта: '+el.title+' — '+el.elite.map(id=>ELITE.find(a=>a.id===id).d).join(', '),el.ec)}}})}
 
@@ -672,6 +673,13 @@ function impactPose(target, duration, tint){
   vxAdd({k:'flash',x,y,r:15,l:.11,c:tint});
   vxAdd({k:'stars',x,y,n:6,R:22,l:.15,c:'rgb('+tint+')'});
 }
+function checkCrystalPhase(e){
+  if(S.dun==='mines'&&e.d.boss&&e.hp>0&&e.hp<=e.max*.5&&!e.crystalAwake){
+    e.crystalAwake=true;S.crystalBeat={x:e.x,y:e.y,t:S.t,phase:true};
+    lg('Серце Кристалорога прокинулося','#d6a5ff');sfx('crystal_phase');
+    S.shake=Math.max(S.shake,5);
+  }
+}
 function dealDmg(e,d,src,o){
   if(!e||e.dead)return 0;o=o||{};let crit=false;
   if(e.immune){if(!o.quiet&&Math.random()<0.25)num(e.x+rand(-12,12),e.y-e.r-10,'імун','#c2bbdb');return 0}
@@ -688,7 +696,9 @@ function dealDmg(e,d,src,o){
   if(src&&src.tl&&src.tl.has('atone')&&d>0&&!src.dead){const o=alive(S.heroes).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];if(o&&o.hp<o.max){const v=Math.min(o.max-o.hp,d*0.2);o.hp+=v;addH(src.role,'Спокута',v)}}
   if(e.parts&&src){const rel=Math.abs(adiff(Math.atan2((o.py??src.y)-e.y,(o.px??src.x)-e.x),e.a)),p=rel<1.0?e.parts.horn:rel>2.15?e.parts.back:null;
     if(p&&!p.broken){p.hp-=d;if(p.hp<=0){p.broken=true;S.mechOk++;const bonus=Math.round(e.max*0.05);e.hp-=bonus;if(src.role)addD(src.role,'Злам частини',bonus);sfx('break');lg('Злам: '+p.n.toLowerCase()+' ('+(src.d?src.d.n:'')+')','#5fe0e0');e.stun=2.5;e.ab=null;e.cast=null;
+      if(S.dun==='mines'&&e.d.boss)S.crystalBeat={x:e.x,y:e.y,t:S.t,phase:false};
       num(e.x,e.y-70,'ЗЛАМ +'+bonus,'#5fe0e0',true);if(ZV)vxImpact('crystalBig',e.x,bodyY(e)-20);S.stop=0.12;S.shake=13;burst(e.x,e.y,'#5fe0e0',36,380);say('Злам: '+p.n.toLowerCase()+' · бос оглушений','#5fe0e0')}}}
+  checkCrystalPhase(e);
   if(e.hp<=0)kill(e);return d;
 }
 function dropLoot(x,y,src){const it=genItem(S.L,src);if(it.r!=='w')sfx('loot_'+it.r);S.loot.push(it);S.drops.push({x,y,c:RC(it.r),r:it.r,t:0});
@@ -706,12 +716,14 @@ function kill(e){
   if(e.elite){if(S.roomWipes){}else if(Math.random()<0.35)dropLoot(e.x,e.y,'boss');else{const o=3+Math.ceil(S.L/2);gain({ore:o});S.ore=(S.ore||0)+o;num(e.x,e.y-e.r-26,'+'+o+' руди','#e0c28f',true)}S.mechOk++;if(e.elite.includes('bomb')){S.zones.push({x:e.x,y:e.y,r:100,t:0,tel:1.8,pct:0.3+0.01*(S.L-1),nm:'Вибух · '+e.title,dodge:true,bomb:true});say('Еліта вибухне — відійдіть!','#ffcf4a')}}
   if(e.d.goblin){S.mechOk+=2;dropLoot(e.x,e.y,'chest');{const o=15+S.L*3;gain({ore:o,cry:2});S.ore=(S.ore||0)+o}sfx('loot_l');say('Гоблін упіймано! Скарб наш','#ffcf4a');lg('Скарбовий гоблін: річ і матеріали','#ffcf4a');S.shake=6}
   if(e.d.fore)dropLoot(e.x,e.y,'boss');
-  if(e.d.boss)dropLoot(e.x,e.y,'boss');
+  if(e.d.boss){dropLoot(e.x,e.y,'boss');
+    if(S.dun==='mines'){S.marks=[];S.soaks=[];S.crystalBeat={x:e.x,y:e.y,t:S.t,phase:false,victory:true};
+      lg('Кристалоріг повалений','#ffdd8f');sfx('crystal_fall');S.shake=Math.max(S.shake,8);}}
   if(S.afx.includes('bolster')){const rest=alive(S.enemies).filter(o=>!o.d.static);if(rest.length){for(const o of rest){o.max*=1.2;o.hp*=1.2;o.bol*=1.2}if(fresh('bolster')){say('Підсилення: вороги сильнішають','#ffd166');seen('bolster')}}}
 }
 
 /* ---------- calls ---------- */
-function doUlt(h){sfx('ult');sfx('u_'+h.ultId);va(h,ATKA(h));const foes=alive(S.enemies);curTag=h.ultN;h.castFx=0.6;ring(h.x,h.y,70,'#ffcf4a');lg('Ульта: '+h.ultN+' ('+h.d.n+')',h.d.c);
+function doUlt(h){sfx('ult');sfx('u_'+h.ultId);va(h,h.v?.isPx?'cast':ATKA(h));const foes=alive(S.enemies);curTag=h.ultN;h.castFx=0.6;ring(h.x,h.y,70,'#ffcf4a');lg('Ульта: '+h.ultN+' ('+h.d.n+')',h.d.c);
   if(h.ultId==='wall'){S.wall=6*h.tf.ultd;if(h.tl.has('wallHeal'))for(const o of alive(S.heroes))healHero(h,o,o.max*0.2,'Останній рубіж');if(ZV){vxWave(h.x,footY(h),'#8fb0ff',3,180);for(const o of alive(S.heroes))vxAdd({k:'shieldup',b:o,l:1})}}
   if(h.ultId==='hymn'){S.hymn=3*h.tf.ultd;if(h.tl.has('hymnShield'))for(const o of alive(S.heroes)){const nv=o.max*0.15;if(nv>o.shield){addH(h.role,'Божественний щит',nv-o.shield,true);o.shield=nv}}if(ZV)for(const o of alive(S.heroes))vxAdd({k:'pillar',b:o,l:1.3});}
   if(h.ultId==='flurry'){h.ultT=5*h.tf.ultd;}
@@ -816,7 +828,7 @@ function heroTarget(h){
   if(!tank.dead&&tank.tgt&&targetable(tank.tgt))return tank.tgt;return nearest(h,foes);
 }
 function castSkills(h){if(!alive(S.enemies).length)return;
-  for(let i=0;i<2;i++){if(h.skT[i]>0)continue;const sk=h.sk[i];curTag=sk.n;SP=h.tf['p'+i]||1;const ok=trySkill(h,sk.id);SP=1;curTag=null;if(ok){if(sk.id!=='bash'||!h.v?.isPx)va(h,ATKA(h));sfx({bash:'bash',wrath:'shoutS',pws:'shield',renew:'heal2',blade:'crit',fan:'fan',aimed:'aimed',multi:'arrow3',frost:'frost',blast:'boom2',cleave:'cleave',thirst:'drain',smite:'smite',penance:'penance',twin:'twin',step:'step',sic:'growl',bestial:'howl',ignite:'ignite',blizzard:'blizzard',stoneskin:'stone',earthtotem:'totem',tide:'tide',springtotem:'totemW'}[sk.id]||'skill');h.skT[i]=sk.cd*(sk.id==='fan'&&h.st.asp.has('fanA')?0.5:1)*(h.tf['cd'+i]||1)*(i===0&&h.tl.has('bloodstorm')&&h.ultT>0?0.5:1);h.castFx=0.45;h.skFlash[i]=0.8}}}
+  for(let i=0;i<2;i++){if(h.skT[i]>0)continue;const sk=h.sk[i];curTag=sk.n;SP=h.tf['p'+i]||1;const ok=trySkill(h,sk.id);SP=1;curTag=null;if(ok){if(sk.id!=='bash'||!h.v?.isPx)va(h,h.v?.isPx&&!['cleave','blade','twin','sic'].includes(sk.id)?'cast':ATKA(h),h.tgt);sfx({bash:'bash',wrath:'shoutS',pws:'shield',renew:'heal2',blade:'crit',fan:'fan',aimed:'aimed',multi:'arrow3',frost:'frost',blast:'boom2',cleave:'cleave',thirst:'drain',smite:'smite',penance:'penance',twin:'twin',step:'step',sic:'growl',bestial:'howl',ignite:'ignite',blizzard:'blizzard',stoneskin:'stone',earthtotem:'totem',tide:'tide',springtotem:'totemW'}[sk.id]||'skill');h.skT[i]=sk.cd*(sk.id==='fan'&&h.st.asp.has('fanA')?0.5:1)*(h.tf['cd'+i]||1)*(i===0&&h.tl.has('bloodstorm')&&h.ultT>0?0.5:1);h.castFx=0.45;h.skFlash[i]=0.8}}}
 function trySkill(h,id){const foes=alive(S.enemies),t=h.tgt&&!h.tgt.dead?h.tgt:null,base=h.d.dmg*h.st.dmgMul*SP,big=e=>e.d.boss||e.d.fore,TL=h.tl;
   switch(id){
   case 'bash':{if(!t||dist(h,t)-t.r-h.r>h.d.range+12)return false;const tg=h.st.asp.has('bashA')?foes.filter(e=>dist(e,h)-e.r<70):[t];for(const e of tg){dealDmg(e,base*2,h);if(!big(e)&&!e.dead)e.stun=Math.max(e.stun||0,(h.st.asp.has('bashA')?2:1.2)+(TL.has('bashStun')?0.8:0))}if(TL.has('bashShield')){const a=h.max*0.08;h.shield+=a;addH(h.role,'Щитоносець',a,true)}burst(t.x,t.y,'#8fb0ff',10,200);if(ZV)vxImpact('bash',t.x,bodyY(t));if(h.v?.isPx)va(h,'bash',t);return true}
@@ -995,8 +1007,8 @@ function bossTick(e,dt,t,heroes,mul){const L=S.L,d=e.d;
     let k=o[ri(o.length)];if(S.tut&&!S.tut.done.mark&&o.includes('marks'))k='marks';else if(S.tut&&!S.tut.done.soak&&o.includes('soak'))k='soak';
     e.last=k;e.abil=rand(3.8,4.6);
     if(k==='cone'){const C=d.cone;e.a=Math.atan2(t.y-e.y,t.x-e.x);e.ab={k,t:0,tel:1.3,a:e.a,r:e.parts&&e.parts.horn.broken?115:C.r,w:C.w,pct:Math.min(1.2,0.7+0.03*(L-1)),tpct:0.25+0.01*(L-1),nm:C.n};say(C.n+'!','#ff8a96');return true}
-    if(k==='marks'){va(e,'roar');const cnt=(L>=6?3:2)-(e.parts&&e.parts.back.broken?1:0),pool=heroes.slice().sort(()=>Math.random()-0.5).slice(0,cnt);for(const h of pool)S.marks.push({h,t:0,tel:2.4});say(fresh('mark')?'Мітки! Тапни мітку — розійтись':'Мітки!','#c99bff');seen('mark');S.slowT=0.8;sfx('mark')}
-    if(k==='soak'){va(e,'roar');const c=partyC();let x=c.x,y=c.y,tries=0;do{const a=rand(0,6.283),r=rand(110,170);x=clamp(c.x+Math.cos(a)*r,BF.x+90,BF.x+BF.w-90);y=clamp(c.y+Math.sin(a)*r,BF.y+120,BF.y+BF.h-90);tries++}while(tries<8&&Math.hypot(x-e.x,y-e.y)<120);S.soaks.push({x,y,r:78,t:0,tel:3.0});say(fresh('soak')?'Уламок! Тапни його — збір':'Уламок!','#ffcf4a');seen('soak');S.slowT=0.8;sfx('soak')}
+    if(k==='marks'){va(e,'roar');const cnt=(L>=6?3:2)-(e.parts&&e.parts.back.broken?1:0),pool=heroes.slice().sort(()=>Math.random()-0.5).slice(0,cnt);for(const h of pool)S.marks.push({h,t:0,tel:2.4});say(fresh('mark')?'Мітки! Тапни мітку — розійтись':'Мітки!','#c99bff');seen('mark');S.slowT=0.8;sfx(S.dun==='mines'?'crystal_spread':'mark')}
+    if(k==='soak'){va(e,'roar');const c=partyC();let x=c.x,y=c.y,tries=0;do{const a=rand(0,6.283),r=rand(110,170);x=clamp(c.x+Math.cos(a)*r,BF.x+90,BF.x+BF.w-90);y=clamp(c.y+Math.sin(a)*r,BF.y+120,BF.y+BF.h-90);tries++}while(tries<8&&Math.hypot(x-e.x,y-e.y)<120);S.soaks.push({x,y,r:78,t:0,tel:3.0});say(fresh('soak')?'Уламок! Тапни його — збір':'Уламок!','#ffcf4a');seen('soak');S.slowT=0.8;sfx(S.dun==='mines'?'crystal_stack':'soak')}
     if(k==='shout'){e.cast={k:'shout',n:'Кришталевий рев',t:0,dur:3.0,kick:true};S.slowT=0.8;sfx('shout');return true}
     if(k==='song'){e.cast={k:'song',n:'Пісня глибин',t:0,dur:3.0,kick:true};S.slowT=0.8;sfx('shout');return true}
     if(k==='nova'){e.cast={k:'nova',n:'Нова смерті',t:0,dur:3.0,kick:true};S.slowT=0.8;sfx('shout');return true}
@@ -1115,7 +1127,7 @@ function update(dt){
     else{if(ins.length>=3)S.mechOk++;lg('Уламок прийняли: '+ins.length,ins.length>=4?'#7dffa0':'#ffb35a');for(const h of ins)dmgHero(h,tot/ins.length*h.max,false,null,'Уламок ('+ins.length+' в колі)')}
     burst(s.x,s.y,'#ffcf4a',30,320);S.shake=Math.max(S.shake,10);sfx('boom')}}
   S.soaks=S.soaks.filter(s=>!s.done);if(S.cmdCd>0)S.cmdCd-=dt;if(S.penT>0)S.penT-=dt;if(S.splitPop&&S.splitPop.t>0)S.splitPop.t-=dt;S.tankDR-=dt;S.partyDR-=dt;
-  for(const f of S.fires){f.t-=dt;for(const e of alive(S.enemies))if(!e.immune&&Math.hypot(e.x-f.x,e.y-f.y)<f.r){const v=Math.min(e.hp,f.dps*dt);e.hp-=f.dps*dt;if(f.frost)e.slow=Math.max(e.slow||0,0.4);if(f.src)addD(f.src.role,f.frost?'Буран':'Вогонь',v);if(e.hp<=0)kill(e)}}S.fires=S.fires.filter(f=>f.t>0);
+  for(const f of S.fires){f.t-=dt;for(const e of alive(S.enemies))if(!e.immune&&Math.hypot(e.x-f.x,e.y-f.y)<f.r){const v=Math.min(e.hp,f.dps*dt);e.hp-=f.dps*dt;if(f.frost)e.slow=Math.max(e.slow||0,0.4);if(f.src)addD(f.src.role,f.frost?'Буран':'Вогонь',v);checkCrystalPhase(e);if(e.hp<=0)kill(e)}}S.fires=S.fires.filter(f=>f.t>0);
   for(const q of S.pud)q.t-=dt;S.pud=S.pud.filter(q=>q.t>0);
   for(const p of S.proj)p.t+=dt;S.proj=S.proj.filter(p=>p.t<p.l);
   for(const d of S.drops)d.t+=dt;S.drops=S.drops.filter(d=>d.t<1.6);
@@ -1430,7 +1442,13 @@ function drawStatic(e){const g=staticG(e),T=S.t;cx.save();
     cx.fillStyle='#efe6ff';cx.beginPath();cx.arc(x,y-5,6.5,0,6.283);cx.fill();cx.fillRect(x-4,y-1,8,5);cx.fillStyle='#2b1f36';cx.fillRect(x-4,y-7,3,3);cx.fillRect(x+1,y-7,3,3);
     for(let i=0;i<3;i++){const a=T*1.6+i*2.094;cx.fillStyle='rgba(225,200,255,.95)';cx.fillRect(x+Math.cos(a)*26-2,y+Math.sin(a)*9-2,4,4)}}
   cx.restore()}
+function isCrystalEncounter(){return S.dun==='mines'&&S.room===S.rooms.length-1}
+function crystalUrgency(){const best=[];const m=S.marks.find(m=>!m.h.dead&&!m.done);if(m)best.push({cue:'spread',time:m.tel-m.t,total:m.tel});const s=S.soaks[0];if(s)best.push({cue:'stack',time:s.tel-s.t,total:s.tel});
+  const e=alive(S.enemies).find(e=>e.d.boss&&e.cast?.kick);if(e)best.push({cue:'interrupt',time:e.cast.dur-e.cast.t,total:e.cast.dur});
+  return best.filter(x=>x.time>0).sort((a,b)=>a.time-b.time)[0]}
 function drawZones(){
+  const crystalFight=isCrystalEncounter(), beat=S.crystalBeat;
+  if(beat)crystalFracture(cx,beat.x,beat.y,beat.victory?134:90,S.t-beat.t+(beat.victory&&S.over?1-S.over:0),beat.phase);
   for(const q of S.pud){const a=Math.min(1,q.t);if(q.fire){cx.fillStyle=`rgba(255,110,40,${(0.3+0.1*Math.sin(S.t*9+q.x))*a})`;cx.beginPath();cx.ellipse(q.x,q.y,q.r,q.r*0.7,0,0,6.283);cx.fill();cx.strokeStyle=`rgba(255,190,90,${0.7*a})`;cx.lineWidth=2;cx.stroke();continue}cx.fillStyle=`rgba(176,58,152,${0.38*a})`;cx.beginPath();cx.ellipse(q.x,q.y,q.r,q.r*0.8,0,0,6.283);cx.fill();cx.strokeStyle=`rgba(239,106,196,${0.7*a})`;cx.lineWidth=2;cx.stroke()}
   if(S.wave)drawWave(S.wave);
   const AV=[S.ev,S.ev2].find(v=>v&&v.k==='ambush');drawRunnerExit();if(AV&&AV.warn&&!AV.done){const a=0.5+0.5*Math.sin(S.t*12),L0=AV.side<0,gx=L0?BF.x:BF.x+BF.w,g=cx.createLinearGradient(gx,0,gx+(L0?110:-110),0);g.addColorStop(0,`rgba(255,70,90,${0.25+0.3*a})`);g.addColorStop(1,'rgba(255,70,90,0)');cx.fillStyle=g;cx.fillRect(L0?BF.x:BF.x+BF.w-110,BF.y+120,110,320);cx.fillStyle='#ff8a96';for(let i=0;i<3;i++){const yy=BF.y+200+i*70,xx=L0?BF.x+22+a*8:BF.x+BF.w-22-a*8;cx.beginPath();cx.moveTo(xx,yy-12);cx.lineTo(xx+(L0?14:-14),yy);cx.lineTo(xx,yy+12);cx.closePath();cx.fill()}}
@@ -1447,9 +1465,13 @@ function drawZones(){
     cx.fillStyle=tele(f);cx.beginPath();cx.moveTo(e.x,e.y);cx.arc(e.x,e.y,a.r,a.a-a.w,a.a+a.w);cx.closePath();cx.fill();
     cx.fillStyle='rgba(255,77,94,.35)';cx.beginPath();cx.moveTo(e.x,e.y);cx.arc(e.x,e.y,a.r*f,a.a-a.w,a.a+a.w);cx.closePath();cx.fill();
     cx.strokeStyle='#ff4d5e';cx.lineWidth=2;cx.beginPath();cx.moveTo(e.x,e.y);cx.arc(e.x,e.y,a.r,a.a-a.w,a.a+a.w);cx.closePath();cx.stroke()}
-  for(const s of S.soaks){const f=clamp(s.t/s.tel,0,1),n=alive(S.heroes).filter(h=>Math.hypot(h.x-s.x,h.y-s.y)<s.r+h.r*0.5).length;cx.fillStyle=`rgba(255,207,74,${0.12+0.1*f})`;cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.283);cx.fill();cx.fillStyle='rgba(255,207,74,.3)';cx.beginPath();cx.arc(s.x,s.y,s.r*f,0,6.283);cx.fill();cx.strokeStyle='#ffcf4a';cx.lineWidth=3;cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.283);cx.stroke();txt((fresh('soak')?'ТАП · ЗБІР ':'')+n+'/'+alive(S.heroes).length,s.x,s.y+6,15,'#ffcf4a','center',800)}
-  for(const m of S.marks){const h=m.h;if(h.dead)continue;const f=clamp(m.t/m.tel,0,1);cx.fillStyle=`rgba(138,92,214,${0.12+0.12*f})`;cx.beginPath();cx.arc(h.x,h.y,120,0,6.283);cx.fill();cx.strokeStyle='#c99bff';cx.lineWidth=2;cx.stroke();cx.fillStyle='rgba(173,112,245,.22)';cx.beginPath();cx.arc(h.x,h.y,120*f,0,6.283);cx.fill();cx.strokeStyle='#e6d6ff';cx.lineWidth=4;cx.beginPath();cx.arc(h.x,h.y,27,-Math.PI/2,-Math.PI/2+6.283*f);cx.stroke()}
-  if(S.marks.length&&fresh('mark')){const m=S.marks.find(m=>!m.h.dead);if(m)txt('ТАП — розійтись',m.h.x,m.h.y-90,14,'#e6d6ff','center',800)}
+  for(const s of S.soaks){const f=clamp(s.t/s.tel,0,1),total=alive(S.heroes),n=total.filter(h=>Math.hypot(h.x-s.x,h.y-s.y)<s.r+h.r*0.5).length;
+    if(crystalFight){drawCrystalZone(cx,'stack',s.x,s.y,s.r,f,n+'/'+total.length);continue}
+    cx.fillStyle=`rgba(255,207,74,${0.12+0.1*f})`;cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.283);cx.fill();cx.fillStyle='rgba(255,207,74,.3)';cx.beginPath();cx.arc(s.x,s.y,s.r*f,0,6.283);cx.fill();cx.strokeStyle='#ffcf4a';cx.lineWidth=3;cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.283);cx.stroke();txt((fresh('soak')?'ТАП · ЗБІР ':'')+n+'/'+alive(S.heroes).length,s.x,s.y+6,15,'#ffcf4a','center',800)}
+  for(const m of S.marks){const h=m.h;if(h.dead||m.done)continue;const f=clamp(m.t/m.tel,0,1);
+    if(crystalFight){drawCrystalZone(cx,'spread',h.x,h.y,120,f);continue}
+    cx.fillStyle=`rgba(138,92,214,${0.12+0.12*f})`;cx.beginPath();cx.arc(h.x,h.y,120,0,6.283);cx.fill();cx.strokeStyle='#c99bff';cx.lineWidth=2;cx.stroke();cx.fillStyle='rgba(173,112,245,.22)';cx.beginPath();cx.arc(h.x,h.y,120*f,0,6.283);cx.fill();cx.strokeStyle='#e6d6ff';cx.lineWidth=4;cx.beginPath();cx.arc(h.x,h.y,27,-Math.PI/2,-Math.PI/2+6.283*f);cx.stroke()}
+  if(!crystalFight&&S.marks.length&&fresh('mark')){const m=S.marks.find(m=>!m.h.dead);if(m)txt('ТАП — розійтись',m.h.x,m.h.y-90,14,'#e6d6ff','center',800)}
   for(const e of alive(S.enemies))if(e.cast&&e.cast.k==='exec'&&e.cast.tgt&&!e.cast.tgt.dead){const h=e.cast.tgt,f=clamp(e.cast.t/e.cast.dur,0,1),fy=ZV?footY(h):h.y;cx.strokeStyle='rgba(255,80,80,.7)';cx.lineWidth=2;cx.setLineDash([6,6]);cx.beginPath();cx.moveTo(e.x,e.y);cx.lineTo(h.x,fy);cx.stroke();cx.setLineDash([]);cx.fillStyle=`rgba(255,60,60,${0.15+0.2*f})`;cx.beginPath();cx.ellipse(h.x,fy,30,12,0,0,6.283);cx.fill();cx.strokeStyle='#ff5a5a';cx.lineWidth=3;cx.beginPath();cx.ellipse(h.x,fy,30,12,-Math.PI/2,0,6.283*f);cx.stroke()}
   if(S.meteor){const m=S.meteor,f=clamp(1-m.t/.8,0,1);cx.strokeStyle='#ffb36b';cx.lineWidth=2;cx.beginPath();cx.arc(m.x,m.y,85,0,6.283);cx.fillStyle='rgba(255,136,59,.12)';cx.fill();cx.stroke();cx.beginPath();cx.arc(m.x,m.y,85*f,0,6.283);cx.fillStyle='rgba(255,169,66,.28)';cx.fill()}
 }
@@ -1546,7 +1568,17 @@ function drawHUD(){
     rows.forEach((o,i)=>{const yy=y0+i*11;cx.fillStyle=CLS[o.r].c;cx.fillRect(x,yy+1,78*o.v/mx,8);txt(String(Math.round(o.v/Math.max(1,S.t))),x+108,yy+9,9,'#f3f0fa','right',700)})}
   {const b=HB(),hr=S.hero>0,ha=S.heroLeft>0;rr(b.x,b.y,b.w,b.h,12);cx.fillStyle=hr?'#ffcf4a':ha?'rgba(58,48,21,.92)':'rgba(30,25,50,.85)';cx.fill();cx.lineWidth=2;cx.strokeStyle=ha||hr?'#ffcf4a':'#3a3358';cx.stroke();
     txt(hr?'ГЕРОЇЗМ '+Math.ceil(S.hero)+'с':ha?'ГЕРОЇЗМ':'витрачено',b.x+b.w/2,b.y+26,hr||ha?15:12,hr?'#2a1a00':ha?'#ffcf4a':'#8a83a6','center',800)}
-  if(S.roomIntro&&!S.tut?.step&&!S.userPaused&&!S.over&&S.t-S.roomIntro.at<1.6){
+  const cue=isCrystalEncounter()?crystalUrgency():null, beat=S.crystalBeat;
+  if(beat?.victory&&!S.tut?.step&&!S.userPaused&&S.t-beat.t<1.6){
+    const y=BF.y+250;cx.save();cx.globalAlpha=S.over?Math.min(1,S.over/.32):Math.min(1,(1.6-S.t+beat.t)/.3);
+    rr(W/2-160,y,320,58,8);cx.fillStyle='rgba(20,15,26,.93)';cx.fill();cx.strokeStyle='#cfa975';cx.stroke();
+    txt('Кристалоріг повалений',W/2,y+36,21,'#ffe4ad','center',800);cx.restore();
+  }else if(cue&&!S.tut?.step&&!S.userPaused&&!S.over)drawCrystalCall(cx,cue.cue,cue.time,cue.total,208,CARD.y-51);
+  else if(boss?.crystalAwake&&beat?.phase&&S.t-beat.t<1.13&&!S.tut?.step&&!S.userPaused&&!S.over){
+    cx.save();cx.globalAlpha=Math.min(1,(1.13-S.t+beat.t)/.25);
+    txt('СЕРЦЕ ПРОКИНУЛОСЯ',W/2,BF.y+77,16,'#e2b9fb','center',800);cx.restore();
+  }
+  if(S.roomIntro&&!beat?.victory&&!cue&&!S.tut?.step&&!S.userPaused&&!S.over&&S.t-S.roomIntro.at<1.6){
     const room=S.roomIntro,t=S.t-room.at,alpha=Math.min(1,t/.18,(1.6-t)/.4),y=room.boss?BF.y+255:BF.y+8;
     const c=room.boss?'#e4b7f5':'#e7c889';
     cx.save();cx.globalAlpha=clamp(alpha,0,1);
@@ -1560,7 +1592,7 @@ function drawHUD(){
     if(room.events)txt(room.events,W/2,y+69,11,'#c8bacf','center',650);
     cx.restore();
   }
-  if(banner){const a=banner.t<0.15?banner.t/0.15:banner.t>2?(2.4-banner.t)/0.4:1;cx.globalAlpha=clamp(a,0,1);txt(banner.txt,W/2,BF.y+76,18,banner.c,'center',800);cx.globalAlpha=1}
+  if(banner&&!cue&&!(beat?.victory&&S.t-beat.t<1.6)&&!(beat?.phase&&S.t-beat.t<1.13)){const a=banner.t<0.15?banner.t/0.15:banner.t>2?(2.4-banner.t)/0.4:1;cx.globalAlpha=clamp(a,0,1);txt(banner.txt,W/2,BF.y+76,18,banner.c,'center',800);cx.globalAlpha=1}
 }
 function draw(){
   cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#0f0c18';cx.fillRect(0,0,innerWidth,innerHeight);
@@ -1597,5 +1629,5 @@ function draw(){
 function loop(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(mode==='fight'&&S&&!S.paused&&!S.userPaused)update(dt);musicTick();if(mode==='fight')draw();else if(campOn)drawCamp(dt);requestAnimationFrame(loop)}
 bindAudio({G:()=>G,mode:()=>mode,S:()=>S,rooms:()=>S?S.rooms.length-1:4,camp:()=>campOn,dun:()=>S?S.dun:G.dun});
 renderHub();requestAnimationFrame(loop);
-if(globalThis.__ZTEST)globalThis.__T={EDEF,useObj,genRun,runClock,fastFinish,sfx,TALENTS,upCost,canPay,pay,eip,partyPow,mark:toggleMark,DUNGEONS,setDun:id=>{G.dun=id},start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER:CLASS_IDS,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
+if(globalThis.__ZTEST)globalThis.__T={EDEF,useObj,genRun,runClock,fastFinish,crystalUrgency,dealDmg,sfx,TALENTS,upCost,canPay,pay,eip,partyPow,mark:toggleMark,DUNGEONS,setDun:id=>{G.dun=id},start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER:CLASS_IDS,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
 }
