@@ -481,6 +481,18 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 #heroes .hero{min-height:73px}
 .swap-heroes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
 .swap-heroes small{display:block;color:#b9c9d3;font-weight:600}
+
+.story-open{width:min(100%,624px);margin-inline:auto;min-height:44px;background:#1a2934;color:#ebd5a9;border-color:#587986;text-align:left;padding-inline:14px}
+.story-wrap{max-width:560px}.story-heading{background:#1b2832;border:1px solid #5f665f;padding:15px 16px}
+.story-heading small,.story-stage small{color:#ebc785;font-size:11px;font-weight:800;letter-spacing:.065em}
+.story-heading h2{margin:4px 0 7px}.story-heading p,.story-stage p,.story-note{color:#c8d3d5;line-height:1.35;margin:5px 0 0;font-size:13px}
+#storyStages{display:grid;gap:8px}.story-stage{display:grid;gap:2px;min-height:58px;padding:8px 11px;background:#191e2a;border:1px solid #374857}
+.story-stage[data-state=active]{border-color:#b4986d;background:#24313c}.story-stage[data-state=done] small{color:#9edbba}
+.story-stage[data-state=locked]{opacity:.64}.story-stage b{color:#f3e8d4}.story-stage p{margin:0}.story-note{text-align:center}
+#rStory{border:1px solid #6f826f;background:#202d34;color:#e5e3c7;padding:8px 10px;margin-bottom:8px;font-size:13px}
+#rStory strong{color:#f2d89e}
+#rStory.story-mines{border:0;background:none;margin:0;padding:0;font-size:12px}
+@media (max-height:640px){#rStory{padding:4px 8px;margin-bottom:0;font-size:12px}.rx-next:has(#rStory:not([hidden])) h3{display:none}}.rbtns #rStoryNext:not([hidden]):not([data-primary=true]){grid-column:auto}
 </style>
 </head>
 <body>
@@ -489,8 +501,16 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="screen on" id="camp">
 <canvas id="campCv" aria-hidden="true"></canvas>
 <div class="ctop"><div><p class="mats" id="mats"></p></div><h1 class="camp-title"><small>ZAGIN</small>Табір загону</h1><div class="ctr"><span class="pw" id="power"></span><button class="sm ic" id="optBtn" type="button" aria-label="Налаштування">⚙</button></div></div>
-<div class="cbot"><nav id="spots" aria-label="Табір загону"></nav><button id="campGoal" type="button" aria-label="Відкрити Світло Брами"></button><div class="gorow"><button class="btn" id="goQuick" type="button">В данж</button><button class="sm ic" id="gateBtn" type="button" aria-label="Обрати данж і рівень">⇄</button></div></div>
+<div class="cbot"><nav id="spots" aria-label="Табір загону"></nav><button id="campGoal" type="button" aria-label="Відкрити Світло Брами"></button><button id="storyOpen" class="sm story-open" type="button">Кампанія · 0/3</button><div class="gorow"><button class="btn" id="goQuick" type="button">В данж</button><button class="sm ic" id="gateBtn" type="button" aria-label="Обрати данж і рівень">⇄</button></div></div>
 </div>
+
+<div class="screen" id="story"><div class="wrap story-wrap">
+<button class="sm back" type="button" data-back>← Табір</button>
+<header class="story-heading"><small>КАМПАНІЯ ZAGIN</small><h2>Під згаслою Брамою</h2><p id="storySummary"></p></header>
+<div id="storyStages" aria-label="Розділи кампанії"></div>
+<button class="btn" type="button" id="storyGo">Почати</button>
+<p class="story-note">Для кампанії не обов’язково вкладатися в таймер.</p>
+</div></div>
 
 <div class="screen" id="journey"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
@@ -613,8 +633,8 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div id="rScore" class="rx-score"></div>
 <p id="rS"></p>
 </header>
-<section class="rx-next" aria-label="Що далі"><h3>Що далі</h3><div id="rJourney" hidden></div><p id="rTip"></p></section>
-<div class="rbtns"><button class="btn" id="nextBtn" type="button">Далі</button><button class="btn" id="revBtn" type="button">Реванш</button><button class="sm" id="talUnlock" type="button" hidden>Обрати таланти →</button><button class="sm" id="toHub" type="button">До табору</button></div>
+<section class="rx-next" aria-label="Що далі"><h3>Що далі</h3><div id="rStory" hidden></div><div id="rJourney" hidden></div><p id="rTip"></p></section>
+<div class="rbtns"><button class="btn" id="rStoryNext" type="button" hidden>До кампанії</button><button class="btn" id="nextBtn" type="button">Далі</button><button class="btn" id="revBtn" type="button">Реванш</button><button class="sm" id="talUnlock" type="button" hidden>Обрати таланти →</button><button class="sm" id="toHub" type="button">До табору</button></div>
 </section>
 <section id="pLoot" hidden><div id="rLoot"></div><div class="pager" id="rPager"></div></section>
 <section id="pLog" hidden><details id="rDetail" class="rx-notes"><summary>Розбір по кімнатах</summary><div id="rHook" class="hook"></div></details><div id="rLog" style="display:grid;gap:8px"></div></section>

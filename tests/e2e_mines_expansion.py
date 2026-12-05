@@ -33,7 +33,7 @@ with sync_playwright() as pw:
         &&JSON.stringify(a)===JSON.stringify(b)
         &&JSON.stringify(a)!==JSON.stringify(gen(3,33422))
         &&a.at(-1).mobs.length===1&&a.at(-1).mobs[0][0]==='boss'
-        &&c[5].raidRocks>a[5].raidRocks&&other.length===5&&other.every(r=>!r.beat);
+        &&c[5].raidRocks>a[5].raidRocks&&other.length===5&&other.every(r=>r.beat?.startsWith('crypt-'));
     }""")
 
     def open_room(index):

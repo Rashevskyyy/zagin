@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         &&a[1].wave.length===2&&high[1].wave.length===3&&a[1].scriptedAmbush
         &&!a[3].ev&&high[3].ev==='runner'
         &&a[4].mobs.length===1&&a[4].mobs[0][0]==='naga'
-        &&crypt.length===5&&crypt.every(r=>!r.beat);
+        &&crypt.length===5&&crypt.every(r=>r.beat?.startsWith('crypt-'));
     }""")
 
     def room(index, level=3):

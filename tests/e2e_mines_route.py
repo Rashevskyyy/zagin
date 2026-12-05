@@ -26,7 +26,7 @@ with sync_playwright() as pw:
       const a=gen(2,68412),b=gen(2,68412),c=gen(8,124525),t=gen(1,123,true);
       if(JSON.stringify(a)!==JSON.stringify(b))throw Error('seed drift');
       if(c[3].ev2==null||t[3].ev2||t.some(r=>r.mobs.some(m=>m[3])))throw Error('difficulty drift');
-      if(X.genRun(X.DUNGEONS[2],3,68412).some(r=>r.beat))throw Error('other dungeon was changed');
+      if(X.genRun(X.DUNGEONS[2],3,68412).some(r=>!r.beat?.startsWith('crypt-')))throw Error('other dungeon was changed');
       return a.map(r=>r.beat);
     }""")
     assert route==["interrupt","flank","foreman","escape","boss"],route

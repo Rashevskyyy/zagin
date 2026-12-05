@@ -149,7 +149,98 @@ function oreStorage(ctx: Paint,left:number,right:number,bottom:number,floorY:num
   }
 }
 
-function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: number) {
+// The six routes have a landmark at the wall and a different set of mining
+// equipment on the banks. Their large silhouettes read at phone scale.
+function landmarks(ctx: Paint, left: number, right: number, floor: number, bottom: number, room: string) {
+  const d=bottom-floor, mid=(left+right)/2;
+  const r=(x:number,y:number,w:number,h:number,c:string)=>rect(ctx,x,y,w,h,c);
+  const mark=(x:number,y:number,rows:string[],p:string[],flip=1)=>{
+    rows.forEach((row,j)=>[...row].forEach((a,i)=>{if(a!=='.')r(x+flip*i,y+j,1,1,p[+a]);}));
+  };
+  const rails=(anchors:number[],from:number,to:number)=>{
+    for(let y=from;y<to;y++){
+      const n=(y-from)/Math.max(1,to-from), at=n*(anchors.length-1), i=Math.min(anchors.length-2,Math.floor(at));
+      const x=Math.round(anchors[i]+(anchors[i+1]-anchors[i])*(at-i));
+      if((y-from)%5===0){r(x-7,y,15,2,'#241e29');r(x-6,y,13,1,'#53464d');}
+      for(const o of [-4,4]){r(x+o-1,y,3,1,'#211d2b');r(x+o,y,1,1,'#6a6570');}
+    }
+  };
+  const palette=['#151824','#3e3445','#665465','#9a7a68','#c1a385','#557889','#89b9b5'];
+  const cart=['...0000000000...', '..566556665550..','...0112333340...','...0112333330...','....01203300....','.....00.00......'];
+  const winch=['...000000...','..01111230..','.0113334430.','.0113203420.','.0113203420.','.0113334430.','..01111230..','...000000...','.....10.....','...012230...','..02222230..'];
+  const barrel=['..00000..','.0112230.','.0222330.','.0112230.','.0112230.','.0222330.','..00000..'];
+  const chain=(x:number,y:number,n:number)=>{
+    for(let j=0;j<n;j+=3){r(x,y+j,2,2,'#201c2b');r(x,y+j,1,1,'#756773');}
+  };
+  const stores=(x:number,y:number,flip=1)=>{
+    mark(x,y,barrel,palette,flip);mark(x+10*flip,y+2,barrel,palette,flip);
+  };
+  if(room==='flank'){
+    rails([left+9,left+11,left+26,left+28],floor+11,floor+d*.59);
+    rails([right-8,right-12,right-22],floor+27,floor+d*.86);
+    mark(left+20,floor+d*.45,cart,palette);
+    mark(right-18,floor+d*.62,cart,palette,-1);
+    // Signal flags and the crossing switch bracket the upper rails.
+    for(const x of [left+25,right-24]){
+      r(x,floor+13,1,11,'#746875');r(x-1,floor+23,4,1,'#392b39');
+      mark(x,floor+13,['00000','02330','0230.','020..'],['#211829','#45323b','#a55c4f','#e3a06d']);
+    }
+  }else if(room==='foreman'){
+    for(const dir of [-1,1]){
+      const x=dir<0?left+6:right-8, y=floor+d*.18+(dir>0?d*.14:0);
+      support(ctx,x,y+11,-dir,false);chain(x-9*dir,y-15,19);
+      mark(x-12*dir,y+3,winch,palette,-dir);
+      stores(x-3*dir,y+25,-dir);
+    }
+    r(mid-18,floor+9,36,3,'#151826');r(mid-17,floor+9,34,1,'#534755');
+    for(let i=0;i<5;i++)r(mid-13+i*6,floor+10,2,2,'#886654');
+  }else if(room==='escape'){
+    for(const dir of [-1,1]){
+      const x=dir<0?left+12:right-12, y=floor+11;
+      support(ctx,x,y,dir,false);
+      for(let j=0;j<4;j++){
+        const a=x-dir*(4+j*4),b=y+12+j*4;
+        poly(ctx,[[a-4,b+3],[a-4,b-1],[a+2,b-3],[a+6,b+1],[a+4,b+4]],'#1b1825');
+        r(a-1,b-2,4,1,'#685661');r(a+2,b+1,3,1,'#3f3647');
+      }
+    }
+  }else if(room==='pump'){
+    for(const dir of [-1,1]){
+      const x=dir<0?left+4:right-5;
+      const tones=dir<0?['#192832','#284553','#508b95','#9acaaf']:['#2a222e','#513845','#906057','#cfa780'];
+      // Feed pipes and stone troughs connect the left coolant and right heat banks.
+      for(let y=floor+8;y<floor+d*.76;y++){
+        const sx=x-dir*(y>floor+d*.62?11:y>floor+d*.3?6:1);
+        r(sx-2,y,7,1,tones[0]);r(sx,y,4,1,tones[1]);
+        if((y|0)%8<3)r(sx+1,y,3,1,tones[2]);
+      }
+      const cx=x-dir*15,cy=floor+d*.21;
+      mark(cx,cy,winch,[tones[0],tones[1],tones[2],tones[2],tones[3]],dir<0?1:-1);
+      const cy2=floor+d*.58;
+      r(cx-6,cy2,15,11,'#171b29');r(cx-5,cy2+1,13,7,tones[2]);r(cx-4,cy2+2,11,5,tones[1]);r(cx-1,cy2+3,6,1,tones[3]);
+    }
+  }else if(room==='pass'){
+    for(const dir of [-1,1]){
+      const x=dir<0?left+8:right-8;
+      for(let i=0;i<5;i++){
+        const y=floor+d*(.13+i*.15),dx=dir*(i%2===0?2:6);
+        crystal(ctx,x-dx,y,1.04+(i%3)*.14,-dir,false);
+        for(let j=0;j<5;j++)r(x-dx+j*-dir,y+1+(j%3),2,1,['#36465a','#427086','#213649'][j%3]);
+      }
+    }
+  }else if(room==='boss'){
+    // Broken survey platforms and facets at the base of the crystal seal.
+    for(const dir of [-1,1]){
+      const x=dir<0?left+15:right-15,y=floor+d*.39;
+      poly(ctx,[[x-10,y+6],[x-8,y],[x,y-4],[x+10,y],[x+12,y+7],[x+1,y+11]],'#251d34');
+      r(x-6,y+3,15,3,'#4e3955');r(x-3,y+1,9,2,'#866385');
+      crystal(ctx,x,y+1,1.12,-dir,true);
+    }
+    for(const x of [mid-31,mid+28])mark(x,floor+13,['...2...','..121..','.12721.','1227221','.12721.','..121..','...2...'],['#131222','#3a2a4d','#705575','','','','','#b08fbc']);
+  }
+}
+
+function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: number, beat: string) {
   const canvas=document.createElement('canvas');
   canvas.width=w; canvas.height=h;
   const ctx=canvas.getContext('2d');
@@ -157,11 +248,12 @@ function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: 
   const left=Math.max(0,Math.round(bounds.x)), right=Math.min(w,Math.round(bounds.x+bounds.w));
   const top=Math.max(0,Math.round(bounds.y)), bottom=Math.min(h,Math.round(bounds.y+bounds.h));
   const span=right-left;
-  const style=boss?3:room===3?4:room%3,storage=!boss&&room===0;
+  const roomKey=boss?'boss':beat||['interrupt','flank','foreman','escape','pump','pass'][room]||'flank';
+  const style=({interrupt:0,flank:1,foreman:2,boss:3,escape:4,pump:5,pass:6} as Record<string,number>)[roomKey]??1,storage=roomKey==='interrupt';
   const random=rng(0x28b4573+style*0x831641);
   const wallY=Math.min(Math.max(8,Math.round((bottom-top)*.105)),36);
   const floorY=top+wallY;
-  const floorTones=[['#201d2b','#252131','#2a2639','#342e42'],['#182629','#202c33','#283540','#314552'],['#251e29','#2d2632','#362e3a','#483749'],['#241b30','#2a1f37','#30233e','#422b4a'],['#211e2b','#292433','#322a3b','#49363d']][style];
+  const floorTones=[['#201d2b','#252131','#2a2639','#342e42'],['#182629','#202c33','#283540','#314552'],['#251e29','#2d2632','#362e3a','#483749'],['#241b30','#2a1f37','#30233e','#422b4a'],['#211e2b','#292433','#322a3b','#49363d'],['#19242e','#222d39','#293441','#39535d'],['#1b2435','#252c40','#2a344b','#3c4c62']][style];
   const rough=[floorTones[1],floorTones[2],floorTones[3]];
   rect(ctx,0,0,w,h,'#15141e');
   rect(ctx,left,floorY,span,bottom-floorY,floorTones[0]);
@@ -267,6 +359,7 @@ function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: 
       }
     }
   }
+  landmarks(ctx,left,right,floorY,bottom,roomKey);
   // Step soft light on the same pixel grid; only the edges get saturated tint.
   const pools: [number,number,number][] = [[left+24,floorY+2,29],[right-24,floorY+3,33],
     [left+5,floorY+depth*.19,16],[right-6,floorY+depth*.41,17],[left+5,floorY+depth*.63,16]];
@@ -282,14 +375,14 @@ function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: 
 }
 
 /** Draw the mines in the caller's coordinate space. Never mutates the caller's paint settings. */
-export function drawMinesPixel(ctx: Paint, width: number, height: number, bounds: Bounds, boss=false, room=0) {
+export function drawMinesPixel(ctx: Paint, width: number, height: number, bounds: Bounds, boss=false, room=0, beat='') {
   const w=Math.max(1,Math.round(width/tile)), h=Math.max(1,Math.round(height/tile));
   // The caller supplies viewport-local bounds, not combat collision geometry.
   const b={x:bounds.x/tile,y:bounds.y/tile,w:bounds.w/tile,h:bounds.h/tile};
-  const key=[w,h,b.x,b.y,b.w,b.h,boss,room===0,room===3,room%3].join('/');
+  const key=[w,h,b.x,b.y,b.w,b.h,boss,room,beat].join('/');
   let layer=layers.get(key);
   if (!layer) {
-    layer=createLayer(w,h,b,boss,room);
+    layer=createLayer(w,h,b,boss,room,beat);
     if (layers.size>=4) layers.delete(layers.keys().next().value!);
     layers.set(key,layer);
   }

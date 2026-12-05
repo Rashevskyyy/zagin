@@ -3,7 +3,7 @@ import { battleGrid } from './battle-pixels';
 type Bounds = { x:number; y:number; w:number; h:number };
 type Wave = { x0:number; x1:number; side:number; t:number; tel:number; hit?:boolean; ht?:number; told?:boolean };
 type Bubble = { x:number; cy:number; R:number };
-type Cue = 'dodge'|'song'|'mend'|'shell'|'bubble'|'interrupt';
+type Cue = 'dodge'|'song'|'mend'|'shell'|'bubble'|'interrupt'|'phyl'|'scatter'|'raise'|'exec'|'nova';
 type Ink = { text:string; verb:string; light:string; shadow:string; glyph:number[] };
 const ink:Record<Cue,Ink> = {
   dodge:{text:'ПРИПЛИВ',verb:'Вийти із зони',light:'#a1f2ff',shadow:'#357fa5',glyph:[0,1,1,2,2,2,1,1,0]},
@@ -11,6 +11,11 @@ const ink:Record<Cue,Ink> = {
   mend:{text:'ЦІЛЮЩА ХВИЛЯ',verb:'Перервати',light:'#c0efad',shadow:'#6b9b74',glyph:[0,2,0,2,5,2,0,2,0]},
   shell:{text:'ПАНЦИР',verb:'Перервати',light:'#ffd79a',shadow:'#a9825a',glyph:[0,3,0,3,5,3,4,3,4]},
   bubble:{text:'ПАСТКА',verb:'Націлити загін',light:'#bce9ff',shadow:'#6089c6',glyph:[0,3,0,3,0,3,0,3,0]},
+  phyl:{text:'ФІЛАКТЕРІЯ',verb:'Націлити загін',light:'#e6c6ff',shadow:'#986acc',glyph:[0,2,0,2,5,2,0,2,0]},
+  scatter:{text:'НЕБЕЗПЕЧНА ЗОНА',verb:'Вийти із зони',light:'#ffe0a6',shadow:'#ba8661',glyph:[0,2,0,2,2,2,2,0,2]},
+  raise:{text:'ПІДНЯТТЯ МЕРТВИХ',verb:'Перервати',light:'#cbe9b4',shadow:'#6a9469',glyph:[0,2,0,2,5,2,4,0,4]},
+  exec:{text:'СТРАТА',verb:'Перервати',light:'#ffbeac',shadow:'#ab6c70',glyph:[0,0,2,0,2,5,2,5,0]},
+  nova:{text:'НОВА СМЕРТІ',verb:'Перервати',light:'#e0bdff',shadow:'#956bb6',glyph:[2,0,2,0,5,0,2,0,2]},
   interrupt:{text:'НЕБЕЗПЕЧНА АТАКА',verb:'Перервати',light:'#ffd79a',shadow:'#a9825a',glyph:[0,2,0,0,2,0,0,2,0]},
 };
 const frac=(v:number)=>Math.max(0,Math.min(1,v));
