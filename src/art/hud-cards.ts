@@ -54,6 +54,17 @@ function sliceArt(g:CanvasRenderingContext2D,img:HTMLImageElement|null,b:Rect,s:
   for(let y=0;y<3;y++)for(let x=0;x<3;x++)if(fill||x!==1||y!==1)g.drawImage(img,col[x],row[y],col[x+1]-col[x],row[y+1]-row[y],dx[x],dy[y],dx[x+1]-dx[x],dy[y+1]-dy[y]);
   g.restore();return true;
 }
+// Keep the same native plate on Canvas and the DOM; this does not change hit areas.
+export function paintActionPlate(g:CanvasRenderingContext2D,b:Rect,tone:'primary'|'quiet'|'off'='primary'){
+  g.save();
+  g.fillStyle=tone==='primary'?'#64482c':tone==='quiet'?'#1a2a34':'#1c2430';
+  g.fillRect(b.x,b.y,b.w,b.h);
+  if(tone==='off')g.globalAlpha=.5;
+  if(!sliceArt(g,tone==='primary'?uiPlate:uiFrame,b,9,7,false)){
+    g.strokeStyle=tone==='primary'?'#d4aa70':'#596778';g.strokeRect(b.x,b.y,b.w,b.h);
+  }
+  g.restore();
+}
 export function paintCardsBase(g:CanvasRenderingContext2D,b:Rect){
   if(sliceArt(g,uiFrame,b,15,12))return;
   // A single shared frame; five cards do not each need a heavy bevel.

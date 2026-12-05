@@ -18,7 +18,7 @@ import { paintTempleWave,paintTempleCue,paintTempleHits } from './art/temple-com
 import { buildTempleRoute } from './data/temple-route';
 import { TRAIL, PERKS, journeyRank, advanceJourney, perkOffer } from './data/mines-journey';
 import { buildMinesRoute,MINES_EXPANSION_LEVEL,MINES_EXPANSION_TIME } from './data/mines-route';
-import { ULT_CHARGE_SECONDS, PARTY_CARD_HEIGHT, paintCardsBase, paintPartyCard, ultStatus } from './art/hud-cards';
+import { ULT_CHARGE_SECONDS, PARTY_CARD_HEIGHT, paintCardsBase, paintActionPlate, paintPartyCard, ultStatus } from './art/hud-cards';
 import { battleGrid, crystalFX, crystalGround, pixelZone, pixelCone, pixelDash, pixelRing, pixelNumber, pixelText } from './art/battle-pixels';
 import { ULT_VFX } from './art/ultimate-vfx';
 import { drawCrystalZone, drawCrystalCall, drawCrystalCommand, drawCrystalOutcome, paintHornZone, crystalFracture } from './art/crystal-encounter';
@@ -371,6 +371,8 @@ async function loadBoard(){renderBoard();if(!dbApi)return;const tm=setTimeout(()
 $('bdAll').addEventListener('click',()=>{boardTab='all';renderBoard()});$('bdWeek').addEventListener('click',()=>{boardTab='week';renderBoard()});
 $('tagSave').addEventListener('click',()=>{const v=$('tagIn').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,18);G.tag=v;save();sfx('click');toast(v?'Загін тепер зветься «'+v+'»':'Назву прибрано');pushBoard();renderBoard()});
 /* ---------- camp scene ---------- */
+// Fractions of the existing PixelLab courtyard, not a second row of controls.
+const CAMP_LABELS={gate:[.50,.27],forge:[.21,.49],board:[.81,.49],heroes:[.50,.80],vault:[.85,.76],obelisk:[.71,.90]};
 const SPOTS=[
   ['gate','hub','Данжі','Брама данжів'],
   ['heroes','heroes','Загін','Намети героїв'],
@@ -389,13 +391,17 @@ function campResize(){if(!ccv)return;const w=innerWidth,h=innerHeight,d=renderDe
   campSc=mobilePortrait?w/540:Math.min(w/540,Math.max(150,h-topPx-bottomPx-16)/540);campOx=(w-540*campSc)/2;
   const LH=h/campSc;
   if(ccv.width!==Math.round(w*d)||ccv.height!==Math.round(h*d)){ccv.width=Math.round(w*d);ccv.height=Math.round(h*d)}
-  campL=campLayout(LH,topPx/campSc+3,(h-bottomPx)/campSc+7)}
+  campL=campLayout(LH,topPx/campSc+3,(h-bottomPx)/campSc+7);
+  for(const b of $('spots').querySelectorAll?.('[data-landmark]')||[]){const [x,y]=CAMP_LABELS[b.dataset.landmark];
+    b.style.left=Math.round(campOx+x*540*campSc)+'px';
+    b.style.top=Math.round(Math.min(h-bottomPx-23,(campL.sy+y*campL.sh)*campSc))+'px';
+  }}
 function refreshCampNav(){
   const badge={board:dReady(),vault:vaultReady()?'!':0,heroes:G.party.reduce((a,r)=>a+talFree(r),0)||(CLASS_IDS.some(upgradeFor)?'▲':0),gate:0,forge:G.bag.filter(isWeak).length>=10?1:0,obelisk:0};
   const key=JSON.stringify(badge);
   if($('spots').dataset?.key===key)return;
   if($('spots').dataset)$('spots').dataset.key=key;
-  $('spots').innerHTML=SPOTS.map(([k,id,n,full])=>`<button class="spot${badge[k]?' hot':''}" type="button" data-p="${id}" title="${full}"${badge[k]?` aria-label="${full} (є оновлення)"`:''}><i class="zpl-spot" data-icon="${k}" aria-hidden="true"></i><span>${n}</span>${badge[k]?'<i class="bd" aria-hidden="true"></i>':''}</button>`).join('');
+  $('spots').innerHTML=SPOTS.map(([k,id,n,full])=>`<button class="spot${badge[k]?' hot':''}" type="button" data-p="${id}" data-landmark="${k}" title="${full}" aria-label="${full}${badge[k]?' (є оновлення)':''}"><i class="zpl-spot" data-icon="${k}" aria-hidden="true"></i><span>${n}</span>${badge[k]?'<i class="bd" aria-hidden="true"></i>':''}</button>`).join('');
 }
 const JOURNEY_LAMP=`<span class="goal-lamp" aria-hidden="true"><img src="${journeyLamp}" alt=""></span>`;
 const BOON_ART={watch:detailArt.warning,breath:effectArt.water,reserve:detailArt.lightning,
@@ -438,7 +444,8 @@ $('draftOptions').addEventListener('click',e=>{const b=e.target.closest('[data-b
 
 function renderCamp(){if(!$('camp'))return;$('mats').innerHTML=matsTxt();
   const d=DUNGEONS.find(x=>x.id===G.dun)||DUNGEONS[0];
-  $('goQuick').textContent=G.tut?d.n+' · '+G.sel:'Почати навчальний забіг';
+  $('goQuick').textContent=G.tut?'Вирушити':'Почати навчальний забіг';
+  $('campDestination').hidden=!G.tut;const title=$('campDestination').querySelector?.('b');if(title)title.textContent=d.n+' · ключ '+G.sel;
   $('gateBtn').hidden=!G.tut;
 
   refreshCampNav();renderJourney();campResize()}
@@ -491,6 +498,13 @@ for(const [id,d] of [['heroPrev',-1],['heroNext',1]]){
   $(id).addEventListener('click',()=>openHero(CLASS_IDS[(CLASS_IDS.indexOf(curHero)+d+CLASS_IDS.length)%CLASS_IDS.length],true));
 }
 
+const folioStage=$('sheet').querySelector?.('.folio-stage');
+let heroSwipe=null;
+folioStage?.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;heroSwipe={id:e.pointerId,x:e.clientX,y:e.clientY};});
+folioStage?.addEventListener('pointerup',e=>{const p=heroSwipe;heroSwipe=null;if(!p||e.pointerId!==p.id)return;const x=e.clientX-p.x,y=e.clientY-p.y;if(Math.abs(x)>35&&Math.abs(x)>1.3*Math.abs(y))$(x<0?'heroNext':'heroPrev').click();});
+folioStage?.addEventListener('pointercancel',()=>{heroSwipe=null;});
+$('sheet').addEventListener('keydown',e=>{if(e.target.closest('.hero-cycle')&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();$(e.key==='ArrowRight'?'heroNext':'heroPrev').click();}});
+
 $('clean').addEventListener('click',cleanBag);
 $('back').addEventListener('click',()=>openPanel('heroes'));
 const trkNoun=it=>it.noun||(TRK.find(([n])=>String(it.name).includes(n))||['Оберіг'])[0];
@@ -540,14 +554,15 @@ function renderSheet(){
   const i=CLASS_IDS.indexOf(r),labelAt=d=>CLS[CLASS_IDS[(i+d+CLASS_IDS.length)%CLASS_IDS.length]].n;
   $('heroPrev').setAttribute?.('aria-label','Попередній герой: '+labelAt(-1));
   $('heroNext').setAttribute?.('aria-label','Наступний герой: '+labelAt(1));
-  $('shName').textContent=CLS[r].n;
+  $('shName').textContent=CLS[r].n;$('shHeroCount').textContent=(i+1)+' / '+CLASS_IDS.length;
   $('shRole').textContent=ROLE_N[d.R];
   $('shPow').textContent=!heroUnlocked(r)?'Після Копалень':inP?'У загоні':'У запасі';
   $('shPitch').textContent=SPEC_NOTE[spec]||'';
   $('shMats').innerHTML=matsTxt();
   $('shSpec').innerHTML=`<div class="hs-specs" aria-label="Стиль бою">${CLASS_SPECS[r].map(id=>{
     const sp=SPECS[id];return `<button class="hs-spec" type="button" aria-pressed="${spec===id}" data-spec="${id}" aria-label="${esc(sp.n)}: ${SPEC_NOTE[id]}"><b>${esc(sp.n)}</b><small class="spec-role">${({tank:"Захист",heal:"Лікування",mdps:"Ближній бій",rdps:"Дальній бій"})[sp.R]}</small><span>${SPEC_NOTE[id]}</span></button>`}).join('')}</div>`;
-  $('shParty').disabled=!heroUnlocked(r);$('shParty').textContent=!heroUnlocked(r)?'Закрито':inP?'У запас':'У загін';
+  $('shParty').disabled=!heroUnlocked(r);$('shParty').dataset && ($('shParty').dataset.state=inP?'active':'reserve');
+  $('shParty').textContent=!heroUnlocked(r)?'Після Копалень':inP?'У запас':'До загону';
   $('shStats').innerHTML=coreStats(d,st).map(({kind,n,v,unit})=>`<div class="hs-metric">${sheetIcon(kind)}<b>${unit?secStat(v):fmtStat(v)}</b><span>${n}</span></div>`).join('');
   const stats=[['Інтервал між атаками',secStat(d.cd/st.aspd)],['Шанс криту',fmtStat(Math.min(1,st.crit)*100,1)+'%'],['Шкода криту',fmtStat((1+st.critd)*100,1)+'% від удару'],['Зменшення шкоди',fmtStat(st.dr*100,1)+'%']];
   if(d.kick)stats.push(['Відновлення переривання',secStat(d.kcd*st.kick)]);
@@ -573,7 +588,7 @@ function talentIcon(t,i){if(t.icon)return t.icon;if(i===2)return 'spark';return 
 function renderTal(r){
   const spec=G.spec[r],row=TALENTS[spec][shTier],pick=G.tal?.[spec]||[],open=shTier<3&&talOpen(shTier),current=open&&row[pick[shTier]];
   const ids=new Set(talPick(spec).map(t=>t.id)),master=chosenMastery(spec);
-  $('shTiers').innerHTML=TIER_N.map((n,i)=>`<button class="hs-tier" type="button" data-tier="${i}" aria-pressed="${i===shTier}"><b>${n}</b><small>${i===3?(master?'✓ Активна':masteryOptions(spec).some(o=>masteryEligible(o,G.maxLvl,ids))?'Є вибір':'Умови'):talOpen(i)?TALENTS[spec][i][pick[i]]?'✓ Обрано':'Є вибір':i===0?'Після перемоги':`Ключ ${TAL_LV[i]}`}</small></button>`).join('');
+  $('shTiers').innerHTML=TIER_N.map((n,i)=>`<button class="hs-tier" type="button" data-tier="${i}" data-locked="${i<3&&!talOpen(i)}" aria-pressed="${i===shTier}"><b>${n}</b><small>${i===3?(master?'✓ Активна':masteryOptions(spec).some(o=>masteryEligible(o,G.maxLvl,ids))?'Є вибір':'Умови'):talOpen(i)?TALENTS[spec][i][pick[i]]?'✓ Обрано':'Є вибір':i===0?'Після перемоги':`Ключ ${TAL_LV[i]}`}</small></button>`).join('');
   if(shTier===3){renderMasteries(r);return}
   $('shTal').innerHTML=`<div class="hs-tier-intro">${open?(current?'Можна змінити в таборі':'Обери один ефект для наступного забігу'):shTier===0?'Переможи в Копальнях, щоб обрати перший талант.':`Відкрий ключ ${TAL_LV[shTier]}, щоб обрати талант.`}</div>`+row.map((t,j)=>{
     const on=!!current&&t===current;
@@ -1864,7 +1879,7 @@ function drawTut(){const st=S.tut&&S.tut.step;if(!st)return;
   let py=mid>BF.y+BF.h*0.5?top-ph-22:bot+22;py=clamp(py,BF.y+44,CARD.y-ph-14);
   rr(40,py,460,ph,16);cx.fillStyle='#211b38';cx.fill();cx.strokeStyle='#ffcf4a';cx.lineWidth=2;cx.stroke();
   lines.forEach((l,i)=>txt(l,60,py+32+i*24,17,'#f3f0fa','left',600));txt(hint,60,py+ph-16,13,'#ffcf4a','left',700);
-  {const b=tutSkipRect();rr(b.x,b.y,b.w,b.h,10)}cx.fillStyle='rgba(33,27,56,.95)';cx.fill();cx.strokeStyle='#3a3358';cx.stroke();txt('Пропустити навчання',W-85,BF.y+24,12,'#c2bbdb','center',700);
+  paintActionPlate(cx,tutSkipRect(),'quiet');txt('Пропустити навчання',W-85,BF.y+24,12,'#c2bbdb','center',700);
   cx.restore()}
 function runClock(run){const penalty=run.pen||0;return {elapsed:run.t+penalty,limit:run.limit+penalty}}
 function fastFinish(run){const c=runClock(run);return c.elapsed<=c.limit*.8}
@@ -2292,7 +2307,7 @@ function drawPause(){
   if(!paintNotice(cx,W/2-172,H/2-116,344,230)){rr(W/2-172,H/2-116,344,230,18);cx.fillStyle='#242133';cx.fill()}
   txt('На паузі',W/2,H/2-52,30,'#f3e7d4','center',800);
   txt('Бій і таймер зупинені',W/2,H/2-10,17,'#bdb1c5','center',600);
-  if(!paintNotice(cx,W/2-105,H/2+40,210,54)){rr(W/2-105,H/2+40,210,54,10);cx.fillStyle='#463621';cx.fill()}
+  paintActionPlate(cx,{x:W/2-105,y:H/2+40,w:210,h:54});
   cx.textAlign='center';cx.font=`800 17px ${FONT}`;cx.fillStyle='#ffe2a0';cx.fillText('Продовжити',W/2,H/2+73);
 }
 function drawHUD(){
@@ -2307,7 +2322,7 @@ function drawHUD(){
     if(cur){cx.strokeStyle='#ffcf4a';cx.lineWidth=2;cx.beginPath();cx.arc(px,py,11,0,6.283);cx.stroke()}else if(ec&&i>S.room){cx.strokeStyle=ec;cx.lineWidth=2;cx.stroke()}}
   {let ax=76;for(const a of AFX)if(S.afx.includes(a.id)){txt(a.n,ax,62,12,a.c,'left',700);cx.font=`700 12px ${FONT}`;ax+=cx.measureText(a.n).width+12}}
   if(!S.tut?.step&&!S.over){const b=pauseRect(),x=b.x+b.w/2,y=b.y+b.h/2;
-    paintDetail(cx,'button',x,y,b.w,b.h);
+    paintActionPlate(cx,b,'quiet');
     if(!paintDetail(cx,'pause',x,y,15,20))txt('Ⅱ',x,y+6,17,'#ead9c5','center',800)}
 
   const rem=S.limit-S.t;
@@ -2347,8 +2362,8 @@ function drawHUD(){
     paintDetail(cx,'objective',20,CARD.y-20,11);
     cx.fillStyle='#d5dfdd';cx.fillText(build,28,CARD.y-16,wide-23);cx.restore();
   }
-  {const b=HB(),hr=S.hero>0,ha=S.heroLeft>0;rr(b.x,b.y,b.w,b.h,12);cx.fillStyle=hr?'#ffcf4a':ha?'rgba(58,48,21,.92)':'rgba(30,25,50,.85)';cx.fill();cx.lineWidth=2;cx.strokeStyle=ha||hr?'#ffcf4a':'#3a3358';cx.stroke();
-    txt(hr?'ГЕРОЇЗМ '+Math.ceil(S.hero)+'с':ha?'ГЕРОЇЗМ':'витрачено',b.x+b.w/2,b.y+26,hr||ha?15:12,hr?'#2a1a00':ha?'#ffcf4a':'#8a83a6','center',800)}
+  {const b=HB(),hr=S.hero>0,ha=S.heroLeft>0;paintActionPlate(cx,b,hr||ha?'primary':'off');
+    txt(hr?'ГЕРОЇЗМ '+Math.ceil(S.hero)+'с':ha?'ГЕРОЇЗМ':'витрачено',b.x+b.w/2,b.y+26,hr||ha?15:12,hr||ha?'#ffebc1':'#aeb4bb','center',800)}
   const cue=combatUrgency(),beat=S.crystalBeat;
   if(beat?.victory&&!S.tut?.step&&!S.userPaused&&S.t-beat.t<1.6){
     const y=BF.y+250;cx.save();cx.globalAlpha=S.over?Math.min(1,S.over/.32):Math.min(1,(1.6-S.t+beat.t)/.3);

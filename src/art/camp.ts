@@ -80,6 +80,17 @@ export function paintCamp(L:Camp,k:number,_col:string,viewport=L.W,_journey=0){
       g.fillStyle=fade;g.fillRect(side<0?0:x+w,y,side<0?x:cv.width-x-w,h);
     }
   }
+  // Continue the dark foreground behind the travel controls on long phone screens.
+  // Only the existing PixelLab pixels are sampled; the interactive scene stays unchanged.
+  const pad=cv.height-y-h;
+  if(pad>4){
+    const row=Math.min(im.height,Math.max(1,Math.ceil(im.height*pad/h)));
+    g.save();g.translate(x,y+h);g.scale(1,-1);
+    g.drawImage(im,0,im.height-row,im.width,row,0,-pad,w,pad);g.restore();
+    const dusk=g.createLinearGradient(0,y+h,0,cv.height);
+    dusk.addColorStop(0,'rgba(20,27,34,.10)');dusk.addColorStop(.4,'rgba(20,27,34,.69)');dusk.addColorStop(1,'#141b22');
+    g.fillStyle=dusk;g.fillRect(x,y+h,w,pad);
+  }
   g.drawImage(im,x,y,w,h);
   return cv;
 }

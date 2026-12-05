@@ -533,14 +533,16 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 #rCrystal span{color:#c1dfd2}#rCrystal small{grid-column:1/-1;color:#d9bdc6;line-height:1.26}
 </style>
 <link rel="stylesheet" href="/src/art/ui-pixellab/skin.css">
+<link rel="stylesheet" href="/src/art/ui-pixellab/game-controls.css">
 </head>
 <body>
 <canvas id="game" aria-label="Поле бою загону"></canvas>
 
 <div class="screen on" id="camp">
 <canvas id="campCv" aria-hidden="true"></canvas>
-<div class="ctop"><div><p class="mats" id="mats"></p></div><h1 class="camp-title"><small>ZAGIN</small>Табір загону</h1><div class="ctr"><span class="pw" id="power"></span><button class="sm ic" id="optBtn" type="button" aria-label="Налаштування">⚙</button></div></div>
-<div class="cbot"><nav id="spots" aria-label="Табір загону"></nav><button id="campGoal" type="button" aria-label="Відкрити Світло Брами"></button><button id="storyOpen" class="sm story-open" type="button">Кампанія · 0/3</button><div class="gorow"><button class="btn" id="goQuick" type="button">В данж</button><button class="sm ic" id="gateBtn" type="button" aria-label="Обрати данж і рівень">⇄</button></div></div>
+<div class="ctop"><div><p class="mats" id="mats"></p></div><h1 class="camp-title"><small>ZAGIN</small>Табір Брами</h1><div class="ctr"><span class="pw" id="power"></span><button class="sm ic" id="optBtn" type="button" aria-label="Налаштування">⚙</button></div></div>
+<nav id="spots" aria-label="Місця в таборі"></nav>
+<div class="cbot"><div class="camp-paths"><button id="campGoal" type="button" aria-label="Відкрити Світло Брами"></button><button id="storyOpen" class="sm story-open" type="button">Кампанія · 0/3</button></div><div class="gorow"><div class="camp-destination" id="campDestination" hidden><small>НАСТУПНИЙ ПОХІД</small><b></b></div><button class="btn" id="goQuick" type="button">В данж</button><button class="sm ic" id="gateBtn" type="button" aria-label="Обрати данж і рівень">⇄</button></div></div>
 </div>
 
 <div class="screen zpl-screen" id="story"><div class="wrap story-wrap">
@@ -645,8 +647,8 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 </div></div>
 
 <div class="screen zpl-screen" id="sheet"><div class="wrap">
-<div class="hs-head"><button class="sm back" id="back" type="button">← Загін</button><button class="sm" id="shParty" type="button"></button></div>
-<header class="hs-hero folio-stage">
+<div class="hs-head"><button class="sm back" id="back" type="button">← Загін</button><span id="shHeroCount" aria-label="Позиція в списку героїв"></span></div>
+<header class="hs-hero folio-stage" aria-label="Перегляд героя">
 <button class="sm hero-cycle" id="heroPrev" type="button" aria-label="Попередній герой">‹</button>
 <picture><source id="shStill" media="(prefers-reduced-motion: reduce)"><img id="shPt" class="pt" alt="" hidden></picture>
 <div class="folio-copy"><div class="hs-kicker"><span id="shRole"></span><mark id="shPow"></mark></div><h2 id="shName"></h2><p id="shPitch"></p></div>
@@ -656,8 +658,8 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div id="shSpec"></div>
 <div id="shStats" aria-label="Ключові характеристики"></div>
 <nav id="shTabs" class="hs-tabs" aria-label="Картка героя">
-<button id="shTab-talents" class="hs-tab" type="button" data-sh-page="talents" aria-controls="shPanel-talents">Таланти</button>
 <button id="shTab-skills" class="hs-tab" type="button" data-sh-page="skills" aria-controls="shPanel-skills">Здібності</button>
+<button id="shTab-talents" class="hs-tab" type="button" data-sh-page="talents" aria-controls="shPanel-talents">Таланти</button>
 <button id="shTab-gear" class="hs-tab" type="button" data-sh-page="gear" aria-controls="shPanel-gear">Спорядження</button></nav>
 <section id="shPanel-talents" class="hs-panel" aria-label="Таланти"><div class="hs-tiers" id="shTiers"></div><div id="shTal"></div></section>
 <section id="shPanel-skills" class="hs-panel" aria-label="Здібності" hidden><ul class="hs-kit" id="shSkills"></ul>
@@ -667,6 +669,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div id="shEq"></div><div id="shBag" hidden></div><div class="pager" id="shPager"></div>
 <div class="gear-misc"><p id="shMats" class="mats"></p><button class="sm" id="shBest" type="button">Вдягнути рекомендоване</button></div>
 </section>
+<div class="folio-party-action"><button class="btn" id="shParty" type="button"></button></div>
 </div></div>
 
 <div class="screen zpl-screen" id="res"><div class="wrap">

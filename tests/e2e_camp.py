@@ -16,6 +16,8 @@ with sync_playwright() as pw:
         page.goto((ROOT/"dist/index.html").as_uri())
         camp = page.locator("#camp")
         assert camp.evaluate("e=>e.classList.contains('on')")
+        points = camp.locator('#spots .spot').evaluate_all("(es)=>es.map(e=>{const r=e.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})")
+        assert len({round(y / 10) for x, y in points}) >= 3, (w,h,points)
         for target in PANELS:
             btn = camp.locator(f'.spot[data-p="{target}"]')
             assert btn.evaluate("""e=>{
@@ -37,7 +39,7 @@ with sync_playwright() as pw:
             page.wait_for_function("""()=>{
               const c=document.getElementById('campCv'), g=c.getContext('2d');
               return [2,c.width-3].every(x=>{
-                const data=g.getImageData(x,Math.floor(c.height*.24),1,Math.floor(c.height*.22)).data;
+                const data=g.getImageData(x,Math.floor(c.height*.20),1,Math.floor(c.height*.29)).data;
                 const colors=new Set();
                 for(let i=0;i<data.length;i+=4)colors.add(data[i]*65536+data[i+1]*256+data[i+2]);
                 return colors.size>7;
