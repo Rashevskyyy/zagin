@@ -717,15 +717,25 @@ const EVIS={goblin:['gob',0.28],brute:['gob',0.32],caster:['sham',0.34],stalker:
   skel:['skel',0.32],necro:['necro',0.34],ghost:['ghost',0.31],ghoul:['ghoul',0.44],exec:['exec',0.48],lord:['lord',0.6]};
 const ATK={tank:'attack',rogue:'attack',hunt:'shoot',mage:'cast',heal:'cast'};
 const PJO=ZV?-32:0;
-function va(o,n,target=null){if(ZV&&o.v){const dx=target?target.x-o.x:0;ZV.act(o.v,n==='roar'&&o.v.kind==='hum'?'cast':n,Math.abs(dx)>3?Math.sign(dx):null)}}
+// Side-view sprites turn a full 180 degrees, so a unit only turns when the other unit is clearly
+// to one side (not just a few pixels off a mostly vertical line), or when it really walks sideways
+// (smoothed velocity, not per-frame jitter), and not more often than every 0.7s unless it strikes.
+const FACE_MIN=12,FACE_HOLD=.7;
+function faceTo(o,t){const dx=t.x-o.x,dy=t.y-o.y;return Math.abs(dx)>Math.max(FACE_MIN,Math.abs(dy)*.3)?Math.sign(dx):0}
+function turn(v,f,force=false){if(!f||f===v.face)return;if(!force&&(v.faceHold||0)>0)return;v.face=f;v.faceHold=FACE_HOLD}
+function va(o,n,target=null){if(ZV&&o.v){const f=target?faceTo(o,target):0;turn(o.v,f,true);ZV.act(o.v,n==='roar'&&o.v.kind==='hum'?'cast':n,f||null)}}
 function footY(o){return o.k&&!o.d?o.y:o.y+(o.d&&o.d.boss?26:o.r*0.75)}
 function bodyY(o){return ZV&&o.v?footY(o)-o.v.top*0.45:o.y}
 function ptFor(r,size=Math.round(48*Math.min(3,devicePixelRatio||1))){const q=G.eq[r]||{};return ZV?ZV.portrait(r,tierOf(q.armor),tierOf(q.weapon),size,(SPECS[G.spec[r]]||{}).wv||null):''}
 let floorCv=null,floorKey='';
 function visMove(o,dt){const v=o.v;if(v.px==null){v.px=o.x;v.py=o.y}const dx=o.x-v.px,dy=o.y-v.py,sp=dt>0?Math.hypot(dx,dy)/dt:0;v.spd=v.spd*0.75+sp*0.25;v.px=o.x;v.py=o.y;
-  const boss=o.d&&o.d.boss;let tx=0;
-  if(v.spd>22&&Math.abs(dx)>0.05)tx=dx;else if(boss)tx=Math.cos(o.a);else{const t=o.faceT&&!o.faceT.dead?o.faceT:o.tgt&&!o.tgt.dead?o.tgt:null;if(t)tx=t.x-o.x}
-  if(Math.abs(tx)>(boss?0.2:3))v.face=tx>0?1:-1}
+  const boss=o.d&&o.d.boss;v.faceHold=Math.max(0,(v.faceHold||0)-dt);
+  if(boss){const c=Math.cos(o.a);if(Math.abs(c)>0.2)v.face=c>0?1:-1;return} // boss facing drives front/back mechanics
+  const k=dt>0?Math.min(1,dt*6):0;v.vx=(v.vx||0)+((dt>0?dx/dt:0)-(v.vx||0))*k;v.vy=(v.vy||0)+((dt>0?dy/dt:0)-(v.vy||0))*k;
+  let f=0;
+  if(Math.abs(v.vx)>25&&Math.abs(v.vx)>Math.abs(v.vy)*.5)f=Math.sign(v.vx);
+  else{const t=o.faceT&&!o.faceT.dead?o.faceT:o.tgt&&!o.tgt.dead?o.tgt:null;if(t)f=faceTo(o,t)}
+  turn(v,f)}
 function visTick(dt){if(!ZV||!S)return;
   for(const h of S.heroes){if(!h.v){const q=G.eq[h.role]||{};h.v=ZV.hero(h.role,tierOf(q.armor),tierOf(q.weapon),0.36,h.sp.wv||null);h.pt=new Image();h.pt.src=ptFor(h.role,0)}
     const v=h.v;visMove(h,dt);

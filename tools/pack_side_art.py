@@ -64,24 +64,49 @@ def pack_one(key, unit):
         raise ValueError(f'{key}: missing clips {missing}')
     with Image.open(src / 'portrait.png') as im:
         portrait = im.convert('RGBA')
-    cw = max(im.width for row in rows.values() for im in row)
-    ch = max(im.height for row in rows.values() for im in row)
+    cw0 = max(im.width for row in rows.values() for im in row)
+    ch0 = max(im.height for row in rows.values() for im in row)
+
+    # PixelLab draws each clip on its own canvas, so the figure sits at slightly different
+    # spots per clip. Align every clip's first frame to the idle pose by the head (what the
+    # eye tracks) and the feet, or the sprite jumps sideways on every clip change.
+    def head_feet(im):
+        a = im.getchannel('A')
+        bb = a.getbbox()
+        xs = [x for y in range(bb[1], min(bb[1] + 12, im.height)) for x in range(im.width) if a.getpixel((x, y)) > 128]
+        return (cw0 - im.width) / 2 + sum(xs) / len(xs), (ch0 - im.height) // 2 + bb[3]
+    rx, rb = head_feet(rows['idle'][0])
+    shift = {}
+    for name, row in rows.items():
+        hx, fb = head_feet(row[0])
+        shift[name] = (max(-10, min(10, round(rx - hx))), max(-4, min(4, rb - fb)))
+        # Strikes that end far from the rest pose wind back through their own frames.
+        if name in ('attack', 'cast') and not unit.get('no_recover'):
+            ex, _ = head_feet(row[-1])
+            if abs(ex + shift[name][0] - rx) > 4 and len(row) > 3:
+                rows[name] = row + [row[i] for i in range(len(row) - 3, -1, -2)]
+    px = max(abs(dx) for dx, _ in shift.values())
+    py = max(abs(dy) for _, dy in shift.values())
+    cw, ch = cw0 + 2 * px, ch0 + 2 * py
     cols = max(max(map(len, rows.values())), 1)
     sheet = Image.new('RGBA', (cw * cols, ch * len(rows) + portrait.height))
     anims = {}
     for r, name in enumerate(rows):
+        dx, dy = shift[name]
         for i, im in enumerate(rows[name]):
-            sheet.paste(im, (cw * i + (cw - im.width) // 2, ch * r + (ch - im.height) // 2))
+            sheet.paste(im, (cw * i + (cw - im.width) // 2 + dx, ch * r + (ch - im.height) // 2 + dy))
         anims[name] = {'row': r, 'n': len(rows[name]), 'fps': unit['fps'][name]}
     sheet.paste(portrait, (0, ch * len(rows)))
 
-    # Foot: lowest opaque row of the first idle frame, centred on the pixels touching it.
+    # Anchor: the lowest opaque row of the first idle frame, at the figure's horizontal centre
+    # of mass. The game mirrors the sprite around this point when a unit turns, so a pivot at
+    # the feet would swing a body, tail or shroud that leans off them across the screen.
     idle = rows['idle'][0]
     ox, oy = (cw - idle.width) // 2, (ch - idle.height) // 2
     alpha = idle.getchannel('A')
     left, top0, right, bottom = alpha.getbbox()
     bottom -= 1
-    xs = [x for y in range(bottom - 3, bottom + 1) for x in range(idle.width) if alpha.getpixel((x, y)) > 128]
+    xs = [x for y in range(idle.height) for x in range(idle.width) if alpha.getpixel((x, y)) > 128]
     fx, fy = ox + round(sum(xs) / len(xs)), oy + bottom
     top = min(im.getchannel('A').getbbox()[1] + (ch - im.height) // 2 for im in rows['idle'])
     height = fy - top
