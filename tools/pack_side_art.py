@@ -1,0 +1,121 @@
+"""Pack the side-view PixelLab art (east direction only) into one atlas per unit.
+
+Usage: python3 tools/pack_side_art.py tools/side_art.json
+
+Each manifest entry names a folder under assets/px-src/side/<key> holding one
+sub-folder of east frames per clip (idle, run, attack, cast, optional hurt) and a
+portrait.png. The game mirrors the art for units facing west. Frames are centred on
+a common cell without resampling (PixelLab's larger v3 canvases share the 64px
+canvas centre). `screen_height` is the on-screen height of the art the unit had
+before, so every unit keeps its size in battle; optional `frames` keeps only the listed
+frame indices of a clip; `scale` pins the pixel scale instead (animals, whose side
+profile is much lower than their old three-quarter view); `tip` pins the weapon point.
+"""
+import json
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / 'assets/px-src/side'
+OUT = ROOT / 'src/art/px/side'
+ANIMS = ('idle', 'run', 'attack', 'cast', 'hurt')  # hurt is optional
+
+
+def frames(folder):
+    files = sorted(folder.glob('*.png'), key=lambda p: int(p.stem.rsplit('_', 1)[-1]))
+    if len(files) < 2:
+        raise ValueError(f'{folder}: expected an animation, found {len(files)} frames')
+    out = []
+    for f in files:
+        with Image.open(f) as im:
+            out.append(im.convert('RGBA'))
+    if len({im.tobytes() for im in out}) < 2:
+        raise ValueError(f'{folder}: frames do not move')
+    return out
+
+
+def save_png(im, path):
+    """Save losslessly; an atlas with at most 256 RGBA colours becomes an exact
+    indexed PNG (palette + per-entry alpha), which is several times smaller."""
+    colors = im.getcolors(256)
+    if colors is None:
+        im.save(path, optimize=True)
+        return
+    rgba = [c for _, c in colors]
+    index = {c: i for i, c in enumerate(rgba)}
+    out = Image.new('P', im.size)
+    out.putdata([index[c] for c in im.get_flattened_data()])
+    out.putpalette([v for c in rgba for v in c[:3]])
+    out.info['transparency'] = bytes(c[3] for c in rgba)
+    out.save(path, optimize=True, transparency=bytes(c[3] for c in rgba))
+    with Image.open(path) as check:
+        assert list(check.convert('RGBA').get_flattened_data()) == list(im.get_flattened_data()), path
+
+
+def pack_one(key, unit):
+    src = SRC / key
+    rows = {name: frames(src / name) for name in ANIMS if (src / name).is_dir()}
+    for name, keep in unit.get('frames', {}).items():  # drop frames where a prop pops
+        rows[name] = [rows[name][i] for i in keep]
+    missing = {'idle', 'run', 'attack', 'cast'} - set(rows)
+    if missing:
+        raise ValueError(f'{key}: missing clips {missing}')
+    with Image.open(src / 'portrait.png') as im:
+        portrait = im.convert('RGBA')
+    cw = max(im.width for row in rows.values() for im in row)
+    ch = max(im.height for row in rows.values() for im in row)
+    cols = max(max(map(len, rows.values())), 1)
+    sheet = Image.new('RGBA', (cw * cols, ch * len(rows) + portrait.height))
+    anims = {}
+    for r, name in enumerate(rows):
+        for i, im in enumerate(rows[name]):
+            sheet.paste(im, (cw * i + (cw - im.width) // 2, ch * r + (ch - im.height) // 2))
+        anims[name] = {'row': r, 'n': len(rows[name]), 'fps': unit['fps'][name]}
+    sheet.paste(portrait, (0, ch * len(rows)))
+
+    # Foot: lowest opaque row of the first idle frame, centred on the pixels touching it.
+    idle = rows['idle'][0]
+    ox, oy = (cw - idle.width) // 2, (ch - idle.height) // 2
+    alpha = idle.getchannel('A')
+    left, top0, right, bottom = alpha.getbbox()
+    bottom -= 1
+    xs = [x for y in range(bottom - 3, bottom + 1) for x in range(idle.width) if alpha.getpixel((x, y)) > 128]
+    fx, fy = ox + round(sum(xs) / len(xs)), oy + bottom
+    top = min(im.getchannel('A').getbbox()[1] + (ch - im.height) // 2 for im in rows['idle'])
+    height = fy - top
+    # Tip (weapon point for slashes and projectiles): the front-most pixels of the idle pose.
+    front = [(x, y) for x in range(right - 3, right) for y in range(idle.height) if alpha.getpixel((x, y)) > 128]
+    # Melee weapons held low would put slashes at the feet: keep the point at least chest-high.
+    tip = unit.get('tip') or [ox + right - 1 - fx,
+                              min(oy + round(sum(y for _, y in front) / len(front)) - fy, -round(height * 0.4))]
+    meta = {
+        'cw': cw, 'ch': ch, 'foot': [fx, fy], 'height': height,
+        'scale': unit.get('scale') or round(unit['screen_height'] / height, 3), 'tip': tip,
+        'portrait': {'x': 0, 'y': ch * len(rows), 'w': portrait.width, 'h': portrait.height},
+        'anims': anims, 'side': True,
+    }
+    save_png(sheet, OUT / f'{key}.png')
+    return meta
+
+
+def main(manifest):
+    spec = json.loads(manifest.read_text())
+    OUT.mkdir(parents=True, exist_ok=True)
+    lines = ['// Generated by tools/pack_side_art.py from PixelLab side-view exports (east only).']
+    entries = {}
+    for key, unit in spec.items():
+        entries[key] = pack_one(key, unit)
+        lines.append(f"import {key.replace('-', '_')} from './{key}.png';")
+        m = entries[key]
+        print(f"{key:14} cell {m['cw']}x{m['ch']} h{m['height']} x{m['scale']} tip {m['tip']} "
+              + ' '.join(f"{a}:{v['n']}" for a, v in m['anims'].items()))
+    lines.append('export const SIDE_SETS = {')
+    for key, meta in entries.items():
+        lines.append(f"  '{key}': {{src:{key.replace('-', '_')}, ...{json.dumps(meta, separators=(',', ':'))}}},")
+    (OUT / 'index.ts').write_text('\n'.join(lines + ['};', '']))
+
+
+if __name__ == '__main__':
+    main(Path(sys.argv[1]))

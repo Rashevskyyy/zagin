@@ -1,18 +1,11 @@
 // @ts-nocheck
-/* Pixel-art characters from PixelLab exports (tools/pack_px.py -> src/art/px).
+/* Pixel-art characters from PixelLab exports, drawn in side view (AFK-style): one east-facing
+   set per unit (tools/pack_side_art.py -> src/art/px/side), mirrored for units facing west.
    Same surface as the Spine visuals (setBase / act / die / revive / tick / draw / tip / portrait),
    so a class switches to pixel art just by having an entry in PX_SETS. */
-import { PIXELLAB_CLASSES } from './px/lab-heroes';
-import { PIXELLAB_BOSSES } from './px/lab-bosses';
-import { PIXELLAB_MOBS } from './px/lab-mobs';
-import { SIDE_TEST } from './px/side-test';
-const PX_SETS = { ...PIXELLAB_MOBS, ...PIXELLAB_CLASSES, ...PIXELLAB_BOSSES };
-
-// AFK-style side-view test art (east only, mirrored for west). Toggled from the
-// settings; portraits keep the existing art.
-let sideArt = false;
-export function setSideArt(on) { sideArt = !!on; }
-const setFor = name => (sideArt && SIDE_TEST[name]) || PX_SETS[name];
+import { SIDE_SETS } from './px/side';
+const PX_SETS = SIDE_SETS;
+const setFor = name => PX_SETS[name];
 
 const sheets = {}, flashes = {};
 function load(m) {
@@ -28,7 +21,7 @@ function load(m) {
 }
 const ready = m => { const im = sheets[m.src]; return im && im.complete && im.naturalWidth > 0; };
 export const hasPx = cls => !!PX_SETS[cls];
-export function preload() { for (const k in PX_SETS) load(PX_SETS[k]); if (sideArt) for (const k in SIDE_TEST) load(SIDE_TEST[k]); }
+export function preload() { for (const k in PX_SETS) load(PX_SETS[k]); }
 
 // device pixels per logical unit (game sets it on resize) so art pixels land on whole device pixels
 let unit = 1; export function setUnit(u) { unit = u || 1; }

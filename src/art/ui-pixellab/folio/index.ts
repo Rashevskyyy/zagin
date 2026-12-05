@@ -1,4 +1,4 @@
-// Exact idle frames packed from the live native PixelLab class atlases.
+// Exact idle frames packed from the live side-view PixelLab atlases.
 import tankStill from './tank.png';
 import tankMotion from './tank.webp';
 import healStill from './heal.png';

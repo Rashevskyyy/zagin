@@ -58,8 +58,9 @@ console.log('Pixel Guardian: sword, shield bash, direction and revive passed');
 for (const cls of ['tank', 'heal', 'rogue', 'hunt', 'mage', 'seer', 'rune']) {
   assert.ok(hasPx(cls), cls + ' has a pixel atlas');
   const actor = pxHero(cls);
-  assert.deepEqual(Object.keys(actor.m.anims), ['idle', 'run', 'attack', 'cast']);
-  for (const move of ['idle','run','attack','cast']) assert.equal(actor.m.anims[move].n, 8, cls + ' native ' + move);
+  assert.ok(actor.m.side, cls + ' uses the side-view atlas');
+  assert.deepEqual(Object.keys(actor.m.anims).slice(0, 4), ['idle', 'run', 'attack', 'cast']);
+  for (const move of ['idle','run','attack','cast']) assert.ok(actor.m.anims[move].n >= 3, cls + ' animates ' + move);
   pxAct(actor, cls === 'hunt' ? 'shoot' : 'attack', -1);
   assert.equal(actor.one, 'attack');
   pxTick(actor, .1);

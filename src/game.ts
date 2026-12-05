@@ -133,11 +133,11 @@ function rerollAffix(it,i){const L=itemL(it),have=new Set(it.aff.map(a=>a.k));co
 
 /* ================= save ================= */
 let G={v:1,maxLvl:1,sel:1,seq:1,eq:{},bag:[],t:0};
-function freshSave(){G={v:1,maxLvl:1,sel:1,seq:1,eq:{},bag:[],t:0,mat:{ore:0,cry:0,ess:0},codex:[],opts:{sfx:true,music:true,side:true},tut:false};G.spec={...DEF_SPEC};G.party=CLASS_IDS.slice(0,5);for(const h of CLASS_IDS)G.eq[h]={weapon:starter(h,'weapon'),armor:starter(h,'armor'),trinket:null}}
+function freshSave(){G={v:1,maxLvl:1,sel:1,seq:1,eq:{},bag:[],t:0,mat:{ore:0,cry:0,ess:0},codex:[],opts:{sfx:true,music:true},tut:false};G.spec={...DEF_SPEC};G.party=CLASS_IDS.slice(0,5);for(const h of CLASS_IDS)G.eq[h]={weapon:starter(h,'weapon'),armor:starter(h,'armor'),trinket:null}}
 freshSave();
 const LS='zagin-alpha-save';
 try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.v===1&&s.eq)G=s}catch(_){}
-function norm(){if(!G.mat)G.mat={ore:0,cry:0,ess:0};if(!G.spec)G.spec={};for(const c of CLASS_IDS){if(SPECS[G.spec[c]]?.cls!==c)G.spec[c]=DEF_SPEC[c];if(!G.eq[c])G.eq[c]={weapon:starter(c,'weapon'),armor:starter(c,'armor'),trinket:null}}if(!G.party||G.party.length!==5)G.party=CLASS_IDS.slice(0,5);if(!G.codex)G.codex=[];if(!G.opts)G.opts={sfx:true,music:true};if(G.opts.side===undefined)G.opts.side=true;if(G.tut===undefined)G.tut=G.maxLvl>1||G.bag.length>0;if(!G.dun||!DUNGEONS.some(d=>d.id===G.dun))G.dun='mines';if(!G.best)G.best={};G.story=storyCount(G.story,!!G.best.mines?.L);G.minesJourney=journeyRank(G.minesJourney,!!G.best.mines?.L);if(!G.dev)G.dev={off:0};if(G.tag===undefined)G.tag=''}norm();
+function norm(){if(!G.mat)G.mat={ore:0,cry:0,ess:0};if(!G.spec)G.spec={};for(const c of CLASS_IDS){if(SPECS[G.spec[c]]?.cls!==c)G.spec[c]=DEF_SPEC[c];if(!G.eq[c])G.eq[c]={weapon:starter(c,'weapon'),armor:starter(c,'armor'),trinket:null}}if(!G.party||G.party.length!==5)G.party=CLASS_IDS.slice(0,5);if(!G.codex)G.codex=[];if(!G.opts)G.opts={sfx:true,music:true};if(G.tut===undefined)G.tut=G.maxLvl>1||G.bag.length>0;if(!G.dun||!DUNGEONS.some(d=>d.id===G.dun))G.dun='mines';if(!G.best)G.best={};G.story=storyCount(G.story,!!G.best.mines?.L);G.minesJourney=journeyRank(G.minesJourney,!!G.best.mines?.L);if(!G.dev)G.dev={off:0};if(G.tag===undefined)G.tag=''}norm();
 /* ================= weekly & daily meta ================= */
 const DAY_MS=864e5;
 function dayId(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY_MS)+((G.dev&&G.dev.off)||0)}
@@ -302,7 +302,7 @@ function renderHub(){
   $('bagInfo').textContent='Сумка: '+G.bag.length+' / 80';$('mats').innerHTML=matsTxt();
   const any=CLASS_IDS.some(upgradeFor);$('bestAll').classList.toggle('hot',any);$('bestAll').classList.toggle('pri',any);$('bestAll').disabled=!any;
   $('go').textContent=G.tut?'В данж':'Почати навчальний забіг';$('tutBtn').hidden=!G.tut;
-  $('sfxBtn').textContent='Звук: '+(G.opts.sfx?'увімк.':'вимк.');$('musBtn').textContent='Музика: '+(G.opts.music?'увімк.':'вимк.');$('meterBtn').textContent='Лічильник шкоди: '+(G.opts.meter?'увімк.':'вимк.');$('sideBtn').textContent='Вигляд збоку (тест): '+(G.opts.side?'увімк.':'вимк.');
+  $('sfxBtn').textContent='Звук: '+(G.opts.sfx?'увімк.':'вимк.');$('musBtn').textContent='Музика: '+(G.opts.music?'увімк.':'вимк.');$('meterBtn').textContent='Лічильник шкоди: '+(G.opts.meter?'увімк.':'вимк.');
   renderForge();renderTasks();renderVault();renderBoardHead();renderCamp();renderStory();
   show(panel);
 }
@@ -433,7 +433,7 @@ function renderCamp(){if(!$('camp'))return;$('mats').innerHTML=matsTxt();
   $('gateBtn').hidden=!G.tut;
 
   refreshCampNav();renderJourney();campResize()}
-function campHeroList(){const key=G.party.map(r=>r+tierOf((G.eq[r]||{}).armor)+tierOf((G.eq[r]||{}).weapon)+G.spec[r]).join('|')+'/'+(campL?campL.k.toFixed(2):1)+(G.opts.side?'/side':'');if(key===campHK||!ZV)return;campHK=key;ZV.setSideArt(G.opts.side);
+function campHeroList(){const key=G.party.map(r=>r+tierOf((G.eq[r]||{}).armor)+tierOf((G.eq[r]||{}).weapon)+G.spec[r]).join('|')+'/'+(campL?campL.k.toFixed(2):1);if(key===campHK||!ZV)return;campHK=key;
   campHeroes=G.party.map((r,i)=>{const q=G.eq[r]||{},v=ZV.hero(r,tierOf(q.armor),tierOf(q.weapon),0.39*(campL?campL.k:1),(SPECS[G.spec[r]]||{}).wv||null);if(v.st)v.st.setAnimation(0,'idle',true).trackTime=Math.random()*2;else v.t=Math.random()*2;return{r,v,i}})}
 function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=renderDensity(innerWidth,innerHeight),dun=DUNGEONS.find(x=>x.id===G.dun)||DUNGEONS[0];
   const key=[L.H.toFixed(2),L.gate.y.toFixed(2),L.tents.y.toFixed(2),campSc.toFixed(3),innerWidth,d,getJourneyRank(),campAssetsRevision()].join('/')+'/'+(G.tut?dun.c:'#5fe0e0');if(key!==campKey){campKey=key;campBg=paintCamp(L,campSc*d,G.tut?dun.c:'#5fe0e0',innerWidth/campSc,getJourneyRank())}
@@ -687,7 +687,6 @@ $('shBest').addEventListener('click',()=>{const n=equipBest(curHero);save();rend
 $('sfxBtn').addEventListener('click',()=>{G.opts.sfx=!G.opts.sfx;applyVol();save();renderHub()});
 $('musBtn').addEventListener('click',()=>{G.opts.music=!G.opts.music;applyVol();save();renderHub()});
 $('meterBtn').addEventListener('click',()=>{G.opts.meter=!G.opts.meter;save();renderHub()});
-$('sideBtn').addEventListener('click',()=>{G.opts.side=!G.opts.side;if(ZV){ZV.setSideArt(G.opts.side);ZV.pxPreload()}save();renderHub()});
 $('codexBtn').addEventListener('click',()=>{sfx('click');renderCodex()});$('cxBack').addEventListener('click',renderHub);
 document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')});
 function renderCodex(){$('cxCount').textContent=G.codex.length+' / '+ASP.length;
@@ -711,7 +710,7 @@ let S=null,mode='hub',drag=null,banner=null,last=0,curTag=null;
 rollTime();
 /* ---------- Spine visuals ---------- */
 let ZV=null;try{if(typeof document!=='undefined'&&document.createElement&&ZC.init())ZV=ZC}catch(err){ZV=null}
-if(ZV){ZV.setSideArt(G.opts.side);ZV.pxPreload()}
+if(ZV)ZV.pxPreload();
 const tierOf=it=>it?(it.myth?5:Math.max(0,'wgbplm'.indexOf(it.r))):0;
 const EVIS={goblin:['gob',0.28],brute:['gob',0.32],caster:['sham',0.34],stalker:['stalk',0.31],big:['big',0.44],crys:['mini',0.17],fore:['fore',0.48],boss:['boss',0.46],
   deep:['deep',0.32],siren:['siren',0.33],netter:['netter',0.31],turtle:['turtle',0.44],priest:['priest',0.47],naga:['naga',0.6],
@@ -728,7 +727,6 @@ function visMove(o,dt){const v=o.v;if(v.px==null){v.px=o.x;v.py=o.y}const dx=o.x
   if(v.spd>22&&Math.abs(dx)>0.05)tx=dx;else if(boss)tx=Math.cos(o.a);else{const t=o.faceT&&!o.faceT.dead?o.faceT:o.tgt&&!o.tgt.dead?o.tgt:null;if(t)tx=t.x-o.x}
   if(Math.abs(tx)>(boss?0.2:3))v.face=tx>0?1:-1}
 function visTick(dt){if(!ZV||!S)return;
-  ZV.setSideArt(G.opts.side);
   for(const h of S.heroes){if(!h.v){const q=G.eq[h.role]||{};h.v=ZV.hero(h.role,tierOf(q.armor),tierOf(q.weapon),0.36,h.sp.wv||null);h.pt=new Image();h.pt.src=ptFor(h.role,0)}
     const v=h.v;visMove(h,dt);
     if(h.dead){if(v.base!=='death')ZV.die(v)}else{if(v.base==='death')ZV.revive(v);ZV.setBase(v,h.bub||h.stun>0?'stun':v.spd>(v.base==='run'?15:26)?'run':'idle')}
