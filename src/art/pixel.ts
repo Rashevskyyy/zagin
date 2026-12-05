@@ -48,8 +48,13 @@ export function pxAct(v, name, face = null) {
   const a = name === 'attack' || name === 'shoot' ? 'attack' : name === 'cast' || name === 'roar' || name === 'bash' ? 'cast' : null;
   if (name === 'hit') { v.hitT = 0.18; return; }
   if (a && v.m.anims[a]) {
-    // Do not let a simultaneous auto-attack hide the shield-bash animation.
-    if (a === 'attack' && v.one && v.oneBash) return;
+    // Auto-attacks should not interrupt cast recovery, and duplicate
+    // events should not keep snapping the same pose back to its first frame.
+    if(v.one){
+      if(a==='attack'&&(v.one==='cast'||v.oneBash))return;
+      if(name!=='bash'&&v.oneBash)return;
+      if(name!=='bash'&&a===v.one&&v.ot<Math.min(.18,v.m.anims[a].n/v.m.anims[a].fps*.48))return;
+    }
     v.one = a; v.oneFace = face; v.oneBash = name === 'bash'; v.ot = 0;
   }
 }

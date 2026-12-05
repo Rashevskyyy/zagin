@@ -59,14 +59,18 @@ for (const cls of ['tank', 'heal', 'rogue', 'hunt', 'mage', 'seer', 'rune']) {
   assert.ok(hasPx(cls), cls + ' has a pixel atlas');
   const actor = pxHero(cls);
   assert.deepEqual(Object.keys(actor.m.anims), ['idle', 'run', 'attack', 'cast']);
-  assert.equal(actor.m.anims.idle.n, 4, cls + ' native breathing idle');
-  for (const move of ['run', 'attack', 'cast']) assert.equal(actor.m.anims[move].n, 8, cls + ' native ' + move);
+  for (const move of ['idle','run','attack','cast']) assert.equal(actor.m.anims[move].n, 8, cls + ' native ' + move);
   pxAct(actor, cls === 'hunt' ? 'shoot' : 'attack', -1);
   assert.equal(actor.one, 'attack');
+  pxTick(actor, .1);
+  pxAct(actor, 'attack', 1);
+  assert.ok(actor.ot > 0, 'same attack does not restart before the strike');
   pxTick(actor, 1);
   assert.equal(actor.one, null);
   pxAct(actor, 'cast', 1);
   assert.equal(actor.one, 'cast');
+  pxAct(actor, 'attack', -1);
+  assert.equal(actor.one, 'cast', 'auto-attack does not clip the cast');
 }
 console.log('Seven PixelLab atlases, ranged attacks and casts passed');
 
