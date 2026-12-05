@@ -157,11 +157,11 @@ function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: 
   const left=Math.max(0,Math.round(bounds.x)), right=Math.min(w,Math.round(bounds.x+bounds.w));
   const top=Math.max(0,Math.round(bounds.y)), bottom=Math.min(h,Math.round(bounds.y+bounds.h));
   const span=right-left;
-  const style=boss?3:room%3,storage=!boss&&room===0;
+  const style=boss?3:room===3?4:room%3,storage=!boss&&room===0;
   const random=rng(0x28b4573+style*0x831641);
   const wallY=Math.min(Math.max(8,Math.round((bottom-top)*.105)),36);
   const floorY=top+wallY;
-  const floorTones=[['#201d2b','#252131','#2a2639','#342e42'],['#182629','#202c33','#283540','#314552'],['#251e29','#2d2632','#362e3a','#483749'],['#241b30','#2a1f37','#30233e','#422b4a']][style];
+  const floorTones=[['#201d2b','#252131','#2a2639','#342e42'],['#182629','#202c33','#283540','#314552'],['#251e29','#2d2632','#362e3a','#483749'],['#241b30','#2a1f37','#30233e','#422b4a'],['#211e2b','#292433','#322a3b','#49363d']][style];
   const rough=[floorTones[1],floorTones[2],floorTones[3]];
   rect(ctx,0,0,w,h,'#15141e');
   rect(ctx,left,floorY,span,bottom-floorY,floorTones[0]);
@@ -255,6 +255,18 @@ function createLayer(w: number, h: number, bounds: Bounds, boss: boolean, room: 
       slab(ctx,x+7,y-9,9,7,'#432d35','#906650');rect(ctx,x+10,y-6,3,2,'#db9057');
     }
   }
+  if(style===4){
+    // Broken safety supports bracket the rockfall room without obscuring its warnings.
+    for(const flip of [-1,1]){
+      const x=flip<0?left+12:right-12;
+      for(let i=0;i<3;i++){
+        const y=floorY+depth*(.18+i*.25);
+        poly(ctx,[[x-9,y+7],[x-7,y+1],[x-3,y-2],[x+10,y-2],[x+13,y+2],[x+9,y+7]],'#1c1725');
+        slab(ctx,x-8,y+1,19,6,'#423449','#5d4c55');
+        rect(ctx,x-3,y+1,3,2,'#766067');rect(ctx,x+5,y+5,3,2,'#594655');
+      }
+    }
+  }
   // Step soft light on the same pixel grid; only the edges get saturated tint.
   const pools: [number,number,number][] = [[left+24,floorY+2,29],[right-24,floorY+3,33],
     [left+5,floorY+depth*.19,16],[right-6,floorY+depth*.41,17],[left+5,floorY+depth*.63,16]];
@@ -274,7 +286,7 @@ export function drawMinesPixel(ctx: Paint, width: number, height: number, bounds
   const w=Math.max(1,Math.round(width/tile)), h=Math.max(1,Math.round(height/tile));
   // The caller supplies viewport-local bounds, not combat collision geometry.
   const b={x:bounds.x/tile,y:bounds.y/tile,w:bounds.w/tile,h:bounds.h/tile};
-  const key=[w,h,b.x,b.y,b.w,b.h,boss,room===0,room%3].join('/');
+  const key=[w,h,b.x,b.y,b.w,b.h,boss,room===0,room===3,room%3].join('/');
   let layer=layers.get(key);
   if (!layer) {
     layer=createLayer(w,h,b,boss,room);
