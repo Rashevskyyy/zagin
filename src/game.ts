@@ -2352,7 +2352,7 @@ function drawHUD(){
   paintCardsBase(cx,{x:CARD.x0-3,y:CARD.y-2,w:last.x+last.w-CARD.x0+6,h:CARD.h+4});
   for(let i=0;i<S.heroes.length;i++){
     const h=S.heroes[i];
-    paintPartyCard(cx,cardRect(i),h,i,S.phase==='fight'&&!S.over&&!S.userPaused,died(h),FONT,keyHints);
+    paintPartyCard(cx,cardRect(i),h,i,S.phase==='fight'&&!S.over&&!S.userPaused,died(h),FONT,keyHints,S.t);
   }
   if(G.opts.meter&&S.t>2){const rows=S.heroes.map(h=>({r:h.role,v:S.st.dmg[h.role]})).sort((a,b)=>b.v-a.v),mx=Math.max(1,rows[0].v),x=BF.x+8,y0=BF.y+BF.h-8-rows.length*11;
     cx.fillStyle='rgba(15,12,24,.72)';cx.fillRect(x-4,y0-16,118,rows.length*11+20);txt('урон за сек',x,y0-4,9,'#8a83a6','left',600);
