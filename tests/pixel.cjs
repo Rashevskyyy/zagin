@@ -55,10 +55,12 @@ draw(-1);
 assert.equal(mirror, 1, 'reviving clears the previous animation');
 console.log('Pixel Guardian: sword, shield bash, direction and revive passed');
 
-for (const cls of ['tank', 'heal', 'rogue', 'hunt', 'mage', 'seer']) {
+for (const cls of ['tank', 'heal', 'rogue', 'hunt', 'mage', 'seer', 'rune']) {
   assert.ok(hasPx(cls), cls + ' has a pixel atlas');
   const actor = pxHero(cls);
   assert.deepEqual(Object.keys(actor.m.anims), ['idle', 'run', 'attack', 'cast']);
+  assert.equal(actor.m.anims.idle.n, 4, cls + ' native breathing idle');
+  for (const move of ['run', 'attack', 'cast']) assert.equal(actor.m.anims[move].n, 8, cls + ' native ' + move);
   pxAct(actor, cls === 'hunt' ? 'shoot' : 'attack', -1);
   assert.equal(actor.one, 'attack');
   pxTick(actor, 1);
@@ -66,7 +68,7 @@ for (const cls of ['tank', 'heal', 'rogue', 'hunt', 'mage', 'seer']) {
   pxAct(actor, 'cast', 1);
   assert.equal(actor.one, 'cast');
 }
-console.log('Six pixel hero atlases, ranged attacks and casts passed');
+console.log('Seven PixelLab atlases, ranged attacks and casts passed');
 
 setUnit(1.25);
 pxAct(v, 'hit');

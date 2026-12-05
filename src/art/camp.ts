@@ -1,4 +1,6 @@
 import { mk } from './paint';
+import { paintCampGround, paintCampProp } from './world-pixellab/camp-sprites';
+export { campAssetsRevision } from './world-pixellab/camp-sprites';
 
 export function campLayout(H, topY = 118, botY = H - 214) {
   // k shrinks every building on short screens so nothing overlaps; buildings are scaled about their base point
@@ -200,85 +202,30 @@ function firePit(p:Pen){
   p.poly('#94644a',[-8,-1],[-5,-4],[7,1],[9,3],[5,4]);
   p.poly('#ab7450',[-8,2],[5,-4],[8,-3],[7,-1],[-5,4]);
 }
-export function paintCamp(L:Camp, k:number, col:string, viewport=L.W,journey=0){
-  const w=Math.ceil(viewport/PX),h=Math.ceil(L.H/PX),mid=(w-L.W/PX)/2;
-  const left=-mid,right=w-mid;
-  const [canvas,g]=mk(w,h),p=pen(g,mid),at=(b:{x:number,y:number})=>p.at(b.x/PX,b.y/PX,L.k);
-  const horizon=Math.round(L.gate.y/PX)-10;
-  for(let y=0;y<h;y++){
-    const bg=y<horizon?blend(C.sky,C.mist,Math.floor(y/5)*5/Math.max(1,horizon)):
-      blend(C.ground,'#172227',Math.min(1,Math.floor((y-horizon)/9)*9/(h*.68)));
-    p.rect(bg,left,y,w,1);
+export function paintCamp(L:Camp, k:number, _col:string, viewport=L.W,journey=0){
+  const [canvas,g]=mk(viewport*k,L.H*k), mid=(viewport-L.W)/2;
+  g.imageSmoothingEnabled=false;
+  paintCampGround(g,canvas.width,canvas.height,(L.gate.y-10)*k);
+  const names=['gate','obelisk','board','forge','vault','tents'] as const;
+  for(const name of names) {
+    const b=L[name];
+    paintCampProp(g,name,(mid+b.x)*k,b.y*k,b.w*k,b.h*k);
   }
-  for(let i=0;i<Math.round(67*w/180);i++){
-    const x=Math.floor(noise(i,6)*w+left),y=Math.floor(noise(i,3)*Math.max(1,horizon-12));
-    p.rect(i%13===0?'#889aa9':'#435466',x,y,i%13===0?2:1,1);
+  // Firepit art and encounter feedback are migrated separately. Keep the
+  // existing actor layering; this pass replaces only static scenery.
+  const w=Math.ceil(viewport/PX),h=Math.ceil(L.H/PX);
+  const [fire,gf]=mk(w,h);
+  const flamePen=pen(gf,(w-L.W/PX)/2).at(L.fire.x/PX,L.fire.y/PX,L.k);
+  platform(flamePen);firePit(flamePen);
+  if(journey) {
+    const gatePen=pen(gf,(w-L.W/PX)/2).at(L.gate.x/PX,L.gate.y/PX,L.k);
+    for(let i=0;i<Math.min(3,journey);i++){
+      const q=gatePen.at([-45,45,0][i],i===2?-86:7,i===2?.75:1);
+      lantern(q);
+    }
   }
-  const moon=p.at(38,Math.round(horizon*.22)+11);
-  moon.poly('#536778',[-5,-6],[2,-7],[6,-4],[7,2],[4,6],[-3,7],[-7,3],[-7,-2]);
-  moon.poly('#b6c4c6',[-4,-4],[0,-5],[4,-3],[5,1],[3,4],[-1,5],[-5,2],[-5,-1]);
-  moon.poly('#3e5062',[1,-5],[5,-5],[7,-2],[6,2],[3,3],[0,2],[-1,-1]);
-  const ridge=(x:number,offset:number)=>{
-    const segment=Math.floor(x/27),pos=x/27-segment;
-    const a=offset+Math.round(4+noise(segment,offset)*22), b=offset+Math.round(4+noise(segment+1,offset)*22);
-    return horizon-Math.round(a+(b-a)*pos);
-  };
-  for(let i=0;i<2;i++)for(let x=Math.floor(left);x<right;x++){
-    const r=ridge(x,22-i*10);
-    p.rect(i?'#253848':'#293d50',x,r,1,horizon-r+2);
-  }
-  for(let i=Math.floor(left/6);i*6<right+14;i++){
-    const x=i*6, y=horizon+Math.floor(noise(i,51)*13);
-    pine(p.at(x,y,.23+noise(i,13)*.38),'#30454d','#283c45');
-  }
-  for(let i=Math.floor(left/11);i*11<right+14;i++){
-    const x=i*11+Math.round(noise(i,46)*4),y=horizon+9+noise(i,62)*18;
-    pine(p.at(x,y,.39+noise(i,14)*.45),'#263d42','#1a3038');
-  }
-  for(let y=horizon+5;y<h;y++){
-    const t=(y-horizon)/(h-horizon), d=Math.round(17+t*21), cx=Math.round(90+5*Math.sin(t*5));
-    p.rect('#2c2d34',cx-d-2,y,d*2+4,1);p.rect(C.path,cx-d,y,d*2,1);
-  }
-  for(let i=0;i<Math.round(430*w/180);i++){
-    const x=Math.floor(noise(i,7)*w+left),y=horizon+6+Math.floor(noise(i,17)*(h-horizon-6));
-    const t=(y-horizon)/(h-horizon),dx=Math.abs(x-Math.round(90+5*Math.sin(t*5))),path=dx<17+t*21;
-    const s=i%12===0?3:i%3===0?2:1;
-    p.rect(path?(i%4?'#49454b':'#5a5050'):(i%4?'#354643':'#415149'),x,y,s,1);
-    if(i%12===0)p.rect(path?'#27262f':'#18282c',x+1,y+1,s,1);
-  }
-  trail(p,{x:L.forge.x,y:L.forge.y+9},{x:L.fire.x,y:L.fire.y+6},8);
-  trail(p,{x:L.vault.x,y:L.vault.y+1},{x:L.fire.x,y:L.fire.y+16},7);
-  trail(p,{x:L.tents.x,y:L.tents.y+4},{x:L.fire.x-12,y:L.fire.y+24},7);
-  // Firelight is a few clustered colors in the paving, not a filter over the art.
-  const fx=L.fire.x/PX,fy=L.fire.y/PX;
-  for(let i=0;i<155;i++){
-    const x=Math.round(fx-31+noise(i,11)*62),y=Math.round(fy-12+noise(i,23)*29);
-    const d=((x-fx)/34)**2+((y-fy)/17)**2;if(d<.98)
-      p.rect(d<.32?'#6a4c42':d<.65?'#4c3b39':'#433638',x,y,1+i%3,1);
-  }
-  for(const [x,y,s] of [[3,horizon+44,1],[174,horizon+47,1.12],[3,L.forge.y/PX+20,1.06],[178,L.vault.y/PX+25,1.18]])
-    pine(p.at(x,y,s),'#284146','#14282f');
-  // Desktop reveals forest wings instead of stretching or letterboxing the camp.
-  for(let i=0;i<Math.ceil((right-180)/17);i++)for(const side of [-1,1]){
-    const x=90+side*(104+i*17),y=horizon+46+noise(i,side)*43+(i%3)*3;
-    pine(p.at(x,y,1+noise(i,67)*.56),'#253b40','#12262e');
-    pine(p.at(x+side*7,y+Math.round(h*.29),1.2+noise(i,81)*.56),'#23363d','#13272e');
-    if(i%3===0)crystal(p.at(x-side*9,y+Math.round(h*.28),.38),'#4c747d');
-  }
-  ruins(at(L.gate),col);gate(at(L.gate),col);
-  for(let i=0;i<Math.min(3,journey);i++){
-    const q=at(L.gate).at([-45,45,0][i],i===2?-86:7,i===2?.75:1);
-    q.rect('#362a35',-5,0,10,2);q.rect('#77554a',-3,-1,6,2);lantern(q);
-    q.rect('#ffcf89',-1,-5,2,2);
-  }
-  monument(at(L.obelisk));board(at(L.board));
-  forge(at(L.forge));platform(at(L.fire));firePit(at(L.fire));vault(at(L.vault));
-  tent(at(L.tents).at(-14,-4,.79),'#709cbe');
-  tent(at(L.tents).at(17,0,.92),'#b77664');
-  for(const [x,y,s] of [[14,L.tents.y/PX+18,.65],[165,L.vault.y/PX+31,.54]])crystal(p.at(x,y,s),'#547e8e');
-  const [out,o]=mk(viewport*k,L.H*k);o.imageSmoothingEnabled=false;
-  o.drawImage(canvas,0,0,out.width,out.height);
-  return out;
+  g.drawImage(fire,0,0,canvas.width,canvas.height);
+  return canvas;
 }
 
 // Square-edged animated accents. Map block bounds to exact backing pixels.

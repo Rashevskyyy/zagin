@@ -16,7 +16,7 @@ import { drawMinesPixel } from './art/mines-pixel';
 import { drawMotes, spellLight } from './art/lighting';
 import { paintLedge, paintWings } from './art/arena';
 import * as ZC from './art/visuals';
-import {campLayout,paintCamp,drawCampFx,drawFlames,drawSmoke} from './art/camp';
+import {campLayout,paintCamp,campAssetsRevision,drawCampFx,drawFlames,drawSmoke} from './art/camp';
 import {CLASS_SPECS,SKILL_D,CLASS_IDS,CLS,ROLE_N,ROLE_RANK,SKILLS,ULTS,SPECS,DEF_SPEC,ROLE_POS,HDEF,ORDER,HOFF,ULT_N,SK,EDEF,ROOMS,DUNGEONS,THREAT,ELITE,OBJS,EVENTS,AFX,AFX_SLOTS,AFX_POOL,AFX_TOP,VAULT_T,DAILY,recPow,RAR,RX,RC,SLOTS,SLOT_N,NOUN,TRK,ADJ,GI,AFF,ASP,MYTH,EV_THREAT,EV_OPP} from './data';
 import {TALENTS,TAL_LV} from './data/talents';
 import {MASTERIES,masteryEligible,masteryFor} from './data/masteries';
@@ -422,7 +422,7 @@ function renderCamp(){if(!$('camp'))return;$('mats').innerHTML=matsTxt();
 function campHeroList(){const key=G.party.map(r=>r+tierOf((G.eq[r]||{}).armor)+tierOf((G.eq[r]||{}).weapon)+G.spec[r]).join('|')+'/'+(campL?campL.k.toFixed(2):1);if(key===campHK||!ZV)return;campHK=key;
   campHeroes=G.party.map((r,i)=>{const q=G.eq[r]||{},v=ZV.hero(r,tierOf(q.armor),tierOf(q.weapon),0.39*(campL?campL.k:1),(SPECS[G.spec[r]]||{}).wv||null);if(v.st)v.st.setAnimation(0,'idle',true).trackTime=Math.random()*2;else v.t=Math.random()*2;return{r,v,i}})}
 function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=renderDensity(innerWidth,innerHeight),dun=DUNGEONS.find(x=>x.id===G.dun)||DUNGEONS[0];
-  const key=[L.H.toFixed(2),L.gate.y.toFixed(2),L.tents.y.toFixed(2),campSc.toFixed(3),innerWidth,d,getJourneyRank()].join('/')+'/'+(G.tut?dun.c:'#5fe0e0');if(key!==campKey){campKey=key;campBg=paintCamp(L,campSc*d,G.tut?dun.c:'#5fe0e0',innerWidth/campSc,getJourneyRank())}
+  const key=[L.H.toFixed(2),L.gate.y.toFixed(2),L.tents.y.toFixed(2),campSc.toFixed(3),innerWidth,d,getJourneyRank(),campAssetsRevision()].join('/')+'/'+(G.tut?dun.c:'#5fe0e0');if(key!==campKey){campKey=key;campBg=paintCamp(L,campSc*d,G.tut?dun.c:'#5fe0e0',innerWidth/campSc,getJourneyRank())}
   campHeroList();
   ccx.setTransform(1,0,0,1,0,0);ccx.drawImage(campBg,0,0);ccx.setTransform(campSc*d,0,0,campSc*d,campOx*d,0);ZV.pxUnit(campSc*d);
   const hx=(dun.c.match(/\w\w/g)||['5f','e0','e0']).map(h=>parseInt(h,16)).join(',');

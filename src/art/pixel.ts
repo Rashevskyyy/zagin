@@ -2,16 +2,14 @@
 /* Pixel-art characters from PixelLab exports (tools/pack_px.py -> src/art/px).
    Same surface as the Spine visuals (setBase / act / die / revive / tick / draw / tip / portrait),
    so a class switches to pixel art just by having an entry in PX_SETS. */
-import { PX_SETS as LAB_PX } from './px/manifest';
 import { CRISP_CAST } from './px/crisp-cast';
-import { RUNE_PX } from './px/runesmith';
-import { REFERENCE_PX } from './px/reference';
+import { PIXELLAB_CLASSES } from './px/lab-heroes';
 import { TEMPLE_ENEMIES } from './px/temple-enemies';
 import { CRYPT_ENEMIES } from './px/crypt-enemies';
 import { EXTRA_ENEMIES } from './px/extra-enemies';
-// Keep the original playable cast; native-grid enemy atlases are independent of hero sprites.
+// Native PixelLab class exports are independent of the legacy enemy atlases.
 const MINE_CAST = Object.fromEntries(Object.entries(CRISP_CAST).filter(([name]) => name.startsWith('mine-')));
-const PX_SETS = { ...LAB_PX, ...MINE_CAST, ...TEMPLE_ENEMIES, ...CRYPT_ENEMIES, ...EXTRA_ENEMIES, ...REFERENCE_PX, rune:RUNE_PX };
+const PX_SETS = { ...MINE_CAST, ...TEMPLE_ENEMIES, ...CRYPT_ENEMIES, ...EXTRA_ENEMIES, ...PIXELLAB_CLASSES };
 
 const imgs = {}, sheets = {}, flashes = {};
 function load(name) {
