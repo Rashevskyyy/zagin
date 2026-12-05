@@ -80,3 +80,5 @@
   #spots .spot .zpl-spot{width:28px;height:28px}
   #camp .camp-title small{font-size:13px}
 }
+
+.gear-card img{object-fit:contain;box-sizing:border-box;padding:2px}

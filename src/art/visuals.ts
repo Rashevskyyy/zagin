@@ -76,7 +76,7 @@ function spineHero(cls, armorTier = 0, weaponTier = 0, sc = 0.36, vr = null) {
   const v = vis(sk, new spine.AnimationState(HSD), sc, 236, 'hum', cls); v.vr = vr; v.st.setAnimation(0, 'idle', true).trackTime = Math.random(); return v;
 }
 const TOPS = { sham: 270, priest: 262, naga: 266, siren: 246, necro: 258, lord: 272, deep: 248, ghost: 250, exec: 244 };
-const NATIVE_ENEMY_SCALE={fore:.48,crys:.17,deep:.32,siren:.33,netter:.31,turtle:.44,priest:.47,naga:.60,
+const NATIVE_ENEMY_SCALE={boss:.46,fore:.48,crys:.17,deep:.32,siren:.33,netter:.31,turtle:.44,priest:.47,naga:.60,
   skel:.32,necro:.34,ghost:.31,ghoul:.44,exec:.48,lord:.60,goblin:.28,wolf:.15};
 function enemy(cls, sc, source = null, zone = null) {
   const key=(zone==='temple'||zone==='crypt'?zone:'mine')+'-'+source;

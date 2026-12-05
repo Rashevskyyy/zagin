@@ -1,5 +1,4 @@
-import { drawTemplePixel } from './art/temple-pixel';
-import { drawCryptPixel } from './art/crypt-pixel';
+import { arenaAssetsRevision, arenaUrl, drawArenaSprite } from './art/world-pixellab/arena-sprites';
 import { buildCryptRoute } from './data/crypt-route';
 import { STORY, FINALE_REWARD, storyCount, storyAdvance } from './data/campaign';
 import { paintTempleWave,paintTempleBubble,paintTempleCue,paintTempleHits } from './art/temple-combat';
@@ -10,13 +9,11 @@ import { ULT_CHARGE_SECONDS, PARTY_CARD_HEIGHT, paintCardsBase, paintPartyCard, 
 import { battleGrid, crystalFX, crystalGround } from './art/battle-pixels';
 import { ULT_VFX } from './art/ultimate-vfx';
 import { drawCrystalZone, drawCrystalCall, crystalFracture } from './art/crystal-encounter';
-import { drawMinesPixel } from './art/mines-pixel';
 // @ts-nocheck
 // Game: items, save, camp UI, combat simulation, rendering, input.
 import { drawMotes, spellLight } from './art/lighting';
-import { paintLedge, paintWings } from './art/arena';
 import * as ZC from './art/visuals';
-import {campLayout,paintCamp,campAssetsRevision,drawCampFx,drawFlames,drawSmoke} from './art/camp';
+import {campLayout,paintCamp,campAssetsRevision,drawFlames,drawSmoke} from './art/camp';
 import {CLASS_SPECS,SKILL_D,CLASS_IDS,CLS,ROLE_N,ROLE_RANK,SKILLS,ULTS,SPECS,DEF_SPEC,ROLE_POS,HDEF,ORDER,HOFF,ULT_N,SK,EDEF,ROOMS,DUNGEONS,THREAT,ELITE,OBJS,EVENTS,AFX,AFX_SLOTS,AFX_POOL,AFX_TOP,VAULT_T,DAILY,recPow,RAR,RX,RC,SLOTS,SLOT_N,NOUN,TRK,ADJ,GI,AFF,ASP,MYTH,EV_THREAT,EV_OPP} from './data';
 import {TALENTS,TAL_LV} from './data/talents';
 import {MASTERIES,masteryEligible,masteryFor} from './data/masteries';
@@ -425,11 +422,9 @@ function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=r
   const key=[L.H.toFixed(2),L.gate.y.toFixed(2),L.tents.y.toFixed(2),campSc.toFixed(3),innerWidth,d,getJourneyRank(),campAssetsRevision()].join('/')+'/'+(G.tut?dun.c:'#5fe0e0');if(key!==campKey){campKey=key;campBg=paintCamp(L,campSc*d,G.tut?dun.c:'#5fe0e0',innerWidth/campSc,getJourneyRank())}
   campHeroList();
   ccx.setTransform(1,0,0,1,0,0);ccx.drawImage(campBg,0,0);ccx.setTransform(campSc*d,0,0,campSc*d,campOx*d,0);ZV.pxUnit(campSc*d);
-  const hx=(dun.c.match(/\w\w/g)||['5f','e0','e0']).map(h=>parseInt(h,16)).join(',');
-  drawCampFx(ccx,L,campT,{portal:G.tut?hx:'95,224,224',vault:vaultReady()});
   // sparks and chimney smoke
   if(Math.random()<dt*14)campSparks.push({x:L.fire.x+rand(-14,14),y:L.fire.y-30*L.k,vx:rand(-12,12),vy:rand(-90,-50),t:0,l:rand(0.6,1.2)});
-  if(Math.random()<dt*2.2)campSmoke.push({x:L.forge.x+46*L.k,y:L.forge.y-176*L.k,r:rand(6,10),t:0,l:rand(2.5,3.5)});
+  if(Math.random()<dt*2.2)campSmoke.push({x:L.forge.x-11*L.k,y:L.forge.y-L.forge.h*.77,r:rand(6,10),t:0,l:rand(2.5,3.5)});
   for(const p of campSparks){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt}campSparks=campSparks.filter(p=>p.t<p.l);
   for(const p of campSmoke){p.t+=dt;p.y-=18*dt;p.x+=6*dt;p.r+=5*dt}campSmoke=campSmoke.filter(p=>p.t<p.l);
   drawSmoke(ccx,L,campSmoke);
@@ -450,17 +445,7 @@ $('clean2').addEventListener('click',cleanBag);
 $('devDay').addEventListener('click',()=>{G.dev.off=(G.dev.off||0)+1;save();renderHub();toast('Календар гри: +1 день')});
 $('devWeek').addEventListener('click',()=>{G.dev.off=(G.dev.off||0)+7;save();renderHub();toast('Календар гри: +1 тиждень')});
 $('devReset').addEventListener('click',()=>{G.dev.off=0;save();renderHub();toast('Календар гри: справжня дата')});
-const dunArt={};
-function dunBg(id){if(!ZV)return'';if(dunArt[id])return dunArt[id];try{
-  const area={x:0,y:0,w:W,h:1000};
-  let c;
-  c=document.createElement('canvas');c.width=Math.ceil(W*.25);c.height=250;
-  const g=c.getContext('2d');g.scale(.25,.25);
-  if(id==='mines')drawMinesPixel(g,W,1000,area,true,4);
-  else if(id==='temple')drawTemplePixel(g,W,1000,area,4);
-  else drawCryptPixel(g,W,1000,area,true,4);
-  dunArt[id]=c.toDataURL('image/jpeg',.84);
-}catch(_){dunArt[id]=''}return dunArt[id]}
+function dunBg(id){return arenaUrl(id)}
 function renderDuns(){const d0=DUNGEONS.find(d=>d.id===G.dun)||DUNGEONS[0];
   $('duns').innerHTML=DUNGEONS.map(d=>{const b=G.best[d.id],lock=!G.tut&&d.id!=='mines',on=(G.tut?d.id===G.dun:d.id==='mines'),bg=dunBg(d.id);
     return`<button class="dun" type="button" role="radio" aria-checked="${on}" data-d="${d.id}" style="--dc:${d.c};${bg?`background-image:url(${bg})`:''}"${lock?' disabled':''}><i></i><b>${d.n}</b><small>${EDEF[d.boss].n}</small>${lock?'<span class="rec">після навчання</span>':b?'<span class="rec">★ '+b.L+(b.timed?' ✓':'')+'</span>':''}</button>`}).join('');
@@ -473,7 +458,7 @@ $('party').addEventListener('click',e=>{const b=e.target.closest('.hero');if(b){
 $('clean').addEventListener('click',cleanBag);
 $('back').addEventListener('click',()=>openPanel('heroes'));
 const trkNoun=it=>it.noun||(TRK.find(([n])=>String(it.name).includes(n))||['Оберіг'])[0];
-function iconFor(it,size){if(!ZV||!it)return'';try{return ZV.itemIcon(it.slot,it.h==='rune'?'seer':it.h,tierOf(it),it.slot==='trinket'?trkNoun(it):null,(SPECS[G.spec[it.h]]||{}).wv||null,size||112)}catch(_){return''}}
+function iconFor(it,size){if(!ZV||!it)return'';try{return ZV.itemIcon(it.slot,it.h,tierOf(it),it.slot==='trinket'?trkNoun(it):null,(SPECS[G.spec[it.h]]||{}).wv||null,size||112)}catch(_){return''}}
 function itemCard(it,mode,cls,delay){
   const R=RAR[RX(it.r)],ei=Math.round(eip(it)),base=it.slot==='weapon'?`Шкода зброї ×${fmtStat(eip(it)/100,2)}`:it.slot==='armor'?`Запас здоров’я ×${fmtStat(eip(it)/100,2)}`:'';
   const cmp=mode==='bag'||mode==='view'?cmpHtml(it,mode==='bag'):'';
@@ -1935,37 +1920,18 @@ const tele=f=>`rgba(255,77,94,${0.14+0.12*f})`;
 function drawField(){
   const left=-ox/sc-10, right=W+ox/sc+10, top=-oy/sc-10, bottom=H+oy/sc+10;
   const height=bottom-top;
-  if(ZV){
-    const minesBoss=S.dun==='mines'&&S.room===S.rooms.length-1;
-    const key=[H,left,right,top,bottom,sc,dpr,S.dun,minesBoss,S.room,S.rooms[S.room]?.beat].join('/');
-    if(!floorCv||floorKey!==key){
-      const scale=Math.min(sc*dpr,2);
-      const canvas=document.createElement('canvas');
-      canvas.width=Math.ceil((right-left)*scale);canvas.height=Math.ceil(height*scale);
-      const field=canvas.getContext('2d');
-      field.setTransform(scale,0,0,scale,-left*scale,-top*scale);
-      field.save();field.translate(0,top);
-      const area={x:-4,y:-4,w:W+8,h:height+8};
-      if(S.dun==='mines')drawMinesPixel(field,W,height,area,minesBoss,S.room,S.rooms[S.room]?.beat);
-      else if(S.dun==='temple')drawTemplePixel(field,W,height,area,S.room);
-      else drawCryptPixel(field,W,height,area,S.room===S.rooms.length-1,S.room);
-      field.restore();
-      paintWings(field,left,right,top,bottom,W);
-      paintLedge(field,left,right,CARD.y-12,bottom);
-      const shade=field.createLinearGradient(0,top,0,100);
-      shade.addColorStop(0,'rgba(9,12,17,.85)');shade.addColorStop(1,'rgba(9,12,17,0)');
-      field.fillStyle=shade;field.fillRect(left,top,right-left,100-top);
-      floorCv=canvas;floorKey=key;
-    }
-    cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(floorCv,left,top,right-left,height);cx.restore();
-  }else{
-    cx.fillStyle=S.dun==='temple'?'#213944':S.dun==='crypt'?'#302b39':'#31283d';
-    cx.fillRect(0,top,W,height);
-    cx.fillStyle='rgba(0,0,0,.10)';
-    for(let y=BF.y;y<bottom;y+=42)for(let x=(Math.floor(y/42)%2)*38;x<W;x+=76)cx.fillRect(x,y,74,40);
-    paintWings(cx,left,right,top,bottom,W);
-    paintLedge(cx,left,right,CARD.y-12,bottom);
+  if(typeof document.createElement!=='function')return;
+  const key=[H,left,right,top,bottom,sc,dpr,S.dun,S.room%2,arenaAssetsRevision()].join('/');
+  if(!floorCv||floorKey!==key){
+    const scale=Math.min(sc*dpr,2);
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.ceil((right-left)*scale));canvas.height=Math.max(1,Math.ceil(height*scale));
+    const field=canvas.getContext('2d');
+    field.setTransform(scale,0,0,scale,-left*scale,-top*scale);
+    drawArenaSprite(field,S.dun,{left,right,top,bottom,walkTop:BF.y+50,width:W},S.room);
+    floorCv=canvas;floorKey=key;
   }
+  cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(floorCv,left,top,right-left,height);cx.restore();
   drawMotes(cx,S.dun,top,height,S.t);
   for(const fire of S.fires)if(!fire.frost)spellLight(cx,fire.x,fire.y,fire.r*1.35,.20);
   for(const light of S.vx){

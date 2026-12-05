@@ -7,3 +7,16 @@
 - The camp layout, hover and touch targets, ordering and responsive transforms
   are runtime logic. The dynamic firepit and feedback effects are not part of
   this static scenery export.
+
+## Courtyard, dungeons, equipment and effects
+
+- `courtyard.png` is a single original PixelLab Creator scene replacing the
+  old camp collage. The layout maps gameplay hit areas to landmarks in the PNG.
+- `mines-room.png`, `temple-room.png`, `crypt-room.png` are original
+  PixelLab Creator arena backgrounds. Layout and collision geometry are unchanged.
+- `fire-sheet.png`, `gear-sheet.png`, and `fx-sheet.png` are original
+  sheets. Corresponding folders contain unchanged crops made with
+  `tools/pack_pixellab_props.py`. Motion and event timing remain game code.
+- Three animated dungeon boss atlases live in `src/art/px/lab-bosses`,
+  packed from PixelLab's native 96 px character exports using
+  `tools/pack_pixellab_bosses.py`.
