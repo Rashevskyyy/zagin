@@ -22,7 +22,7 @@ with sync_playwright() as pw:
         page.wait_for_function("() => __T.ZV()")
         page.locator("#spots [data-p=heroes]").click()
         fits(page,"#heroes")
-        assert page.locator("#party .hero").count()==6
+        assert page.locator("#party .hero").count()==7
         page.locator("#party [data-h=tank]").click()
         sheet = page.locator("#sheet")
         assert sheet.is_visible() and page.locator("#shPt").is_visible()

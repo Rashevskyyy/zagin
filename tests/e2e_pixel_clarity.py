@@ -25,11 +25,11 @@ with sync_playwright() as pw:
           const soft=Array.from(pixels).some((a,i)=>i%4===3&&a!==0&&a!==255);
           return [im.naturalWidth,im.offsetWidth,getComputedStyle(im).imageRendering,soft];
         })""")
-        assert len(portraits) == 6, portraits
+        assert len(portraits) == 7, portraits
         assert all(w == int(width*dpr + .5) and style == "pixelated" and not soft for w, width, style, soft in portraits), portraits
         assert not errors, errors
         if dpr in (1.25,3):
             OUT.mkdir(parents=True, exist_ok=True)
             page.screenshot(path=OUT / f"roster-{dpr}.png")
         page.close()
-    print("Crisp native portrait edges, 6 heroes at 100%, 125%, 150%, 200% and 300% DPI")
+    print("Crisp native portrait edges, 7 heroes at 100%, 125%, 150%, 200% and 300% DPI")

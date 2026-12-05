@@ -1,3 +1,4 @@
+import { RUNE_TALENTS } from './runesmith';
 // @ts-nocheck
 // Three exclusive choices per tier. Indices stay stable for existing saves.
 // fx is reserved for tuning skills with a specific combat hook.
@@ -8,6 +9,7 @@ const T = (id, n, d, fx = {}, flag = null, icon = null) => ({ id, n, d, fx, flag
 const ULTC = id => T(id, 'Унісон', 'Ульта союзника дає цьому герою 25% заряду. Раз за кімнату.', {}, 'unison', 'spark');
 const KICK = id => T(id, 'Пильність', 'Коли герой перериває закляття, обидві його здібності готові знову.', {}, 'kickReset', 'spark');
 export const TALENTS = {
+  ...RUNE_TALENTS,
   'tank.def': [
     [T('def_heavy', 'Глухий удар', 'Удар щитом оглушує також звичайних ворогів біля цілі.', {}, 'bashPulse', 'wave'),
      T('def_tough', 'Підставити щит', 'Частково блокує удар, що залишив би союзнику менше 35% здоров’я. Раз за кімнату.', {}, 'intercept', 'shield'),

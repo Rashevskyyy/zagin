@@ -60,7 +60,7 @@ with sync_playwright() as pw:
         assert page.locator("#draftOverlay").is_visible()
         assert page.locator(".boon").count()==2
         page.locator('[data-boon="shell"]').click()
-        page.evaluate("""() => {const X=__T,S=X.getS();S.room=4;X.spawnRoom();testFrames(1)}""")
+        page.evaluate("""() => {const X=__T,S=X.getS();S.room=S.rooms.length-1;X.spawnRoom();testFrames(1)}""")
         assert page.evaluate("__T.getS().heroes.every(h=>h.shield>=h.max*.26)")
         page.evaluate("""() => {
           const X=__T,S=X.getS(),boss=S.enemies.find(e=>e.d.boss);

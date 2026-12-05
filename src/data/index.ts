@@ -1,3 +1,4 @@
+import {RUNE_CLASS,RUNE_SPECS,RUNE_SKILLS,RUNE_SKILL_D,RUNE_ULTS} from './runesmith';
 // @ts-nocheck
 // Game data: heroes, skills, enemies, rooms, affixes, loot tables.
 /* ================= heroes & enemies ================= */
@@ -118,16 +119,16 @@ export const recPow=L=>Math.round(100*Math.pow(1.1,Math.min(L,12)-1));
 export const RAR=[{id:'w',n:'Звичайна',c:'#b9b4c9'},{id:'g',n:'Незвичайна',c:'#62d26f'},{id:'b',n:'Рідкісна',c:'#4ea6ff'},{id:'p',n:'Епічна',c:'#b97cff'},{id:'l',n:'Легендарна',c:'#ff9b2e'},{id:'m',n:'Міфічна',c:'#ff4f8b'}];
 export const RX=id=>RAR.findIndex(r=>r.id===id),RC=id=>RAR[RX(id)].c;
 export const SLOTS=['weapon','armor','trinket'],SLOT_N={weapon:'Зброя',armor:'Броня',trinket:'Прикраса'};
-export const NOUN={weapon:{tank:['Меч','m'],heal:['Посох','m'],rogue:['Кинджали','p'],hunt:['Лук','m'],mage:['Жезл','m'],seer:['Булава','f']},
-  armor:{tank:['Нагрудник','m'],heal:['Ряса','f'],rogue:['Куртка','f'],hunt:['Кольчуга','f'],mage:['Мантія','f'],seer:['Кожух','m']}};
+export const NOUN={weapon:{tank:['Меч','m'],heal:['Посох','m'],rogue:['Кинджали','p'],hunt:['Лук','m'],mage:['Жезл','m'],seer:['Булава','f'],rune:['Різець','m']},
+  armor:{tank:['Нагрудник','m'],heal:['Ряса','f'],rogue:['Куртка','f'],hunt:['Кольчуга','f'],mage:['Мантія','f'],seer:['Кожух','m'],rune:['Куртка','f']}};
 export const TRK=[['Амулет','m'],['Перстень','m'],['Оберіг','m'],['Підвіска','f']];
 export const ADJ=[['Міцний','Міцна','Міцні'],['Гострий','Гостра','Гострі'],['Кришталевий','Кришталева','Кришталеві'],['Гірський','Гірська','Гірські'],['Тіньовий','Тіньова','Тіньові'],['Древній','Древня','Древні'],['Рунічний','Рунічна','Рунічні'],['Загартований','Загартована','Загартовані']];
 export const GI={m:0,f:1,p:2};
 export const AFF=[
  {k:'dmg',t:'+{v}% урону',a:5,b:12},{k:'aspd',t:'+{v}% швидкості атаки',a:4,b:10},{k:'crit',t:'+{v}% шансу криту',a:3,b:7},
  {k:'critd',t:'+{v}% урону криту',a:10,b:25},{k:'hp',t:'+{v}% здоров\'я',a:5,b:12},{k:'dr',t:'−{v}% вхідного урону',a:3,b:7},
- {k:'heal',t:'+{v}% лікування',a:6,b:14,only:['heal','seer']},{k:'ult',t:'+{v}% швидкості ульти',a:8,b:18},
- {k:'kick',t:'−{v}% кулдауну перериву',a:8,b:18,only:['tank','rogue','hunt','seer']},{k:'boss',t:'+{v}% урону по босах',a:6,b:15},
+ {k:'heal',t:'+{v}% лікування',a:6,b:14,only:['heal','seer','rune']},{k:'ult',t:'+{v}% швидкості ульти',a:8,b:18},
+ {k:'kick',t:'−{v}% кулдауну перериву',a:8,b:18,only:['tank','rogue','hunt','seer','rune']},{k:'boss',t:'+{v}% урону по босах',a:6,b:15},
  {k:'exec',t:'+{v}% урону по ослабленим (<35% HP)',a:8,b:18},{k:'leech',t:'{v}% урону лікує',a:1,b:3}];
 export const ASP=[
  {id:'bedrock',h:'seer',g:'Скелі-основи',d:'Кам\'яна шкіра дає на 50% більший щит'},
@@ -163,12 +164,12 @@ export const MYTH=[
 
 /* ---------- classes & specs ---------- */
 // A class owns gear and look; a spec sets the role (tank/heal/mdps/rdps), stats, basic attack, skills and ult.
-export const CLASS_IDS=['tank','heal','rogue','hunt','mage','seer'];
-export const CLS={tank:{n:'Страж',l:'С',c:'#6f8fd8'},heal:{n:'Жриця',l:'Ж',c:'#f2dc8a'},rogue:{n:'Тінь',l:'Т',c:'#b36cf0'},hunt:{n:'Лучниця',l:'Л',c:'#6fd48a'},mage:{n:'Маг',l:'М',c:'#ff8a4a'},seer:{n:'Відун',l:'В',c:'#5fd0b4'}};
+export const CLASS_IDS=['tank','heal','rogue','hunt','mage','seer','rune'];
+export const CLS={tank:{n:'Страж',l:'С',c:'#6f8fd8'},heal:{n:'Жриця',l:'Ж',c:'#f2dc8a'},rogue:{n:'Тінь',l:'Т',c:'#b36cf0'},hunt:{n:'Лучниця',l:'Л',c:'#6fd48a'},mage:{n:'Маг',l:'М',c:'#ff8a4a'},seer:{n:'Відун',l:'В',c:'#5fd0b4'},rune:RUNE_CLASS};
 export const ROLE_N={tank:'Танк',heal:'Хіл',mdps:'Ближній',rdps:'Дальній'};
 export const ROLE_RANK={tank:0,heal:1,mdps:2,rdps:3};
 export const SKILLS={};for(const r in SK)for(const s of SK[r])SKILLS[s.id]=s;
-Object.assign(SKILLS,{
+Object.assign(SKILLS,RUNE_SKILLS,{
  cleave:{id:'cleave',n:'Розлам',s:'Розлам',cd:7},thirst:{id:'thirst',n:'Кровожерність',s:'Кровожер.',cd:9},
  smite:{id:'smite',n:'Кара',s:'Кара',cd:6},penance:{id:'penance',n:'Покаяння',s:'Покаяння',cd:10},
  twin:{id:'twin',n:'Подвійний удар',s:'Подвійний',cd:6},step:{id:'step',n:'Тіньовий крок',s:'Крок',cd:10},
@@ -176,19 +177,20 @@ Object.assign(SKILLS,{
  ignite:{id:'ignite',n:'Займання',s:'Займання',cd:7},blizzard:{id:'blizzard',n:'Буран',s:'Буран',cd:12},
  stoneskin:{id:'stoneskin',n:'Кам\'яна шкіра',s:'Кам. шкіра',cd:10},earthtotem:{id:'earthtotem',n:'Тотем землі',s:'Тотем землі',cd:14},
  tide:{id:'tide',n:'Приплив',s:'Приплив',cd:8},springtotem:{id:'springtotem',n:'Тотем джерела',s:'Тотем джерела',cd:14}});
-export const SKILL_D={bash:'Удар щитом ×2, оглушує',wrath:'Провокує ворогів поруч, Страж отримує −20% урону',pws:'Щит на 25% здоров\'я найслабшому',renew:'Лікування з часом усьому загону',
+export const SKILL_D={...RUNE_SKILL_D,bash:'Удар щитом ×2, оглушує',wrath:'Провокує ворогів поруч, Страж отримує −20% урону',pws:'Щит на 25% здоров\'я найслабшому',renew:'Лікування з часом усьому загону',
  blade:'Отруйний удар ×2.5',fan:'Кинджали по всіх поруч ×1.2',aimed:'Прицільний постріл ×3',multi:'Стріли до 4 цілей',frost:'Крижана стріла ×1.8 і сповільнення',blast:'Вогняний вибух ×2 по зоні',
  cleave:'Удар по цілі й усіх поруч ×1.6',thirst:'Удар ×2.6, лікує на 35% завданого',smite:'Святий удар ×2.8',penance:'Удар ×1.8 і лікування загону на 6%',
  twin:'Два швидкі удари ×1.5',step:'Стрибок за спину цілі, гарантований крит ×2.5',sic:'Вовк кидається на ціль: ×3 і оглушення',bestial:'Вовк атакує вдвічі швидше 6 с',
  ignite:'Підпал цілі: ×2.4 за 6 с',blizzard:'Зона криги 4 с: урон і сповільнення',
  stoneskin:'Щит на 30% здоров\'я собі й провокація ворогів поруч',earthtotem:'Тотем 8 с: провокує ворогів, загін отримує −20% урону',
  tide:'Сильне лікування найслабшому (45% здоров\'я)',springtotem:'Тотем 8 с лікує весь загін'};
-export const ULTS={wall:{n:'Стіна щитів',d:'−50% урону загону 6 с'},hymn:{n:'Гімн',d:'Лікує весь загін 3 с'},flurry:{n:'Шквал',d:'Б\'є вдвічі швидше 5 с'},volley:{n:'Залп',d:'Дощ із 7 стріл'},meteor:{n:'Метеор',d:'Вибух по скупченню ворогів'},
+export const ULTS={...RUNE_ULTS,wall:{n:'Стіна щитів',d:'−50% урону загону 6 с'},hymn:{n:'Гімн',d:'Лікує весь загін 3 с'},flurry:{n:'Шквал',d:'Б\'є вдвічі швидше 5 с'},volley:{n:'Залп',d:'Дощ із 7 стріл'},meteor:{n:'Метеор',d:'Вибух по скупченню ворогів'},
  berserk:{n:'Берсерк',d:'+60% урону й швидкості атаки 8 с'},sunflare:{n:'Сонячний спалах',d:'Урон по ворогах біля цілі й лікування загону'},deathmark:{n:'Мітка смерті',d:'Ціль отримує +50% урону 6 с'},
  pack:{n:'Зграя',d:'Ще два вовки на 8 с'},freeze:{n:'Заморожування',d:'Вороги заморожені 3 с, бос сповільнений'},
  mountain:{n:'Гора',d:'Відун кам\'яніє: −70% урону 6 с і провокує всіх'},downpour:{n:'Злива',d:'Лікує загін на 35% і знімає страх'}};
 const st=k=>{const{n,l,c,...rest}=HDEF[k];return rest};
 export const SPECS={
+ ...RUNE_SPECS,
  'tank.def':{cls:'tank',n:'Оборона',R:'tank',atk:'melee',sk:['bash','wrath'],ult:'wall',...st('tank')},
  'heal.light':{cls:'heal',n:'Світло',R:'heal',atk:'holy',sk:['pws','renew'],ult:'hymn',...st('heal')},
  'rogue.poison':{cls:'rogue',n:'Отрута',R:'mdps',atk:'melee',sk:['blade','fan'],ult:'flurry',...st('rogue')},
@@ -202,6 +204,6 @@ export const SPECS={
  'seer.spring':{cls:'seer',n:'Джерело',R:'heal',atk:'holy',sk:['tide','springtotem'],ult:'downpour',wv:'spring',hp:330,dmg:6,cd:1.45,range:220,speed:115,heal:44,chain:true},
  'mage.frost':{cls:'mage',n:'Лід',R:'rdps',atk:'frost',sk:['frost','blizzard'],ult:'freeze',wv:'frost',hp:290,dmg:25,cd:1.45,range:260,speed:110},
 };
-export const DEF_SPEC={tank:'tank.def',heal:'heal.light',rogue:'rogue.poison',hunt:'hunt.marks',mage:'mage.fire',seer:'seer.stone'};
+export const DEF_SPEC={tank:'tank.def',heal:'heal.light',rogue:'rogue.poison',hunt:'hunt.marks',mage:'mage.fire',seer:'seer.stone',rune:'rune.sigil'};
 export const ROLE_POS={tank:[[270,188]],heal:[[270,58]],mdps:[[215,148],[325,152],[150,176]],rdps:[[165,83],[375,83],[100,122],[440,122]]};
 export const CLASS_SPECS={};for(const k in SPECS)(CLASS_SPECS[SPECS[k].cls]=CLASS_SPECS[SPECS[k].cls]||[]).push(k);

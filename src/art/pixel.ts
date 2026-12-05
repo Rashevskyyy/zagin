@@ -4,10 +4,11 @@
    so a class switches to pixel art just by having an entry in PX_SETS. */
 import { PX_SETS as LAB_PX } from './px/manifest';
 import { CRISP_CAST } from './px/crisp-cast';
+import { RUNE_PX } from './px/runesmith';
 import { REFERENCE_PX } from './px/reference';
 // Keep the original playable cast; the new native-grid atlas is only for Mines enemies.
 const MINE_CAST = Object.fromEntries(Object.entries(CRISP_CAST).filter(([name]) => name.startsWith('mine-')));
-const PX_SETS = { ...LAB_PX, ...MINE_CAST, ...REFERENCE_PX };
+const PX_SETS = { ...LAB_PX, ...MINE_CAST, ...REFERENCE_PX, rune:RUNE_PX };
 
 const imgs = {}, sheets = {}, flashes = {};
 function load(name) {

@@ -2,13 +2,16 @@
 // Tutorial and normal keys use the same order, but the tutorial has no elites
 // or competing loot event and uses the existing gentler combat multipliers.
 type Mob = [string,number,number,string[]?];
-type ObjectSpawn = {k:string;x:number;y:number};
+type ObjectSpawn = {k:string;x:number;y:number;choice?:'pump';choiceLabel?:string;shrineBuff?:'dmg'};
 type Room = {
-  n:string; goal:string; beat:'interrupt'|'flank'|'foreman'|'escape'|'boss';
-  mobs:Mob[]; obj:ObjectSpawn[]; ev?:'ambush'|'cave'; ev2?:'runner'|'chest'|'goblin';
-  wave?:string[]; flank?:number; raidRocks?:number;
+  n:string; goal:string; beat:'interrupt'|'flank'|'foreman'|'escape'|'pump'|'pass'|'boss';
+  mobs:Mob[]; obj:ObjectSpawn[]; ev?:'ambush'|'cave'; ev2?:'runner'|'chest'|'goblin'|'cave';
+  wave?:string[]; flank?:number; raidRocks?:number; scriptedAmbush?:boolean;
 };
 type Config = {seed:number;level:number;tutorial:boolean;bf:{x:number;y:number;w:number;h:number};elite:string[]};
+
+export const MINES_EXPANSION_LEVEL=3;
+export const MINES_EXPANSION_TIME=36;
 
 export function buildMinesRoute({seed,level,tutorial,bf,elite}:Config):Room[]{
   let q=(seed|0)||0x51c4b;
@@ -56,5 +59,24 @@ export function buildMinesRoute({seed,level,tutorial,bf,elite}:Config):Room[]{
     n:'Серце копалень',goal:'ФІНАЛЬНИЙ БІЙ',beat:'boss',mobs:[['boss',270,260]],
     obj:!tutorial&&roll()<.45?[crate('shrine',125,bf.y+bf.h-170)]:[],
   };
-  return [first,second,third,fourth,boss];
+  if(tutorial||level<MINES_EXPANSION_LEVEL)return [first,second,third,fourth,boss];
+
+  // Keep the old RNG draws first so the original encounters, boss and rematch seeds do not drift.
+  const pump:Room={
+    n:'Розвилка водовідливу',goal:'ОБЕРИ ОДНЕ: ЛІКУВАННЯ АБО СИЛА',beat:'pump',
+    mobs:[mob('crys',204,310),mob('brute',290,319),mob('caster',351,238)],
+    obj:[
+      {...crate('fountain',118,482),choice:'pump',choiceLabel:'ЛІКУВАННЯ'},
+      {...crate('shrine',422,482),choice:'pump',choiceLabel:'СИЛА',shrineBuff:'dmg'},
+    ],
+  };
+  if(harder)pump.mobs.push(mob('stalker',385,290));
+  const pass:Room={
+    n:'Кристалічний перевал',goal:'УХИЛИСЬ ВІД ОБВАЛУ Й СТЕЖ ЗА ФЛАНГОМ',beat:'pass',
+    mobs:[mob('big',304,290),mob('crys',218,313)],
+    obj:[],ev:'ambush',ev2:'cave',flank:side,scriptedAmbush:true,
+    wave:veterans?['stalker','brute','crys']:['stalker','crys'],
+    raidRocks:harder?2:1,
+  };
+  return [first,second,third,fourth,pump,pass,boss];
 }

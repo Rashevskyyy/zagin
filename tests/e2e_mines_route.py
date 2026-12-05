@@ -23,10 +23,10 @@ with sync_playwright() as pw:
     page.wait_for_function("() => __T.ZV()")
     route=page.evaluate("""() => {
       const X=__T,d=X.DUNGEONS[0],gen=(L,s,t=false)=>X.genRun(d,L,s,t);
-      const a=gen(3,68412),b=gen(3,68412),c=gen(8,124525),t=gen(1,123,true);
+      const a=gen(2,68412),b=gen(2,68412),c=gen(8,124525),t=gen(1,123,true);
       if(JSON.stringify(a)!==JSON.stringify(b))throw Error('seed drift');
       if(c[3].ev2==null||t[3].ev2||t.some(r=>r.mobs.some(m=>m[3])))throw Error('difficulty drift');
-      if(X.genRun(X.DUNGEONS[1],3,68412).some(r=>r.beat))throw Error('other dungeon was changed');
+      if(X.genRun(X.DUNGEONS[2],3,68412).some(r=>r.beat))throw Error('other dungeon was changed');
       return a.map(r=>r.beat);
     }""")
     assert route==["interrupt","flank","foreman","escape","boss"],route
@@ -78,7 +78,7 @@ with sync_playwright() as pw:
     page.touchscreen.tap(tgt["x"],tgt["y"])
     assert page.evaluate("""() => __T.getS().heroes.some(h=>h.mv)&&__T.getS().cmdCd>0""")
     assert page.evaluate("""() => {
-      const X=__T,S=X.getS();S.room=4;X.spawnRoom();testFrames(20);
+      const X=__T,S=X.getS();S.room=S.rooms.length-1;X.spawnRoom();testFrames(20);
       return S.enemies.some(e=>e.d.boss&&e.v)&&S.roomIntro.boss;
     }""")
     page.screenshot(path=OUT/"05-Crystalhorn.png")

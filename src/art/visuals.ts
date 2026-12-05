@@ -188,6 +188,13 @@ function breakPart(v, part) { if (v.isPx) return; if (v.cls !== 'boss') return; 
 const pcache = {};
 function portrait(cls, a, w, size = 96, vr = null) {
   if (hasPx(cls)) { const p = pxPortrait(cls, size); if (p) return p; }
+  if(!Object.hasOwn(CLASSES,cls)){
+    // A pixel-only class may be queried before the sheet has decoded; never enter a missing Spine rig.
+    const [c,g]=mk(size||48,size||48),u=Math.max(1,Math.floor(c.width/12)),x=Math.floor(c.width/2);
+    g.fillStyle='#21313c';g.fillRect(0,0,c.width,c.height);g.fillStyle='#92e5cc';
+    g.fillRect(x-u,2*u,2*u,8*u);g.fillRect(x-3*u,4*u,6*u,u);g.fillRect(x-3*u,7*u,6*u,u);
+    return c.toDataURL('image/png');
+  }
   size ||= 48;
   init(); const key = `${cls}-${a}-${w}-${size}-${vr}`; if (pcache[key]) return pcache[key];
   const v = spineHero(cls, a, w, 1, vr); v.st.setAnimation(0, 'idle', true); v.st.update(0); v.st.apply(v.sk);

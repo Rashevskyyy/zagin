@@ -92,7 +92,7 @@ with sync_playwright() as pw:
         page.evaluate("""() => {
           const X=__T,G=X.getG();G.tut=true;G.best.mines=null;G.minesJourney=0;G.maxLvl=1;
           X.start(1,{dun:'mines',seed:714});
-          const S=X.getS();S.room=4;X.spawnRoom();S.t=90;
+          const S=X.getS();S.room=S.rooms.length-1;X.spawnRoom();S.t=90;
           for(const e of S.enemies)X.dealDmg(e,e.hp+1,null,{nocrit:true,quiet:true});
           frames(80);
         }""")

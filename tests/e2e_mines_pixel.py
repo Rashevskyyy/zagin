@@ -25,7 +25,7 @@ def main():
         page.wait_for_function(
             "() => __T.ZV() && __T.ORDER.every(c => __T.ZV().hasPx(c))")
         page.wait_for_timeout(600)
-        assert page.evaluate("""() => __T.ORDER.length===6 &&
+        assert page.evaluate("""() => __T.ORDER.length===7 &&
           __T.ORDER.every(c => __T.ZV().hero(c).isPx &&
             __T.ZV().portrait(c,0,0,48).startsWith('data:image/png'))""")
         page.screenshot(path=OUT / "zagin-camp.png")

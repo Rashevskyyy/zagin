@@ -11,7 +11,8 @@ const PARTY={'tank.def':[['tank','heal','rogue','hunt','mage'],{}],'tank.fury':[
  'rogue.poison':[['tank','heal','rogue','hunt','mage'],{}],'rogue.blades':[['tank','heal','rogue','hunt','mage'],{}],
  'hunt.marks':[['tank','heal','rogue','hunt','mage'],{}],'hunt.beast':[['tank','heal','rogue','hunt','mage'],{}],
  'mage.fire':[['tank','heal','rogue','hunt','mage'],{}],'mage.frost':[['tank','heal','rogue','hunt','mage'],{}],
- 'seer.stone':[['seer','heal','rogue','hunt','mage'],{}],'seer.spring':[['tank','seer','rogue','hunt','mage'],{}]};
+ 'seer.stone':[['seer','heal','rogue','hunt','mage'],{}],'seer.spring':[['tank','seer','rogue','hunt','mage'],{}],
+ 'rune.sigil':[['tank','heal','rogue','hunt','rune'],{}], 'rune.vow':[['tank','rune','rogue','hunt','mage'],{}]};
 const TRACE={wrathDmg:'Відплата',bashShield:'Щитоносець (щит)',pwsHeal:'Світла відповідь',hymnShield:'Божественний щит (щит)',wallHeal:'Останній рубіж',atone:'Спокута',
  rot:'Гниття',flurryCleave:'Отруйний вихор',triple:'Третій удар',bleed:'Кровопускання',volleyFire:'Вогняні стріли',thorns:'Шипи'};
 function fight(spec,pick,secs){const cls=spec.split('.')[0],[party,extra]=PARTY[spec];G.party=party.slice();Object.assign(G.spec,{heal:'heal.light',tank:'tank.def',seer:'seer.stone'},extra,{[cls]:spec});
