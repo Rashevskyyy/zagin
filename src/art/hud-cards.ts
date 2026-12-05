@@ -1,4 +1,6 @@
 // Compact single-action party HUD. The charge preview and combat use one rate.
+import frameArt from './ui-pixellab/frame.png';
+import plateArt from './ui-pixellab/plate.png';
 export const ULT_CHARGE_SECONDS = 16;
 export const PARTY_CARD_HEIGHT = 90;
 const clamp = (x:number)=>Math.max(0,Math.min(1,x));
@@ -38,7 +40,22 @@ function surface(g:CanvasRenderingContext2D,b:Rect,r:number,color:string,line:st
   g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();
   g.fillStyle=color;g.fill();g.strokeStyle=line;g.lineWidth=1;g.stroke();
 }
+const loadPlate=(src:string)=>{
+  if(typeof Image==='undefined')return null;
+  const pic=new Image();pic.src=src;return pic;
+};
+const uiFrame=loadPlate(frameArt),uiPlate=loadPlate(plateArt);
+function sliceArt(g:CanvasRenderingContext2D,img:HTMLImageElement|null,b:Rect,s:number,d:number,fill=true){
+  if(!img?.complete||!img.naturalWidth)return false;
+  const dw=Math.min(d,Math.floor(b.w/2)-1,Math.floor(b.h/2)-1),sw=img.naturalWidth,sh=img.naturalHeight;
+  if(dw<=0||s*2>=Math.min(sw,sh))return false;
+  const col=[0,s,sw-s,sw],row=[0,s,sh-s,sh],dx=[b.x,b.x+dw,b.x+b.w-dw,b.x+b.w],dy=[b.y,b.y+dw,b.y+b.h-dw,b.y+b.h];
+  g.save();g.imageSmoothingEnabled=false;
+  for(let y=0;y<3;y++)for(let x=0;x<3;x++)if(fill||x!==1||y!==1)g.drawImage(img,col[x],row[y],col[x+1]-col[x],row[y+1]-row[y],dx[x],dy[y],dx[x+1]-dx[x],dy[y+1]-dy[y]);
+  g.restore();return true;
+}
 export function paintCardsBase(g:CanvasRenderingContext2D,b:Rect){
+  if(sliceArt(g,uiFrame,b,15,12))return;
   // A single shared frame; five cards do not each need a heavy bevel.
   surface(g,b,6,'#151921','#514a49');
   g.fillStyle='#25262e';g.fillRect(b.x+5,b.y+1,b.w-10,1);
@@ -68,6 +85,11 @@ export function paintPartyCard(g:CanvasRenderingContext2D,b:Rect,h:Hero,index:nu
   g.fillStyle=(h.skFlash?.some(t=>t>0)&&!dead)?h.d.c:'#35363d';g.fillRect(x+3,y+36,w-6,1);
   const border=ready?'#f3d09a':dead?'#3c313a':state.kind==='blocked'?'#6c5960':'#4d5366';
   surface(g,bt,4,ready?'#dfb369':dead?'#242029':'#202633',border);
+  if(!dead){
+    g.globalAlpha=ready?1:state.kind==='blocked'?.46:.66;
+    sliceArt(g,uiPlate,bt,9,7,false);
+    g.globalAlpha=1;
+  }
   if(!ready&&!dead&&state.charge>0){
     g.fillStyle=state.kind==='blocked'?'#7b6770':'#88babd';
     g.fillRect(bt.x+4,bt.y+bt.h-4,Math.round((bt.w-8)*state.charge),2);

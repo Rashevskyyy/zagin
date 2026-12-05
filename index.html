@@ -494,6 +494,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 #rStory.story-mines{border:0;background:none;margin:0;padding:0;font-size:12px}
 @media (max-height:640px){#rStory{padding:4px 8px;margin-bottom:0;font-size:12px}.rx-next:has(#rStory:not([hidden])) h3{display:none}}.rbtns #rStoryNext:not([hidden]):not([data-primary=true]){grid-column:auto}
 </style>
+<link rel="stylesheet" href="/src/art/ui-pixellab/skin.css">
 </head>
 <body>
 <canvas id="game" aria-label="Поле бою загону"></canvas>
@@ -504,7 +505,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="cbot"><nav id="spots" aria-label="Табір загону"></nav><button id="campGoal" type="button" aria-label="Відкрити Світло Брами"></button><button id="storyOpen" class="sm story-open" type="button">Кампанія · 0/3</button><div class="gorow"><button class="btn" id="goQuick" type="button">В данж</button><button class="sm ic" id="gateBtn" type="button" aria-label="Обрати данж і рівень">⇄</button></div></div>
 </div>
 
-<div class="screen" id="story"><div class="wrap story-wrap">
+<div class="screen zpl-screen" id="story"><div class="wrap story-wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <header class="story-heading"><small>КАМПАНІЯ ZAGIN</small><h2>Під згаслою Брамою</h2><p id="storySummary"></p></header>
 <div id="storyStages" aria-label="Розділи кампанії"></div>
@@ -512,7 +513,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <p class="story-note">Для кампанії не обов’язково вкладатися в таймер.</p>
 </div></div>
 
-<div class="screen" id="journey"><div class="wrap">
+<div class="screen zpl-screen" id="journey"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <h2>Світло Брами</h2>
 <p class="journey-intro">Запали три ліхтарі та стань Вартою Копалень. Наступний крок є в таборі. Немає щоденного ліміту чи плати за спробу.</p>
@@ -528,7 +529,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 </section>
 </div>
 
-<div class="screen" id="hub"><div class="wrap">
+<div class="screen zpl-screen" id="hub"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <div class="top"><h2 style="margin:0">Брама данжів</h2></div>
 <div class="dcard">
@@ -541,7 +542,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 </div>
 </div></div>
 
-<div class="screen" id="heroes"><div class="wrap">
+<div class="screen zpl-screen" id="heroes"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <div class="top"><h2 style="margin:0">Загін</h2><span class="pw" id="power2"></span></div>
 <p class="comp" id="comp"></p>
@@ -551,7 +552,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <span id="bagInfo" class="bag-count"></span>
 </div></div>
 
-<div class="screen" id="forge"><div class="wrap">
+<div class="screen zpl-screen" id="forge"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <div class="top"><h2 style="margin:0">Кузня</h2></div>
 <p class="mats" id="fgMats"></p>
@@ -562,13 +563,13 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <p class="note" id="fgInfo"></p>
 </div></div>
 
-<div class="screen" id="tasks"><div class="wrap">
+<div class="screen zpl-screen" id="tasks"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <h2 style="margin:0">Дошка завдань</h2><p class="tmr" id="tkTime"></p>
 <div id="tkList" class="tlist"></div>
 </div></div>
 
-<div class="screen" id="vault"><div class="wrap">
+<div class="screen zpl-screen" id="vault"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <h2 style="margin:0">Тижнева скарбниця</h2><p class="tmr" id="vtTime"></p>
 <div id="vtClaim"></div>
@@ -577,7 +578,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <p class="note">Щопонеділка — одна річ на вибір із відкритих комірок.</p>
 </div></div>
 
-<div class="screen" id="board"><div class="wrap">
+<div class="screen zpl-screen" id="board"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <div class="top"><h2 style="margin:0">Обеліск слави</h2><span class="pw" id="bdScore"></span></div>
 <div class="tagrow"><input id="tagIn" aria-label="Назва загону" maxlength="18" autocomplete="off" placeholder="Загін без назви"><button class="sm" id="tagSave" type="button">Зберегти</button></div>
@@ -586,7 +587,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <p class="note" id="bdNote"></p>
 </div></div>
 
-<div class="screen" id="opts"><div class="wrap">
+<div class="screen zpl-screen" id="opts"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <h2 style="margin:0">Налаштування</h2>
 <div class="btnrow"><button class="sm" id="sfxBtn" type="button">Звук: увімк.</button><button class="sm" id="musBtn" type="button">Музика: увімк.</button></div>
@@ -605,7 +606,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="btnrow"><button class="sm" id="devDay" type="button">Наступний день</button><button class="sm" id="devWeek" type="button">Наступний тиждень</button><button class="sm" id="devReset" type="button">Справжня дата</button></div></section>
 </div></div>
 
-<div class="screen" id="sheet"><div class="wrap">
+<div class="screen zpl-screen" id="sheet"><div class="wrap">
 <div class="hs-head"><button class="sm back" id="back" type="button">← Загін</button><button class="sm" id="shParty" type="button"></button></div>
 <header class="hs-hero"><img id="shPt" class="pt" alt="" hidden><div><div class="hs-kicker"><span id="shRole"></span><mark id="shPow"></mark></div><h2 id="shName"></h2></div></header>
 <div id="shSpec"></div>
@@ -624,7 +625,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 </section>
 </div></div>
 
-<div class="screen" id="res"><div class="wrap">
+<div class="screen zpl-screen" id="res"><div class="wrap">
 <nav class="tabs" aria-label="Звіт"><button class="sm" id="tbSummary" type="button">Підсумок</button><button class="sm" id="tbLoot" type="button">Здобич</button><button class="sm" id="tbLog" type="button">Розбір</button></nav>
 <section id="rOverview">
 <header id="rHead" class="rx-banner">
@@ -644,14 +645,14 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="peek-top"><h3 id="peekTitle">Спорядження</h3><button class="sm" id="peekClose" type="button" autofocus>Закрити</button></div>
 <div id="peekBody"></div></dialog>
 
-<div class="screen" id="codex"><div class="wrap">
+<div class="screen zpl-screen" id="codex"><div class="wrap">
 <button class="sm back" id="cxBack" type="button">← Табір</button>
 <div class="top"><h2 style="margin:0">Кодекс аспектів</h2><span class="pw" id="cxCount"></span></div>
 <p class="note">Розбери легендарну річ — її аспект потрапить сюди назавжди.</p>
 <div id="cxList" style="display:flex;flex-direction:column;gap:8px"></div>
 </div></div>
 
-<div class="screen" id="imp"><div class="wrap">
+<div class="screen zpl-screen" id="imp"><div class="wrap">
 <button class="sm back" id="impBack" type="button">← Назад</button>
 <h2 style="margin:0">Накласти аспект</h2>
 <p class="mats" id="impMats"></p>

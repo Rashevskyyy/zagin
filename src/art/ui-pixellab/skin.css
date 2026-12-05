@@ -1,0 +1,82 @@
+/* Art plates and icons are cut from original PixelLab exports, without repainting. */
+@font-face{
+  font-family:ZaginIron;
+  src:url('./zagin-iron.ttf') format('truetype');
+  font-weight:400 900;
+  font-display:swap
+}
+:root{
+  --pl-frame:url('./frame.png');
+  --pl-plate:url('./plate.png');
+  --pl-socket:url('./socket.png');
+  --pl-select:#a8e7de
+}
+#camp .camp-title small{font-family:ZaginIron,Rubik,sans-serif;font-size:17px;font-weight:700;letter-spacing:.11em;color:#e8c899;text-shadow:0 2px #121925}
+#camp .ctop{background:linear-gradient(180deg,#0d1624ef,#0d162400)}
+#camp #spots{
+  padding:0;gap:4px;
+  background:transparent;border:0;border-radius:0;box-shadow:none
+}
+#spots .spot{
+  flex-direction:column;justify-content:center;gap:1px;min-height:53px;padding:3px 4px;
+  border:0;border-radius:0;box-shadow:none;animation:none;
+  background:#111d298e;color:#f5e5c8;text-shadow:0 2px #100f17
+}
+#spots .spot:hover,#spots .spot:focus-visible{background:#263b4bde;color:#fff4d8}
+#spots .spot.hot{box-shadow:inset 0 -2px #ddbb78}
+#spots .spot .zpl-spot{
+  display:block;width:36px;height:34px;background-size:contain;background-repeat:no-repeat;background-position:center;
+  image-rendering:pixelated;filter:drop-shadow(0 2px #0e121c);flex:none
+}
+#spots .spot .zpl-spot[data-icon=gate]{background-image:url('./gate.png')}
+#spots .spot .zpl-spot[data-icon=heroes]{background-image:url('./heroes.png')}
+#spots .spot .zpl-spot[data-icon=forge]{background-image:url('./forge.png')}
+#spots .spot .zpl-spot[data-icon=board]{background-image:url('./board.png')}
+#spots .spot .zpl-spot[data-icon=vault]{background-image:url('./vault.png')}
+#spots .spot .zpl-spot[data-icon=obelisk]{background-image:url('./obelisk.png')}
+#spots .spot .bd{width:7px;height:7px;background:#ffe0a2;box-shadow:0 0 0 1px #684a2d}
+#camp #goQuick,#camp #goQuick:hover,.zpl-screen .btn,#res .rbtns button[data-primary=true]{
+  border-radius:0;border:1px solid transparent;
+  border-image:var(--pl-plate) 10 fill / 12px stretch;
+  background:#462f22;color:#fff4d2;
+  box-shadow:none;text-shadow:0 1px 2px #1a1618;
+}
+#camp #goQuick:active,.zpl-screen .btn:active,#res .rbtns button[data-primary=true]:active{transform:translateY(1px);filter:brightness(.93);box-shadow:none}
+#camp :is(#optBtn,#gateBtn),.zpl-screen :is(.lvl button,.ic){
+  border:1px solid transparent;
+  border-radius:0;
+  border-image:var(--pl-socket) 9 / 8px stretch;
+  background:#17232e;
+  image-rendering:pixelated;box-shadow:none
+}
+#camp #campGoal,#camp #storyOpen{
+  border-radius:0;
+  border:1px solid transparent;
+  border-image:var(--pl-frame) 15 fill / 8px stretch;
+  background:#14232e;
+  box-shadow:none
+}
+.zpl-screen :is(.dcard,.fgrid .tile,.story-heading,.journey-row,.task,.vslot),
+#sheet .hs-hero,#sheet :is(.tal,.spec),#res :is(.rx-banner,.rx-next),#draftOverlay .draft-panel,#peek{
+  border:1px solid transparent;
+  border-image:var(--pl-frame) 15 fill / 9px stretch;
+  border-radius:0;box-shadow:none;
+  background-color:#14222c
+}
+.zpl-screen .dun{border-radius:0}
+.zpl-screen .dun[aria-checked=true]{box-shadow:0 0 0 2px var(--dc),inset 0 -3px var(--dc)}
+.zpl-screen .dun i{height:3px}
+#heroes .hero{border-radius:0;background:#192733}
+#sheet :is(.hs-tier,.gear-card),#res .gear-card{border-radius:0}
+#sheet .gear-card img,#res .gear-card img{
+  background-color:#18232c;image-rendering:pixelated;
+  outline:1px solid #6f563d;outline-offset:-1px
+}
+#sheet .hs-tier[aria-pressed=true],#sheet .tal[aria-pressed=true]{box-shadow:inset 0 -3px #8dd4cf}
+#lvN{font-family:ZaginIron,Rubik,sans-serif;font-weight:700}
+.zpl-screen button:focus-visible,#camp button:focus-visible{outline:2px solid #b5efe2;outline-offset:3px}
+@media (max-height:650px){
+  #spots .spot{min-height:46px;flex-direction:row;gap:4px}
+  #spots .spot .zpl-spot{width:28px;height:28px}
+  #camp .camp-title small{font-size:13px}
+}

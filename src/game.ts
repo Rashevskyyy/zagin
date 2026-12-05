@@ -30,8 +30,8 @@ const adiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const FONT='system-ui,sans-serif';
-const DISPLAY_FONT='DungeonSerif,Georgia,serif';
-if(document.fonts)document.fonts.load('800 24px DungeonSerif').catch(()=>{});
+const DISPLAY_FONT='ZaginIron,DungeonSerif,Georgia,serif';
+if(document.fonts){document.fonts.load('800 24px DungeonSerif').catch(()=>{});document.fonts.load('700 24px ZaginIron','ZAGIN 0123456789').catch(()=>{})}
 const home=h=>{const P=ROLE_POS[h.R],p=P[h.ri]||P[0];return[p[0],BF.y+BF.h-p[1]]};
 
 function rollRarity(L,src){const w={g:src==='mob'?18:50,b:30,p:13+L,l:5+L*0.8,m:0.5+L*0.15};if(src==='boss')w.g=0;if(src==='chest'){w.g=0;w.l*=2;w.m*=2}if(src==='vault'){w.g=0;w.b=0;w.l*=2.5;w.m*=2}
@@ -366,7 +366,7 @@ function refreshCampNav(){
   const key=JSON.stringify(badge);
   if($('spots').dataset?.key===key)return;
   if($('spots').dataset)$('spots').dataset.key=key;
-  $('spots').innerHTML=SPOTS.map(([k,id,n,full,icon])=>`<button class="spot${badge[k]?' hot':''}" type="button" data-p="${id}" title="${full}"${badge[k]?` aria-label="${full} (є оновлення)"`:''}><svg viewBox="0 0 16 16" aria-hidden="true"><path fill-rule="evenodd" d="${icon}"/></svg><span>${n}</span>${badge[k]?'<i class="bd" aria-hidden="true"></i>':''}</button>`).join('');
+  $('spots').innerHTML=SPOTS.map(([k,id,n,full])=>`<button class="spot${badge[k]?' hot':''}" type="button" data-p="${id}" title="${full}"${badge[k]?` aria-label="${full} (є оновлення)"`:''}><i class="zpl-spot" data-icon="${k}" aria-hidden="true"></i><span>${n}</span>${badge[k]?'<i class="bd" aria-hidden="true"></i>':''}</button>`).join('');
 }
 const JOURNEY_LAMP='<span class="goal-lamp" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M6 1h4v2h2v3h1v7h-2v2H5v-2H3V6h1V3h2zm1 2v2h2V3zM6 7v5h4V7z" fill-rule="evenodd"/></svg></span>';
 const BOON_SHAPES={
