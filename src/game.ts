@@ -200,7 +200,7 @@ function renderHub(){
   $('power').textContent='Сила '+partyPow();$('power2').textContent='Сила загону '+partyPow();$('lvN').textContent=L;$('lvM').disabled=L<=1;$('lvP').disabled=L>=G.maxLvl;
   const af=afxFor(L);
   {const pw=partyPow(),rp=recPow(L);$('lvInfo').innerHTML=`<span class="kv">⏱ ${mmss(keyLimit(L))}</span><span class="kv${pw<rp?' low':''}">сила ${pw} / ${rp}</span>`+af.map(a=>`<button class="afx" type="button" data-afx="${a.id}" style="color:${a.c}">${a.n}</button>`).join('')}
-  $('party').innerHTML=CLASS_IDS.map(r=>{const d=CLS[r];return`<button class="hero" type="button" data-h="${r}">${ZV?`<img class="pt" alt="" src="${ptFor(r)}">`:`<span class="chip" style="background:${d.c}">${d.l}</span>`}<span class="hn"><b>${d.n} <em class="rl r-${SPECS[G.spec[r]].R}">${ROLE_N[SPECS[G.spec[r]].R]}</em></b><small>${SPECS[G.spec[r]].n} · ${heroPow(r)}${G.party.includes(r)?'':' · <span class="bench">у запасі</span>'}</small></span>${talFree(r)?`<span class="tf" title="Вільні таланти">${talFree(r)}</span>`:''}${upgradeFor(r)?'<span class="up" title="Є краща річ у сумці">▲</span>':''}<span class="slots">${SLOTS.map(sl=>{const it=G.eq[r][sl],ic=iconFor(it,64);return`<i style="background-color:${it?RC(it.r):'#2b2442'}${ic?`;background-image:url(${ic})`:''}"></i>`}).join('')}</span></button>`}).join('');
+  $('party').innerHTML=CLASS_IDS.map(r=>{const d=CLS[r];return`<button class="hero" type="button" data-h="${r}">${ZV?`<img class="pt" alt="" src="${ptFor(r,Math.round(42*Math.min(3,devicePixelRatio||1)))}">`:`<span class="chip" style="background:${d.c}">${d.l}</span>`}<span class="hn"><b>${d.n} <em class="rl r-${SPECS[G.spec[r]].R}">${ROLE_N[SPECS[G.spec[r]].R]}</em></b><small>${SPECS[G.spec[r]].n} · ${heroPow(r)}${G.party.includes(r)?'':' · <span class="bench">у запасі</span>'}</small></span>${talFree(r)?`<span class="tf" title="Вільні таланти">${talFree(r)}</span>`:''}${upgradeFor(r)?'<span class="up" title="Є краща річ у сумці">▲</span>':''}<span class="slots">${SLOTS.map(sl=>{const it=G.eq[r][sl],ic=iconFor(it,64);return`<i style="background-color:${it?RC(it.r):'#2b2442'}${ic?`;background-image:url(${ic})`:''}"></i>`}).join('')}</span></button>`}).join('');
   {const iss=partyIssue();$('comp').innerHTML=iss?`<span class="warn">⚠ ${iss}</span>`:'';$('go').classList.toggle('dim',!!iss&&G.tut)}
   $('bagInfo').textContent='Сумка: '+G.bag.length+' / 80';$('mats').innerHTML=matsTxt();
   const any=CLASS_IDS.some(upgradeFor);$('bestAll').classList.toggle('hot',any);$('bestAll').classList.toggle('pri',any);$('bestAll').disabled=!any;
@@ -260,7 +260,8 @@ const SPOTS=[
 ];
 let campOn=true,campL=null,campBg=null,campKey='',campSc=1,campOx=0,campHeroes=[],campT=0,campSparks=[],campSmoke=[],campHK='';
 const ccv=$('campCv'),ccx=ccv.getContext('2d');
-function campResize(){if(!ccv)return;const w=innerWidth,h=innerHeight,d=Math.min(2,devicePixelRatio||1);
+const renderDensity=(w,h)=>Math.max(1,Math.min(3,devicePixelRatio||1,Math.sqrt(6500000/(w*h))));
+function campResize(){if(!ccv)return;const w=innerWidth,h=innerHeight,d=renderDensity(w,h);
   const tb=$('camp').querySelector?.('.ctop'),bb=$('camp').querySelector?.('.cbot');
   const topPx=tb?.offsetHeight||84, bottomPx=bb?.offsetHeight||170;
   campSc=Math.min(w/540,Math.max(150,h-topPx-bottomPx-16)/540);campOx=(w-540*campSc)/2;
@@ -327,7 +328,7 @@ function renderCamp(){if(!$('camp'))return;$('mats').innerHTML=matsTxt();
   refreshCampNav();renderJourney();campResize()}
 function campHeroList(){const key=G.party.map(r=>r+tierOf((G.eq[r]||{}).armor)+tierOf((G.eq[r]||{}).weapon)+G.spec[r]).join('|')+'/'+(campL?campL.k.toFixed(2):1);if(key===campHK||!ZV)return;campHK=key;
   campHeroes=G.party.map((r,i)=>{const q=G.eq[r]||{},v=ZV.hero(r,tierOf(q.armor),tierOf(q.weapon),0.39*(campL?campL.k:1),(SPECS[G.spec[r]]||{}).wv||null);if(v.st)v.st.setAnimation(0,'idle',true).trackTime=Math.random()*2;else v.t=Math.random()*2;return{r,v,i}})}
-function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=Math.min(2,devicePixelRatio||1),dun=DUNGEONS.find(x=>x.id===G.dun)||DUNGEONS[0];
+function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=renderDensity(innerWidth,innerHeight),dun=DUNGEONS.find(x=>x.id===G.dun)||DUNGEONS[0];
   const key=[L.H.toFixed(2),L.gate.y.toFixed(2),L.tents.y.toFixed(2),campSc.toFixed(3),innerWidth,d,getJourneyRank()].join('/')+'/'+(G.tut?dun.c:'#5fe0e0');if(key!==campKey){campKey=key;campBg=paintCamp(L,campSc*d,G.tut?dun.c:'#5fe0e0',innerWidth/campSc,getJourneyRank())}
   campHeroList();
   ccx.setTransform(1,0,0,1,0,0);ccx.drawImage(campBg,0,0);ccx.setTransform(campSc*d,0,0,campSc*d,campOx*d,0);ZV.pxUnit(campSc*d);
@@ -346,7 +347,7 @@ function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=M
     ZV.draw(ccx,h.v,o.s.x,o.s.y,o.s.x<L.fire.x?1:-1)}
   if(!flames)drawFlames(ccx,L,campT,campSparks)}
 ccv.addEventListener('pointerdown',e=>{if(!campL)return;const x=(e.clientX-campOx)/campSc,y=e.clientY/campSc,L=campL;
-  const hit=campHeroes.map((h,i)=>({h,s:L.seats[i%L.seats.length]})).find(o=>Math.abs(x-o.s.x)<30*L.k&&y<o.s.y+6&&y>o.s.y-o.h.v.top-6);if(hit){curHero=hit.h.r;sfx('click');renderSheet();return}
+  const hit=campHeroes.map((h,i)=>({h,s:L.seats[i%L.seats.length]})).find(o=>Math.abs(x-o.s.x)<30*L.k&&y<o.s.y+6&&y>o.s.y-o.h.v.top-6);if(hit){curHero=hit.h.r;shPage='talents';shTier=0;gearTab='eq';gearPage=0;$('sheet').scrollTop=0;sfx('click');renderSheet();return}
   const B=[['gate','hub'],['forge','forge'],['board','tasks'],['vault','vault'],['obelisk','board'],['tents','heroes']].find(([k])=>{const b=L[k];return x>b.x-b.w/2&&x<b.x+b.w/2&&y>b.y-b.h&&y<b.y+10});if(B)openPanel(B[1])});
 $('spots').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openPanel(b.dataset.p)});
 for(const b of (document.querySelectorAll?Array.from(document.querySelectorAll('[data-back]')):[]))b.addEventListener('click',()=>{panel='camp';sfx('click');renderHub()});
@@ -373,7 +374,7 @@ $('duns').addEventListener('click',e=>{const b=e.target.closest('.dun');if(!b||b
 $('lvM').addEventListener('click',()=>{G.sel--;save();renderHub()});
 $('lvP').addEventListener('click',()=>{G.sel++;save();renderHub()});
 $('lvInfo').addEventListener('click',e=>{const b=e.target.closest('[data-afx]');if(!b)return;const a=AFX.find(x=>x.id===b.dataset.afx);if(a)toast(a.n+': '+a.d)});
-$('party').addEventListener('click',e=>{const b=e.target.closest('.hero');if(b){curHero=b.dataset.h;shPage='talents';shTier=0;$('sheet').scrollTop=0;renderSheet()}});
+$('party').addEventListener('click',e=>{const b=e.target.closest('.hero');if(b){curHero=b.dataset.h;shPage='talents';shTier=0;gearTab='eq';gearPage=0;$('sheet').scrollTop=0;renderSheet()}});
 $('clean').addEventListener('click',cleanBag);
 $('back').addEventListener('click',()=>openPanel('heroes'));
 const trkNoun=it=>it.noun||(TRK.find(([n])=>String(it.name).includes(n))||['Оберіг'])[0];
@@ -428,7 +429,7 @@ function renderSheet(){
   $('shPow').textContent=inP?'У загоні':'У запасі';
   $('shMats').innerHTML=matsTxt();
   $('shSpec').innerHTML=`<div class="hs-specs" aria-label="Стиль бою">${CLASS_SPECS[r].map(id=>{
-    const sp=SPECS[id];return `<button class="hs-spec" type="button" aria-pressed="${spec===id}" data-spec="${id}"><b>${esc(sp.n)}</b><span>${SPEC_NOTE[id]}</span></button>`}).join('')}</div>`;
+    const sp=SPECS[id];return `<button class="hs-spec" type="button" aria-pressed="${spec===id}" data-spec="${id}" aria-label="${esc(sp.n)}: ${SPEC_NOTE[id]}"><b>${esc(sp.n)}</b><span>${SPEC_NOTE[id]}</span></button>`}).join('')}</div>`;
   $('shParty').textContent=inP?'У запас':'У загін';
   $('shStats').innerHTML=coreStats(d,st).map(({kind,n,v,unit})=>`<div class="hs-metric">${sheetIcon(kind)}<b>${unit?secStat(v):fmtStat(v)}</b><span>${n}</span></div>`).join('');
   const stats=[['Інтервал між атаками',secStat(d.cd/st.aspd)],['Шанс криту',fmtStat(Math.min(1,st.crit)*100,1)+'%'],['Шкода криту',fmtStat((1+st.critd)*100,1)+'% від удару'],['Зменшення шкоди',fmtStat(st.dr*100,1)+'%']];
@@ -438,13 +439,12 @@ function renderSheet(){
   if(st.leech)stats.push(['Вампіризм',fmtStat(st.leech*100,1)+'%']);
   $('shDetail').innerHTML=stats.map(([a,b])=>`<div><dt>${esc(a)}</dt><dd>${b}</dd></div>`).join('');
   $('shSkills').innerHTML=[...d.sk.map(k=>[SKILLS[k].n,SKILL_D[k],k]),[ULTS[d.ult].n,ULTS[d.ult].d,'ult']].map(([n,ds,id])=>`<li>${sheetIcon(id==='ult'?'spark':r==='tank'?'shield':r==='heal'?'heart':r==='hunt'?'arrow':r==='rogue'?'blade':spec==='mage.frost'?'frost':r==='mage'?'flame':'wave')}<span><b>${esc(n)}</b><small>${esc(ds.replace(/урону/g,'шкоди').replace(/урон/g,'шкода'))}</small></span>${id==='ult'?'<em>УЛЬТА</em>':''}</li>`).join('');
-  $('shEq').innerHTML=SLOTS.map(sl=>G.eq[r][sl]?itemCard(G.eq[r][sl],'eq'):`<div class="empty">${SLOT_N[sl]}: порожньо</div>`).join('');
-  const bag=G.bag.filter(it=>it.h===r).sort((a,b)=>SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)||eip(b)-eip(a));
-  $('shBag').innerHTML=bag.length?bag.map(it=>itemCard(it,'bag')).join(''):'<div class="empty">Тут буде нове спорядження після забігів.</div>';
+  renderGear();
   show('sheet');renderSheetPanel();
 }
 let shPage='talents',shTier=0;
 function renderSheetPanel(){
+  $('shStats').hidden=shPage!=='skills';
   for(const name of ['talents','skills','gear']){
     const b=$('shTab-'+name);b.setAttribute?.('aria-pressed',String(name===shPage));
     $('shPanel-'+name).hidden=name!==shPage;
@@ -460,22 +460,72 @@ function renderTal(r){
     return `<button class="tal" type="button" aria-pressed="${on}" data-ti="${shTier}" data-tj="${j}"${open?'':' disabled'}>${sheetIcon(talentIcon(t,shTier))}<span><b>${esc(t.n)}</b><small>${esc(t.d)}</small></span><i aria-hidden="true">${on?'✓':''}</i></button>`;
   }).join('');
 }
-$('shTabs').addEventListener('click',e=>{const b=e.target.closest('[data-sh-page]');if(!b)return;shPage=b.dataset.shPage;renderSheetPanel()});
+$('shTabs').addEventListener('click',e=>{const b=e.target.closest('[data-sh-page]');if(!b)return;shPage=b.dataset.shPage;$('sheet').scrollTop=0;renderSheetPanel()});
 $('shTiers').addEventListener('click',e=>{const b=e.target.closest('[data-tier]');if(!b)return;shTier=Number(b.dataset.tier);renderTal(curHero);$('shTiers').querySelector?.(`[data-tier="${shTier}"]`)?.focus()});
 $('shTal').addEventListener('click',e=>{const b=e.target.closest('[data-ti]');if(!b||b.disabled)return;const spec=G.spec[curHero],i=+b.dataset.ti,j=+b.dataset.tj;if(!talOpen(i)||!TALENTS[spec][i]?.[j])return;
   G.tal=G.tal||{};const a=(G.tal[spec]=(G.tal[spec]||[null,null,null]).slice());if(a[i]===j)return;a[i]=j;sfx('equip');save();renderSheetPanel();$('shTal').querySelector?.(`[data-tj="${j}"]`)?.focus({preventScroll:true})});
+const GEAR_PAGE=6;
+let gearTab='eq',gearPage=0,lootPage=0,resultLoot=[],peekItem=null;
+function gearTile(it,mode){
+  const r=RAR[RX(it.r)],pic=iconFor(it,Math.round(38*Math.min(3,devicePixelRatio||1)));
+  return `<button class="gear-card" type="button" data-peek="${esc(it.id)}" data-mode="${mode}" style="--rc:${r.c}" aria-label="${esc(it.name)}">${pic?`<img alt="" src="${pic}">`:sheetIcon(it.slot==='weapon'?'blade':it.slot==='armor'?'shield':'spark')}<small>${SLOT_N[it.slot]}</small><small class="gear-level">${Math.round(eip(it))}${it.up?' · +'+it.up:''}</small></button>`;
+}
+const pageNav=(page,total)=>total<=1?'':`<button class="sm" type="button" data-page="-1" aria-label="Попередня сторінка"${page===0?' disabled':''}>←</button><span>${page+1} / ${total}</span><button class="sm" type="button" data-page="1" aria-label="Наступна сторінка"${page+1>=total?' disabled':''}>→</button>`;
+function renderGear(){
+  const r=curHero,bag=G.bag.filter(it=>it.h===r).sort((a,b)=>SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)||eip(b)-eip(a));
+  const pages=Math.max(1,Math.ceil(bag.length/GEAR_PAGE));
+  gearPage=clamp(gearPage,0,pages-1);
+  $('shEq').innerHTML=SLOTS.map(sl=>G.eq[r][sl]?gearTile(G.eq[r][sl],'eq'):`<div class="gear-card empty-slot"><b>+</b><small>${SLOT_N[sl]}</small></div>`).join('');
+  $('shBag').innerHTML=bag.length?bag.slice(gearPage*GEAR_PAGE,(gearPage+1)*GEAR_PAGE).map(it=>gearTile(it,'bag')).join(''):'<div class="empty">Сумка цього героя порожня.</div>';
+  $('shEq').hidden=gearTab!=='eq';$('shBag').hidden=gearTab!=='bag';
+  $('shPager').innerHTML=gearTab==='bag'?pageNav(gearPage,pages):'';
+  for(const b of Array.from($('shGearTabs').querySelectorAll?.('button')||[])){
+    b.setAttribute('aria-pressed',String(b.dataset.gear===gearTab));
+    if(b.dataset.gear==='bag')b.textContent='Сумка · '+bag.length;
+  }
+}
+function renderLoot(){
+  const pages=Math.max(1,Math.ceil(resultLoot.length/GEAR_PAGE));lootPage=clamp(lootPage,0,pages-1);
+  $('rLoot').innerHTML=resultLoot.length?resultLoot.slice(lootPage*GEAR_PAGE,(lootPage+1)*GEAR_PAGE).map(it=>gearTile(it,'view')).join(''):'<div class="empty">Цього разу без спорядження.</div>';
+  $('rPager').innerHTML=pageNav(lootPage,pages);
+}
+function openPeek(title,html){
+  const d=$('peek');$('peekTitle').textContent=title;$('peekBody').innerHTML=html;
+  if(!d.open)d.showModal?.();
+}
+function closePeek(){peekItem=null;$('peek').close?.()}
+function showGearInfo(id,mode){
+  const f=mode==='view'?{it:resultLoot.find(it=>it.id===id)}:findItem(id);
+  if(!f?.it)return;
+  peekItem={id,mode};
+  openPeek(SLOT_N[f.it.slot],itemCard(f.it,mode==='view'?'view':f.inBag?'bag':'eq'));
+}
+function onGearClick(e){
+  const tile=e.target.closest('button[data-peek]');
+  if(tile?.dataset?.peek){showGearInfo(tile.dataset.peek,tile.dataset.mode);return}
+  onItemAct(e);
+}
+$('peekClose').addEventListener('click',closePeek);
+$('peek').addEventListener('close',()=>{if(!$('peek').open)peekItem=null});
+$('shMore').addEventListener('click',()=>{peekItem=null;openPeek('Характеристики',`<div class="hs-details"><dl>${$('shDetail').innerHTML}</dl></div>`)});
+$('shGearTabs').addEventListener('click',e=>{const b=e.target.closest('[data-gear]');if(!b)return;gearTab=b.dataset.gear;renderGear()});
+$('shPager').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b||b.disabled)return;gearPage+=Number(b.dataset.page);renderGear()});
+$('rPager').addEventListener('click',e=>{const b=e.target.closest('[data-page]');if(!b||b.disabled)return;lootPage+=Number(b.dataset.page);renderLoot()});
+$('peekBody').addEventListener('click',onItemAct);
+$('rLoot').addEventListener('click',onGearClick);
 function findItem(id){const b=G.bag.find(x=>x.id===id);if(b)return{it:b,inBag:true};for(const h of CLASS_IDS)for(const sl of SLOTS){const it=G.eq[h][sl];if(it&&it.id===id)return{it,inBag:false}}return null}
 function onSpec(e){const b=e.target.closest('button');if(!b)return;
   if(b.dataset.spec){G.spec[curHero]=b.dataset.spec;save();sfx('equip');renderSheet();const iss=partyIssue();toast(iss&&G.party.includes(curHero)?iss:'Стиль: '+SPECS[b.dataset.spec].n);return}
   if(b.id==='shParty'){const i=G.party.indexOf(curHero);if(i>=0)G.party.splice(i,1);else{if(G.party.length>=5){toast('У загоні вже 5 героїв — спершу прибери когось');sfx('warn');return}G.party.push(curHero)}save();sfx('click');renderSheet();const iss=partyIssue();if(iss)toast(iss)}}
 function onItemAct(e){const b=e.target.closest('button[data-act]');if(!b||b.disabled)return;const f=findItem(b.dataset.id);if(!f)return;const it=f.it,act=b.dataset.act,sy=$('sheet').scrollTop;
-  if(act==='imp'){renderImp(it.id);return}
+  if(act==='imp'){closePeek();renderImp(it.id);return}
   if(act==='eq'&&f.inBag){G.bag=G.bag.filter(x=>x!==it);const old=G.eq[it.h][it.slot];G.eq[it.h][it.slot]=it;if(old&&old.r!=='w')G.bag.push(old);sfx('equip')}
   if(act==='salv'&&f.inBag){G.bag=G.bag.filter(x=>x!==it);gain(salv(it));dprog('salv',1);sfx('salv');if(it.asp&&!G.codex.includes(it.asp)){G.codex.push(it.asp);const a=ASP.find(x=>x.id===it.asp);toast('Новий аспект у кодексі: '+a.g);sfx('imprint')}}
   if(act==='up'){const c=upCost(it);if(!canPay(c))return;pay(c);it.up=(it.up||0)+1;dprog('up',1);sfx('upgrade');toast(it.name+' +'+it.up)}
   if(act==='rr'){const c=rrCost(it);if(!canPay(c))return;pay(c);rerollAffix(it,+b.dataset.i);sfx('reroll')}
-  save();renderSheet();$('sheet').scrollTop=sy}
-$('shBag').addEventListener('click',onItemAct);$('shSpec').addEventListener('click',onSpec);$('shParty').addEventListener('click',onSpec);$('shEq').addEventListener('click',onItemAct);
+  const detail=peekItem;save();renderSheet();$('sheet').scrollTop=sy;
+  if(detail){if(act==='salv'||act==='eq')closePeek();else showGearInfo(detail.id,detail.mode)}}
+$('shBag').addEventListener('click',onGearClick);$('shSpec').addEventListener('click',onSpec);$('shParty').addEventListener('click',onSpec);$('shEq').addEventListener('click',onGearClick);
 $('talUnlock').addEventListener('click',()=>openPanel('heroes'));
 $('toHub').addEventListener('click',()=>{panel='camp';renderHub()});
 let lastRun=null;
@@ -521,7 +571,7 @@ const PJO=ZV?-32:0;
 function va(o,n,target=null){if(ZV&&o.v){const dx=target?target.x-o.x:0;ZV.act(o.v,n==='roar'&&o.v.kind==='hum'?'cast':n,Math.abs(dx)>3?Math.sign(dx):null)}}
 function footY(o){return o.k&&!o.d?o.y:o.y+(o.d&&o.d.boss?26:o.r*0.75)}
 function bodyY(o){return ZV&&o.v?footY(o)-o.v.top*0.45:o.y}
-function ptFor(r,size=Math.round(48*Math.min(2,devicePixelRatio||1))){const q=G.eq[r]||{};return ZV?ZV.portrait(r,tierOf(q.armor),tierOf(q.weapon),size,(SPECS[G.spec[r]]||{}).wv||null):''}
+function ptFor(r,size=Math.round(48*Math.min(3,devicePixelRatio||1))){const q=G.eq[r]||{};return ZV?ZV.portrait(r,tierOf(q.armor),tierOf(q.weapon),size,(SPECS[G.spec[r]]||{}).wv||null):''}
 let floorCv=null,floorKey='';
 function visMove(o,dt){const v=o.v;if(v.px==null){v.px=o.x;v.py=o.y}const dx=o.x-v.px,dy=o.y-v.py,sp=dt>0?Math.hypot(dx,dy)/dt:0;v.spd=v.spd*0.75+sp*0.25;v.px=o.x;v.py=o.y;
   const boss=o.d&&o.d.boss;let tx=0;
@@ -541,7 +591,7 @@ function visTick(dt){if(!ZV||!S)return;
       if(e.ab&&!e.ab.vis&&e.ab.t>e.ab.tel-0.42){e.ab.vis=1;ZV.act(v,'attack')}}
     if(e.parts){v.br=v.br||{};for(const k of ['horn','back'])if(e.parts[k].broken&&!v.br[k]){v.br[k]=1;ZV.breakPart(v,k)}}
     ZV.tick(v,dt)}}
-function spHero(h){if(!h.v)return;const fl=h.bub&&!h.dead?14+4*Math.sin(S.t*3):0;ZV.drawBattle(cx,h.v,h.x,footY(h)-fl,h.v.face,h.flash>0?h.flash/0.12:0,h.dead?0.55:1)}
+function spHero(h){if(!h.v)return;const fl=h.bub&&!h.dead?14+4*Math.sin(S.t*3):0;ZV.drawBattle(cx,h.v,h.x,footY(h)-fl,h.v.face,h.flash>0?h.flash/0.12:0,h.dead?0.55:1,S.dun==='mines')}
 function groundHero(h){if(h.dead)return;const fy=footY(h);cx.globalAlpha=0.6;cx.strokeStyle=h.d.c;cx.lineWidth=2;cx.beginPath();cx.ellipse(h.x,fy,16,6,0,0,6.283);cx.stroke();cx.globalAlpha=1;
   if(h.mv||h.hold>0){const fx=h.mv?h.mv.x:h.x,fyy=h.mv?h.mv.y+12:fy;cx.strokeStyle='rgba(95,224,224,.85)';cx.lineWidth=2;cx.beginPath();cx.ellipse(fx,fyy,15,6,0,0,6.283);cx.stroke()}
   if(S.wall>0){cx.strokeStyle='#8fb0ff';cx.lineWidth=3;cx.beginPath();cx.ellipse(h.x,fy,24,8,0,0,6.283);cx.stroke()}
@@ -1448,7 +1498,10 @@ function renderLog(R){const st=R.st,dur=Math.max(1,R.t),heal={};for(const r of C
    +`<h3>Перериви</h3><p>${R.heroes.filter(h=>h.d.kick).map(h=>h.d.n+' '+(st.kicks[h.role]||0)).join(' · ')} · пропущено ${R.missed}</p>`
    +`<h3>Смерті · ${st.deaths.length}</h3>`+(st.deaths.length?st.deaths.map(d=>`<p><b style="color:${CLS[d.role].c}">${tmS(d.t)} ${CLS[d.role].n}</b> — ${esc(d.cause)}</p>`).join(''):'<p>Без смертей.</p>')
    +'<h3>Хронологія</h3>'+R.log.slice(-90).map(l=>`<p><b style="color:#8a83a6">${tmS(l.t)}</b> <span style="color:${l.c}">${esc(l.txt)}</span></p>`).join('')}
-function tab(w){$('pLoot').hidden=w!=='loot';$('pLog').hidden=w!=='log';$('tbLoot').setAttribute?.('aria-pressed',String(w==='loot'));$('tbLog').setAttribute?.('aria-pressed',String(w==='log'))}
+function tab(w){$('pLoot').hidden=w!=='loot';$('pLog').hidden=w!=='log';$('rOverview').hidden=w!=='summary';
+  for(const [id,n] of [['tbSummary','summary'],['tbLoot','loot'],['tbLog','log']])$(id).setAttribute?.('aria-pressed',String(w===n));
+  $('res').scrollTop=0;}
+$('tbSummary').addEventListener('click',()=>tab('summary'));
 $('tbLoot').addEventListener('click',()=>tab('loot'));$('tbLog').addEventListener('click',()=>tab('log'));
 $('lastRun').addEventListener('click',()=>{tab('log');show('res')});
 function renderHook(res,step){const rep=splitReport(),sp=S.splits,prev=S.rev;let wi=-1,wd=-1e9;
@@ -1528,11 +1581,12 @@ function showResult(){
   $('rScore').innerHTML=`<div><b>${mmss(clock.elapsed)} / ${mmss(clock.limit)}</b><small>Час забігу</small></div><div><b>${res==='fail'?S.room:S.rooms.length}/${S.rooms.length}</b><small>Кімнат пройдено</small></div><div><b>${S.kicks}</b><small>Перервано заклять</small></div>`;
   $('rS').textContent=[S.deaths?`Смертей: ${S.deaths}`:'Без смертей',S.pen?`Штраф +${S.pen} с`:'',loot.length?`Речей: ${loot.length}`:'','+'+costTxt({...rw,ore:rw.ore+(S.ore||0)})].filter(Boolean).join(' · ');
   $('rTip').textContent=resultTip(S,dun,wasTut,res,talNew,step);
+  $('rTip').setAttribute?.('data-important',String(res==='fail'));
   if(tutWon){G.tut=true;save()}
   const rev=loot.slice().reverse();
-  $('rLoot').innerHTML=rev.length?rev.map((it,i)=>itemCard(it,'view','rev'+(it.r==='l'||it.r==='m'?' glow':''),Math.min(560,70+i*90))).join(''):'<div class="empty">Цього разу без спорядження.</div>';
+  resultLoot=loot;lootPage=0;renderLoot();
   $('talUnlock').hidden=!talNew;
-  $('rLog').innerHTML=renderLog(S);tab('loot');$('lastRun').hidden=false;
+  $('rLog').innerHTML=renderLog(S);tab('summary');$('lastRun').hidden=false;
   if(!wasTut){const rep=renderHook(res,step);lastRun={dun:S.dun,L,seed:S.seed,prev:{act:rep.act,total:S.t+S.pen}}}else{$('rHook').innerHTML='';lastRun=null}
   $('rDetail').hidden=wasTut;
   $('rDetail').open=false;
@@ -1622,7 +1676,7 @@ addEventListener('keydown',e=>{
 });
 
 /* ================= drawing ================= */
-function resize(){if(typeof campResize==='function')try{campResize()}catch(_){}H=clamp(W*innerHeight/Math.max(1,innerWidth),900,1200);BF.h=H-306;CARD.y=H-CARD.h-12;dpr=Math.min(2,devicePixelRatio||1);cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);sc=Math.min(innerWidth/W,innerHeight/H);ox=(innerWidth-W*sc)/2;oy=(innerHeight-H*sc)/2;if(ZV)ZV.pxUnit(dpr*sc)}
+function resize(){if(typeof campResize==='function')try{campResize()}catch(_){}H=clamp(W*innerHeight/Math.max(1,innerWidth),900,1200);BF.h=H-306;CARD.y=H-CARD.h-12;dpr=renderDensity(innerWidth,innerHeight);cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);sc=Math.min(innerWidth/W,innerHeight/H);ox=(innerWidth-W*sc)/2;oy=(innerHeight-H*sc)/2;if(ZV)ZV.pxUnit(dpr*sc)}
 addEventListener('resize',resize);resize();
 function txt(s,x,y,size,c,al,w){cx.font=`${w||700} ${size}px ${FONT}`;cx.textAlign=al||'left';cx.lineJoin='round';cx.lineWidth=Math.max(3,size/4.5);cx.strokeStyle='rgba(10,8,18,.92)';cx.strokeText(s,x,y);cx.fillStyle=c;cx.fillText(s,x,y)}
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
@@ -1934,7 +1988,6 @@ function draw(){
   if(ZV){for(const h of S.heroes)groundHero(h);drawVXGround();
     const list=S.heroes.concat(S.pets||[],S.enemies.filter(e=>!e.dead||(e.v&&e.deadAt!=null&&S.t-e.deadAt<1.6)),(S.objs||[]).filter(o=>!o.gone));list.sort((a,b)=>footY(a)-footY(b));
     for(const o of list)o.k?drawObj(o):o.role?spHero(o):o.pet?(o.v&&ZV.drawBattle(cx,o.v,o.x,footY(o),o.v.face,0,o.temp?Math.min(1,o.temp)*0.8:1,S.dun==='mines')):spEnemy(o);
-    for(const h of alive(S.heroes))for(const e of alive(S.enemies))if(e.v&&(e.d.boss||e.d.fore||e.t==='big')&&footY(e)>footY(h)&&Math.abs(e.x-h.x)<e.v.top*0.6&&footY(h)>footY(e)-e.v.top*0.8){ZV.drawBattle(cx,h.v,h.x,footY(h),h.v.face,0,0.42);break}
     drawVX();barsAt.length=0;
     for(const e of S.enemies)ovEnemy(e);for(const h of S.heroes)ovHero(h)}
   else{for(const e of S.enemies)if(!e.dead)drawEnemy(e);
@@ -1955,5 +2008,5 @@ function loop(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(mode==='f
 bindAudio({G:()=>G,mode:()=>mode,S:()=>S,rooms:()=>S?S.rooms.length-1:4,camp:()=>campOn,dun:()=>S?S.dun:G.dun});
 if(globalThis.__ZTEST)$('testTools').hidden=false;
 renderHub();requestAnimationFrame(loop);
-if(globalThis.__ZTEST)globalThis.__T={EDEF,crystalFX,useObj,genRun,runClock,fastFinish,ultStatus,crystalUrgency,combatUrgency,urgentRect,actOnCue,pickBoon,journeyRank,perkOffer,advanceJourney,vxImpact,vxAdd,dealDmg,sfx,TALENTS,loadoutScore,trySkill,castSkills,dmgHero,healHero,doUlt,heroAttack,totemsTick,upCost,canPay,pay,eip,partyPow,mark:toggleMark,DUNGEONS,setDun:id=>{G.dun=id},start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER:CLASS_IDS,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
+if(globalThis.__ZTEST)globalThis.__T={EDEF,crystalFX,useObj,genRun,runClock,fastFinish,ultStatus,crystalUrgency,combatUrgency,urgentRect,actOnCue,pickBoon,journeyRank,perkOffer,advanceJourney,vxImpact,vxAdd,dealDmg,sfx,TALENTS,showGearInfo,loadoutScore,trySkill,castSkills,dmgHero,healHero,doUlt,heroAttack,totemsTick,upCost,canPay,pay,eip,partyPow,mark:toggleMark,DUNGEONS,setDun:id=>{G.dun=id},start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER:CLASS_IDS,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
 }

@@ -165,7 +165,14 @@ function drawBattle(ctx,v,x,y,face,flash=0,alpha=1,minesPixel=false) {
     brush.fillStyle=shade;brush.fillRect(0,0,80,80);contactShadow=canvas;
   }
   const radius=Math.max(12,v.top*.29);
-  ctx.drawImage(contactShadow,x-radius,y-radius*.3,radius*2,radius*.6);
+  if(minesPixel){ // A stepped contact shadow, not a resampled glow behind sharp sprites.
+    const m=ctx.getTransform(), px=Math.max(1,Math.round(m.a*2.4));
+    const dx=Math.round((x*m.a+m.e)/px)*px,dy=Math.round((y*m.d+m.f)/px)*px;
+    const r=Math.max(2,Math.round(radius*m.a/px));
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);
+    ctx.fillStyle='rgba(9,12,16,.20)';ctx.fillRect(dx-r*px,dy-px,2*r*px,3*px);
+    ctx.fillStyle='rgba(8,10,14,.32)';ctx.fillRect(dx-(r-1)*px,dy,(r-1)*2*px,px);ctx.restore();
+  }else ctx.drawImage(contactShadow,x-radius,y-radius*.3,radius*2,radius*.6);
   battleDrawing=true;
   try { if(minesPixel&&!v.isPx)drawMinesActor(ctx,v,x,y,face,flash,alpha); else draw(ctx,v,x,y,face,flash,alpha); } finally {battleDrawing=false}
 }

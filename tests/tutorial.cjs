@@ -46,13 +46,15 @@ const again=X.ORDER.map(h=>X.SLOTS.some(s=>X.bestFor(h,s)!==G.eq[h][s]));console
 let leg;do{leg=X.genItem(6,'boss')}while(!(leg.r==='l'&&leg.asp));G.bag.push(leg);
 G.mat={ore:200,cry:50,ess:10};
 el('party').listeners.click[0]({target:{closest:()=>({dataset:{h:leg.h}})}});
-const salvBtn=el('shBag')._html.includes('Розібрати й зберегти аспект');
+X.showGearInfo(leg.id,'bag');
+const salvBtn=el('peekBody')._html.includes('Розібрати й зберегти аспект');
 el('shBag').listeners.click[0]({target:{closest:()=>({dataset:{act:'salv',id:leg.id}})}});
 console.log('salv-keep btn:',salvBtn,'codex',G.codex,'toast',el('toast').textContent);
 // imprint onto a blue/purple item of same hero
 let tgt=G.bag.find(x=>x.h===leg.h&&['b','p'].includes(x.r)&&!x.myth);if(!tgt){do{tgt=X.genItem(6,'mob',leg.h)}while(!['b','p'].includes(tgt.r));G.bag.push(tgt)}
 el('party').listeners.click[0]({target:{closest:()=>({dataset:{h:leg.h}})}});
-console.log('imp btn on sheet:',el('shBag')._html.includes('data-act="imp"'));
+X.showGearInfo(tgt.id,'bag');
+console.log('imp btn on sheet:',el('peekBody')._html.includes('data-act="imp"'));
 el('shBag').listeners.click[0]({target:{closest:()=>({dataset:{act:'imp',id:tgt.id}})}});
 console.log('imp screen on:',el('imp').classList.contains('on'),'options:',(el('impList')._html.match(/data-asp=/g)||[]).length);
 const oldName=tgt.name;el('impList').listeners.click[0]({target:{closest:()=>({dataset:{asp:leg.asp},disabled:false})}});

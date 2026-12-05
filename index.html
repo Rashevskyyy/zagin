@@ -371,6 +371,107 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 #res .mrow{background:#1b2935}
 @media(min-width:560px){.rx-banner{padding:17px 19px}.rx-main{grid-template-columns:70px 1fr}.rx-rune{width:68px;height:68px}.rx-rune svg{width:52px;height:52px}}
 @media(prefers-reduced-motion:reduce){#res .item.rev{animation:none}}
+/* One portrait screen per decision; long records and item details stay secondary. */
+#heroes{--bg:#101821;--ink:#f6eadb;--mut:#bdcbd3;--line:#3a515f;--pnl:#192833;--pnl2:#22323e;--gold:#efd098;
+  background:radial-gradient(ellipse at 50% 0%,#2b424d,#101821 70%);font-family:system-ui,sans-serif}
+#heroes>.wrap,#sheet>.wrap,#res>.wrap{gap:9px}
+#heroes .top{align-items:center}
+#heroes .back,#heroes .sm,#sheet .sm,#res .sm{min-height:44px}
+#heroes #party{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#heroes .hero{border:1px solid #425769;box-shadow:none;border-radius:8px;display:grid;grid-template-columns:42px minmax(0,1fr);gap:7px;
+  min-height:83px;position:relative;padding:7px;background:linear-gradient(115deg,#273947,#172733)}
+#heroes .hero .pt{width:42px;height:42px;border-radius:4px;box-shadow:none}
+#heroes .hero .hn b{font-size:15px;display:block;line-height:1.13}
+#heroes .hero .rl{display:block;width:max-content;margin:3px 0;font-size:10px}
+#heroes .hero .hn small{font-size:11px;line-height:1.22;display:block}
+#heroes .slots,#heroes .hero .up{display:none}
+#heroes .hero .tf{position:absolute;top:3px;right:4px;font-size:11px}
+#heroes .roster-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#heroes .roster-actions .sm{font:700 12px system-ui}
+#heroes #comp{min-height:0;margin:0}#heroes #comp:empty{display:none}
+#heroes .bag-count{font-size:12px;color:#afbfcb;text-align:center}
+#sheet .hs-hero{grid-template-columns:48px minmax(0,1fr);gap:9px;padding:8px}
+#sheet .hs-hero .pt{width:48px;height:48px}
+#sheet .hs-head .sm{box-shadow:0 0 0 1px var(--line)}
+#sheet #shName{font-size:24px;margin-top:3px}
+#sheet .hs-kicker{font-size:10px}
+#sheet .hs-spec{min-height:44px;padding:5px 8px;display:grid;place-items:center;text-align:center}
+#sheet .hs-spec span{display:none}
+#sheet .hs-metric{padding:5px 7px;min-height:40px}
+#sheet .hs-metric b{font-size:16px}
+#sheet .hs-metric>span:last-child{font-size:10px}
+#sheet .hs-tier{min-height:44px}
+#sheet .hs-tab{letter-spacing:-.02em}
+#sheet .hs-tier-intro{font-size:12px;line-height:1.23;padding-bottom:0}
+#sheet .tal{min-height:54px;padding:6px 7px;gap:7px;grid-template-columns:29px minmax(0,1fr) 14px}
+#sheet .tal .sheet-ico{width:29px;height:29px}
+#sheet .tal i{width:14px;height:14px}
+#sheet .tal small{line-height:1.22}
+#sheet .tal b{font-size:14px}
+#sheet .hs-kit li{padding:6px 8px}
+#sheet .hs-kit small{font-size:12px}
+#sheet .hs-kit b{font-size:14px}
+#sheet .gear-toggle{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#sheet .gear-toggle[aria-label] button[aria-pressed=true]{background:#443827;color:#ffe0a3;border-color:#a48860}
+#sheet .gear-toggle .sm{border:1px solid #526673;box-shadow:none}
+#sheet .gear-misc{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px;font-size:13px}
+#sheet .gear-misc #shBest{font-size:12px}
+#sheet #shEq,#sheet #shBag,#res #rLoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#sheet .gear-card,#res .gear-card{border:1px solid #465d6e;border-top:2px solid var(--rc,#9ba9b6);
+  border-radius:7px;background:#1a2934;color:#ede8df;padding:5px;min-height:69px;box-shadow:none;display:grid;justify-items:center;gap:1px;text-align:center}
+.gear-card img{width:38px;height:38px;image-rendering:pixelated;background:#121c27;border-radius:4px}
+.gear-card small{display:block;line-height:1.2;font-size:11px;color:#c5d2db}
+.gear-card.empty-slot{align-content:center;border-top-color:#405665;color:#a8bdc9}
+.gear-card .gear-level{color:var(--rc,#d9e3ed)}
+.pager{display:flex;justify-content:center;align-items:center;gap:12px;font-size:13px;color:#c8d6dd}
+.pager .sm{min-width:45px;padding:3px 8px}
+.pager:empty{display:none}
+#rOverview{display:grid;gap:9px}
+#res .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+#res .tabs button{font-size:13px}
+#res .rx-banner{padding:9px 10px}
+#res .rx-main{grid-template-columns:44px minmax(0,1fr);gap:8px}
+#res .rx-rune{width:44px;height:44px}
+#res .rx-rune svg{width:34px;height:34px}
+#res .rx-score{margin-top:7px}
+#res .rx-kicker{margin-bottom:5px}
+#res .rx-next{gap:5px;padding:8px 10px}
+#res .rx-next p{font-size:13px}
+#res .rx-next #rJourney{gap:4px;margin:0}
+#res .rx-next #rJourney:not([hidden])~#rTip:not([data-important=true]){display:none}
+#res .rbtns{grid-template-columns:repeat(3,minmax(0,1fr))}
+#res .rbtns button{font-size:12px;padding:4px 5px}
+#res .rbtns button[data-primary=true]{font-size:15px;min-height:44px}
+#res #pLog .rx-notes{margin-bottom:8px}
+#res #rLoot>.empty,#sheet #shBag>.empty{grid-column:1/-1}
+#res .wrap>.tabs{position:sticky;top:0;z-index:2;background:#14212a;padding:3px 0 5px}
+#peek{--pnl:#1b2935;--line:#435968;--ink:#f6ead9;--mut:#becdd7;--pnl2:#293c49;--gold:#f2d194;
+  background:#182631;color:var(--ink);border:1px solid #718391;border-top:3px solid #d5af72;
+  width:min(calc(100vw - 20px),460px);max-height:calc(100dvh - 26px);padding:11px;border-radius:9px;overflow:auto}
+#peek::backdrop{background:#070e17c9}
+#peek .peek-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#peek h3{margin:0;color:#f5dbad}
+#peek .sm{min-height:44px}
+#peek .item{border-radius:7px;box-shadow:none}
+#peek .item .acts{margin-top:6px}
+#peek .hs-details dl{margin:0;padding:0}
+#peek .hs-details dt,#peek .hs-details dd{margin:0;font-size:14px}
+#peek .hs-details dl div{display:flex;justify-content:space-between;gap:8px;border-top:1px solid #415967;padding:6px 0}
+#heroes,#sheet,#res{padding-bottom:max(10px,env(safe-area-inset-bottom))}
+@media(max-height:640px) and (max-width:560px){
+  #heroes,#sheet,#res{padding-top:max(7px,env(safe-area-inset-top));padding-inline:9px}
+  #heroes>.wrap,#sheet>.wrap,#res>.wrap{gap:6px}
+  #sheet .hs-hero{padding-block:5px}
+  #sheet #shTal{gap:5px}
+  #sheet .tal{padding-block:5px}
+  #sheet .hs-tabs{padding-bottom:2px}
+  #sheet .hs-panel{gap:5px}
+  #rOverview{gap:6px}
+  #res .rx-next{gap:4px;padding-block:6px}
+  #res .rx-next h3{font-size:13px}
+  #res .rx-banner{padding-block:7px}
+  #res .rx-score div{padding-block:4px}
+}
 </style>
 </head>
 <body>
@@ -413,11 +514,12 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 
 <div class="screen" id="heroes"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
-<div class="top"><h2 style="margin:0">Намети героїв</h2><span class="pw" id="power2"></span></div>
-<div class="btnrow"><button class="sm" id="bestAll" type="button">Вдягнути найкраще</button></div>
+<div class="top"><h2 style="margin:0">Загін</h2><span class="pw" id="power2"></span></div>
 <p class="comp" id="comp"></p>
-<div id="party" style="display:flex;flex-direction:column;gap:8px"></div>
-<div class="row"><span id="bagInfo" style="color:var(--mut);font-size:14px"></span><button class="sm" id="clean" type="button">Розібрати слабкі</button></div>
+<div id="party"></div>
+<div class="roster-actions"><button class="sm" id="bestAll" type="button">Вдягнути рекомендоване</button>
+<button class="sm" id="clean" type="button">Розібрати слабкі</button></div>
+<span id="bagInfo" class="bag-count"></span>
 </div></div>
 
 <div class="screen" id="forge"><div class="wrap">
@@ -485,14 +587,17 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <button id="shTab-gear" class="hs-tab" type="button" data-sh-page="gear" aria-controls="shPanel-gear">Спорядження</button></nav>
 <section id="shPanel-talents" class="hs-panel" aria-label="Таланти"><div class="hs-tiers" id="shTiers"></div><div id="shTal"></div></section>
 <section id="shPanel-skills" class="hs-panel" aria-label="Здібності" hidden><ul class="hs-kit" id="shSkills"></ul>
-<details class="hs-details"><summary>Усі характеристики</summary><dl id="shDetail"></dl></details></section>
-<section id="shPanel-gear" class="hs-panel" aria-label="Спорядження" hidden><p id="shMats" class="mats"></p>
-<button class="sm" id="shBest" type="button">Вдягнути рекомендоване</button>
-<h3>На герої</h3><div id="shEq" style="display:grid;gap:8px"></div>
-<h3>У сумці</h3><div id="shBag" style="display:grid;gap:8px"></div></section>
+<button class="sm" id="shMore" type="button">Усі характеристики</button><dl id="shDetail" hidden></dl></section>
+<section id="shPanel-gear" class="hs-panel" aria-label="Спорядження" hidden>
+<div class="gear-toggle" id="shGearTabs" aria-label="Де спорядження"><button class="sm" type="button" data-gear="eq">На герої</button><button class="sm" type="button" data-gear="bag">Сумка</button></div>
+<div id="shEq"></div><div id="shBag" hidden></div><div class="pager" id="shPager"></div>
+<div class="gear-misc"><p id="shMats" class="mats"></p><button class="sm" id="shBest" type="button">Вдягнути рекомендоване</button></div>
+</section>
 </div></div>
 
 <div class="screen" id="res"><div class="wrap">
+<nav class="tabs" aria-label="Звіт"><button class="sm" id="tbSummary" type="button">Підсумок</button><button class="sm" id="tbLoot" type="button">Здобич</button><button class="sm" id="tbLog" type="button">Розбір</button></nav>
+<section id="rOverview">
 <header id="rHead" class="rx-banner">
 <div class="rx-kicker"><span class="rx-badge" id="rBadge"></span><span id="rKey"></span></div>
 <div class="rx-main"><div class="rx-rune" id="rRune" aria-hidden="true"></div><div><h2 id="rT"></h2><p id="rPlace"></p></div></div>
@@ -501,11 +606,14 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 </header>
 <section class="rx-next" aria-label="Що далі"><h3>Що далі</h3><div id="rJourney" hidden></div><p id="rTip"></p></section>
 <div class="rbtns"><button class="btn" id="nextBtn" type="button">Далі</button><button class="btn" id="revBtn" type="button">Реванш</button><button class="sm" id="talUnlock" type="button" hidden>Обрати таланти →</button><button class="sm" id="toHub" type="button">До табору</button></div>
-<details id="rDetail" class="rx-notes"><summary>Розбір по кімнатах</summary><div id="rHook" class="hook"></div></details>
-<div class="tabs" aria-label="Звіт"><button class="sm" id="tbLoot" type="button">Здобич</button><button class="sm" id="tbLog" type="button">Журнал бою</button></div>
-<div id="pLoot"><div class="loot" id="rLoot"></div></div>
-<div id="pLog" hidden><div id="rLog" style="display:flex;flex-direction:column;gap:8px"></div></div>
+</section>
+<section id="pLoot" hidden><div id="rLoot"></div><div class="pager" id="rPager"></div></section>
+<section id="pLog" hidden><details id="rDetail" class="rx-notes"><summary>Розбір по кімнатах</summary><div id="rHook" class="hook"></div></details><div id="rLog" style="display:grid;gap:8px"></div></section>
 </div></div>
+
+<dialog id="peek" aria-labelledby="peekTitle">
+<div class="peek-top"><h3 id="peekTitle">Спорядження</h3><button class="sm" id="peekClose" type="button" autofocus>Закрити</button></div>
+<div id="peekBody"></div></dialog>
 
 <div class="screen" id="codex"><div class="wrap">
 <button class="sm back" id="cxBack" type="button">← Табір</button>

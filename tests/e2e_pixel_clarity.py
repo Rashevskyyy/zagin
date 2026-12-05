@@ -9,8 +9,9 @@ OUT = ROOT / ".test/review-after"
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_BIN") or None)
-    for dpr in (1, 1.25, 1.5, 2):
-        page = browser.new_page(viewport={"width": 1365, "height": 767}, device_scale_factor=dpr)
+    for dpr in (1, 1.25, 1.5, 2, 3):
+        size={"width":393,"height":852} if dpr==3 else {"width":1365,"height":767}
+        page = browser.new_page(viewport=size, device_scale_factor=dpr, has_touch=dpr==3)
         errors = []
         page.on("pageerror", lambda exc: errors.append(str(exc)))
         page.goto((ROOT / "dist/index.html").as_uri())
@@ -22,13 +23,13 @@ with sync_playwright() as pw:
           g.drawImage(im,0,0);
           const pixels=g.getImageData(0,0,im.naturalWidth,im.naturalHeight).data;
           const soft=Array.from(pixels).some((a,i)=>i%4===3&&a!==0&&a!==255);
-          return [im.naturalWidth,getComputedStyle(im).imageRendering,soft];
+          return [im.naturalWidth,im.offsetWidth,getComputedStyle(im).imageRendering,soft];
         })""")
         assert len(portraits) == 6, portraits
-        assert all(w == 48*dpr and style == "pixelated" and not soft for w, style, soft in portraits), portraits
+        assert all(w == int(width*dpr + .5) and style == "pixelated" and not soft for w, width, style, soft in portraits), portraits
         assert not errors, errors
-        if dpr == 1.25:
+        if dpr in (1.25,3):
             OUT.mkdir(parents=True, exist_ok=True)
-            page.screenshot(path=OUT / "guardian-roster-125.png")
+            page.screenshot(path=OUT / f"roster-{dpr}.png")
         page.close()
-    print("Crisp native portrait edges, 6 heroes at 100%, 125%, 150% and 200% DPI")
+    print("Crisp native portrait edges, 6 heroes at 100%, 125%, 150%, 200% and 300% DPI")

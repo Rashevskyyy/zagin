@@ -101,13 +101,19 @@ with sync_playwright() as pw:
         assert "Перший ліхтар" in page.locator("#rJourney").inner_text()
         assert page.locator("#talUnlock").get_attribute("data-primary")=="true"
         assert not page.locator("#rDetail").evaluate("(e)=>e.open")
-        assert page.evaluate("()=>document.querySelector('#res').scrollWidth<=innerWidth")
+        assert page.locator("#res").evaluate("(e)=>e.scrollHeight<=e.clientHeight+1")
         if w==390:
             page.screenshot(path=out/"Zagin-Recap.png")
+        page.locator("#tbLoot").click()
+        assert page.locator("#pLoot").is_visible() and page.locator("#rLoot .gear-card").count()>0
+        page.locator("#rLoot .gear-card").first.click()
+        assert page.locator("#peekBody .item").is_visible()
+        page.locator("#peekClose").click()
+        page.locator("#tbLog").click()
         page.locator("#rDetail summary").click()
         assert page.locator("#rHook").is_visible()
-        page.locator("#tbLog").click()
         assert page.locator("#pLog").is_visible() and not page.locator("#pLoot").is_visible()
+        page.locator("#tbSummary").click()
         page.locator("#talUnlock").click()
         assert page.locator("#heroes").is_visible()
         assert page.locator("#party [data-h=tank] .tf").is_visible()

@@ -3,10 +3,9 @@
    Same surface as the Spine visuals (setBase / act / die / revive / tick / draw / tip / portrait),
    so a class switches to pixel art just by having an entry in PX_SETS. */
 import { PX_SETS as LAB_PX } from './px/manifest';
-import { MINE_CREW } from './px/mine-crew';
-import { REFERENCE_PX } from './px/reference';
-// This release uses the unified reference pixel grid, including Zagin's original Guardian.
-const PX_SETS = { ...LAB_PX, ...REFERENCE_PX, ...MINE_CREW };
+import { CRISP_CAST } from './px/crisp-cast';
+// The production cast is authored on one native grid; keep the old atlas in git, not in the compositor.
+const PX_SETS = { ...LAB_PX, ...CRISP_CAST };
 
 const imgs = {}, sheets = {}, flashes = {};
 function load(name) {
@@ -75,12 +74,12 @@ export function pxDraw(ctx, v, x, y, face = 1, flash = 0, alpha = 1) {
     (Math.round(transform.e + (x + recoil) * unit) - transform.e) / unit,
     (Math.round(transform.f + y * unit) - transform.f) / unit,
   );
-  if (v.base === 'death') { const f = Math.min(1, v.dieT / 0.35); ctx.rotate(face * f * 1.35); ctx.globalAlpha = alpha * (1 - 0.35 * f); } else ctx.globalAlpha = alpha;
+  if (v.base === 'death') { const f = Math.min(1, v.dieT / 0.35); ctx.rotate(face * Math.round(f*4) * .29); ctx.globalAlpha = alpha * (1 - 0.35 * f); } else ctx.globalAlpha = alpha;
   ctx.scale(face * s, s);
   const dx = -m.foot[0], dy = -m.foot[1];
   ctx.drawImage(imgs[v.cls], sx, sy, m.cw, m.ch, dx, dy, m.cw, m.ch);
   const fl = Math.max(flash, v.hitT > 0 ? v.hitT / 0.18 * 0.8 : 0);
-  if (fl > 0.05 && flashes[m.src]) { ctx.globalAlpha = Math.min(1, fl) * 0.75 * alpha; ctx.drawImage(flashes[m.src], sx, sy, m.cw, m.ch, dx, dy, m.cw, m.ch); }
+  if (fl > 0.05 && flashes[m.src]) { ctx.globalAlpha = Math.min(1,fl) * 0.26 * alpha; ctx.drawImage(flashes[m.src], sx, sy, m.cw, m.ch, dx, dy, m.cw, m.ch); }
   ctx.imageSmoothingEnabled = sm; ctx.restore();
 }
 // weapon point (sword hand) in world space, from where the sprite was last drawn
@@ -95,8 +94,8 @@ export function pxPortrait(cls, size = 96) {
   const native = Math.max(p.w, p.h) + 2;
   c.width = c.height = size || native;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-  const w = Math.round(p.w * c.width / native), h = Math.round(p.h * c.height / native);
-  g.drawImage(imgs[cls], p.x, p.y, p.w, p.h,
-    Math.floor((c.width - w) / 2), Math.round(c.height - h - c.height / native), w, h);
+  const step = Math.max(1, Math.floor(c.width / native));
+  const w = p.w*step, h=p.h*step;
+  g.drawImage(imgs[cls], p.x, p.y, p.w, p.h, Math.floor((c.width-w)/2),Math.floor((c.height-h)/2),w,h);
   return (pcache[key] = c.toDataURL('image/png'));
 }
