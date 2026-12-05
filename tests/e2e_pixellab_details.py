@@ -10,7 +10,7 @@ window.frames=n=>{while(n--&&next){const f=next;next=null;now+=34;f(now)}};
 window.imageDraws=[];
 const di=CanvasRenderingContext2D.prototype.drawImage;
 CanvasRenderingContext2D.prototype.drawImage=function(im,...args){
-  if((this.canvas.id==='game'||this.canvas.dataset?.battle==='grid')&&im.naturalWidth)imageDraws.push(im.naturalWidth+'x'+im.naturalHeight);
+  if((this.canvas.id==='game'||this.canvas.dataset?.battle==='grid')&&(im.naturalWidth||im.dataset?.native))imageDraws.push(im.naturalWidth?im.naturalWidth+'x'+im.naturalHeight:im.dataset.native);
   return di.call(this,im,...args);
 };"""
 with sync_playwright() as pw:

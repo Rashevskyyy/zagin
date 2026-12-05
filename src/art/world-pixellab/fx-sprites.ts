@@ -1,3 +1,4 @@
+import { pixelFit } from '../pixel-scale';
 import shield from './fx/shield.png';
 import sun from './fx/sun.png';
 import dagger from './fx/dagger.png';
@@ -23,13 +24,13 @@ if(typeof Image!=='undefined'){
 }
 export function spriteStamp(g:CanvasRenderingContext2D,name:EffectSprite,
   x:number,y:number,width:number,rotation=0,height=0){
+  // x, y and the sizes are device pixels (battleGrid passes them after its own transform)
   const im=art[name];
   if(!im?.complete||!im.naturalWidth||!(width>0))return;
-  const w=Math.max(1,Math.round(width));
-  const h=Math.max(1,Math.round(height||width*im.naturalHeight/im.naturalWidth));
+  const {src,w,h}=pixelFit(im,width,height||undefined);
   g.save();g.imageSmoothingEnabled=false;
   g.translate(Math.round(x),Math.round(y));
   if(rotation)g.rotate(rotation);
-  g.drawImage(im,-Math.floor(w/2),-Math.floor(h/2),w,h);
+  g.drawImage(src,-Math.floor(w/2),-Math.floor(h/2),w,h);
   g.restore();
 }

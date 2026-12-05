@@ -19,7 +19,7 @@ import { buildTempleRoute } from './data/temple-route';
 import { TRAIL, PERKS, journeyRank, advanceJourney, perkOffer } from './data/mines-journey';
 import { buildMinesRoute,MINES_EXPANSION_LEVEL,MINES_EXPANSION_TIME } from './data/mines-route';
 import { ULT_CHARGE_SECONDS, PARTY_CARD_HEIGHT, paintCardsBase, paintPartyCard, ultStatus } from './art/hud-cards';
-import { battleGrid, crystalFX, crystalGround } from './art/battle-pixels';
+import { battleGrid, crystalFX, crystalGround, pixelZone, pixelCone, pixelDash, pixelRing, pixelNumber, pixelText } from './art/battle-pixels';
 import { ULT_VFX } from './art/ultimate-vfx';
 import { drawCrystalZone, drawCrystalCall, drawCrystalCommand, drawCrystalOutcome, paintHornZone, crystalFracture } from './art/crystal-encounter';
 // Game: items, save, camp UI, combat simulation, rendering, input.
@@ -761,7 +761,7 @@ function visTick(dt){if(!ZV||!S)return;
     if(e.parts){v.br=v.br||{};for(const k of ['horn','back'])if(e.parts[k].broken&&!v.br[k]){v.br[k]=1;ZV.breakPart(v,k)}}
     ZV.tick(v,dt)}}
 function spHero(h){if(!h.v)return;const fl=h.bub&&!h.dead?14+4*Math.sin(S.t*3):0;ZV.drawBattle(cx,h.v,h.x,footY(h)-fl,h.v.face,h.flash>0?h.flash/0.12:0,h.dead?0.55:1,S.dun==='mines')}
-function groundHero(h){if(h.dead)return;const fy=footY(h);cx.globalAlpha=0.6;cx.strokeStyle=h.d.c;cx.lineWidth=2;cx.beginPath();cx.ellipse(h.x,fy,16,6,0,0,6.283);cx.stroke();cx.globalAlpha=1;
+function groundHero(h){if(h.dead)return;const fy=footY(h);pixelRing(cx,h.x,fy,16,6,h.d.c);
   if(h.mv||h.hold>0){const fx=h.mv?h.mv.x:h.x,fyy=h.mv?h.mv.y+12:fy;cx.strokeStyle='rgba(95,224,224,.85)';cx.lineWidth=2;cx.beginPath();cx.ellipse(fx,fyy,15,6,0,0,6.283);cx.stroke()}
   if(S.wall>0){cx.strokeStyle='#8fb0ff';cx.lineWidth=3;cx.beginPath();cx.ellipse(h.x,fy,24,8,0,0,6.283);cx.stroke()}
   if(h.castFx>0){const f=h.castFx/0.45,g=1-Math.min(1,f);cx.globalAlpha=Math.min(1,f);cx.strokeStyle=h.d.c;cx.lineWidth=3;cx.beginPath();cx.ellipse(h.x,fy,20+18*g,7+6*g,0,0,6.283);cx.stroke();cx.globalAlpha=1}
@@ -2104,6 +2104,7 @@ function drawField(){
 // one hero art pixel is one buffer pixel, then enlarged by a whole number. Every pixel on screen
 // is then the same size and lands on one grid. Bars, numbers and the HUD stay sharp on top.
 let lo=null,loCx=null,floorGrid=null,floorGridKey='';
+const pixelNum=m=>!!(lo&&ZV&&!m.lbl&&pixelText(m.txt));
 function drawFieldGrid(g,bw,bh,n,sx,sy){
   const u=dpr*sc/n,seamY=Math.round(dpr*oy/n+u*(BF.y+50)),centerX=Math.round(dpr*ox/n+u*W/2),shadeY=Math.round(dpr*oy/n+u*75);
   const key=[bw,bh,seamY,centerX,S.dun,S.room%2,arenaAssetsRevision()].join('/');
@@ -2129,9 +2130,9 @@ function drawChest(o){
   cx.restore();
 }
 
-function drawRunnerExit(){for(const e of S.enemies){if(e.dead||!e.runner)continue;const R_=e.runner,a=0.5+0.5*Math.sin(S.t*8),L0=R_.x1<270;
-  cx.save();cx.setLineDash([8,10]);cx.strokeStyle=`rgba(255,107,107,${0.35+0.25*a})`;cx.lineWidth=3;cx.beginPath();cx.moveTo(e.x,R_.y);cx.lineTo(R_.x1,R_.y);cx.stroke();cx.setLineDash([]);
-  const gx=L0?BF.x:BF.x+BF.w,g=cx.createLinearGradient(gx,0,gx+(L0?70:-70),0);g.addColorStop(0,`rgba(255,70,90,${0.3+0.3*a})`);g.addColorStop(1,'rgba(255,70,90,0)');cx.fillStyle=g;cx.fillRect(L0?BF.x:BF.x+BF.w-70,R_.y-60,70,90);cx.restore()}}
+function drawRunnerExit(){for(const e of S.enemies){if(e.dead||!e.runner)continue;const R_=e.runner;
+  pixelDash(cx,e.x,e.y,R_.x1,R_.y,'#ff6b6b',4,4,2,Math.floor(S.t*14));
+  pixelZone(cx,R_.x1,R_.y,30,14,'#ff465a',Math.floor(S.t*4)%2?1:.45,{now:S.t})}}
 function drawObj(o){
   if(o.k==='chest'){drawChest(o);return}
   if(o.gone)return;
@@ -2233,60 +2234,57 @@ function actOnCue(cue){if(!cue||!S||S.userPaused||S.tut?.step||S.pendingBoon)ret
   else if(S.cmdCd<=0&&command(cue.action)!==false)S.commandCue={id:cue.action,at:S.t};
 }
 function drawZones(){
+  // Telegraphs share the battle's pixel grid: dithered fills, pixel rims, blinking near the end.
   const crystalFight=isCrystalEncounter(), beat=S.crystalBeat;
   if(beat)crystalFracture(cx,beat.x,beat.y,beat.victory?134:90,S.t-beat.t+(beat.victory&&S.over?1-S.over:0),beat.phase);
   for(const q of S.pud){
     const a=clamp(q.t,0,1),ry=q.r*(q.fire?.7:.8);
-    cx.save();cx.beginPath();cx.ellipse(q.x,q.y,q.r,ry,0,0,6.283);cx.clip();
-    cx.fillStyle=q.fire?`rgba(255,110,40,${.23*a})`:`rgba(176,58,152,${.22*a})`;
-    cx.fillRect(q.x-q.r,q.y-ry,q.r*2,ry*2);
-    paintDetail(cx,q.fire?'floor-fire':'poison',q.x,q.y,q.r*1.9,ry*1.85,0,(.58+.14*Math.sin(S.t*8+q.x))*a);
-    cx.restore();cx.beginPath();cx.ellipse(q.x,q.y,q.r,ry,0,0,6.283);
-    cx.strokeStyle=q.fire?`rgba(255,190,90,${.7*a})`:`rgba(239,106,196,${.7*a})`;cx.lineWidth=2;cx.stroke()
+    pixelZone(cx,q.x,q.y,q.r,ry,q.fire?'#ff6e28':'#b03a98',0,{fill:a<.5?1:2,now:S.t});
+    paintDetail(cx,q.fire?'floor-fire':'poison',q.x,q.y,q.r*1.9,ry*1.85,0,a<.5?.6:1);
   }
 
   if(S.wave)drawWave(S.wave);
   const AV=[S.ev,S.ev2].find(v=>v&&v.k==='ambush');drawRunnerExit();
-  if(AV&&AV.warn&&!AV.done){const a=.5+.5*Math.sin(S.t*12),left=AV.side<0;
-    for(let i=0;i<3;i++)paintDetail(cx,'warning',left?BF.x+24+a*5:BF.x+BF.w-24-a*5,BF.y+200+i*70,22,undefined,0,.62+.35*a);
+  if(AV&&AV.warn&&!AV.done&&Math.floor(S.t*6)%2===0){const left=AV.side<0;
+    for(let i=0;i<3;i++){const [wx,wy]=LP(left?BF.x+26:BF.x+BF.w-26,BF.y+200+i*70);paintDetail(cx,'warning',wx,wy,22)}
   }
 
   let spikeTold=false;
-  for(const z of S.zones){const f=clamp(z.t/z.tel,0,1);if(z.boom){cx.fillStyle=z.spike?'rgba(240,232,210,.45)':'rgba(210,255,250,.5)';cx.beginPath();cx.arc(z.x,z.y,z.r,0,6.283);cx.fill();continue}
+  for(const z of S.zones){const f=clamp(z.t/z.tel,0,1);
+    if(z.boom){pixelZone(cx,z.x,z.y,z.r,z.r,z.spike?'#f0e8d2':'#d2fffa',1,{fill:3,now:S.t});continue}
     if(z.raidRock&&ZV){
       // A true circle matches the hit region; the falling stone is a separate cue.
       const p=battleGrid(cx),r=z.r;
-      cx.globalAlpha=.72;p.arc(z.x,z.y,r,r,'#ba814f',2);
-      cx.globalAlpha=.93;p.arc(z.x,z.y,r-4,r-4,'#ffd899',1,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.055,f));
+      p.arc(z.x,z.y,r,r,'#ba814f',2);
+      p.arc(z.x,z.y,r-4,r-4,'#ffd899',1,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.055,f));
       p.end();
-      paintDetail(cx,'boulder',z.x,z.y-141*(1-f),32+13*f,undefined,(1-f)*.75);
-      if(z.t<.26)paintDetail(cx,'warning',z.x,z.y,16,undefined,0,.72);
+      paintDetail(cx,'boulder',z.x,z.y-141*(1-f),32+13*f);
+      if(z.t<.26)paintDetail(cx,'warning',z.x,z.y,16);
       continue;
-
     }
-    if(z.rock||z.bomb){const col=z.bomb?'255,207,74':'201,164,106';cx.fillStyle=`rgba(${col},${0.12+0.18*f})`;cx.beginPath();cx.ellipse(z.x,z.y,z.r,z.r*0.62,0,0,6.283);cx.fill();cx.strokeStyle=`rgba(${col},.9)`;cx.lineWidth=2.5;cx.beginPath();cx.ellipse(z.x,z.y,z.r,z.r*0.62,0,0,6.283);cx.stroke();cx.fillStyle=`rgba(${col},.35)`;cx.beginPath();cx.ellipse(z.x,z.y,z.r*f,z.r*0.62*f,0,0,6.283);cx.fill();
-      if(z.rock)paintDetail(cx,'boulder',z.x,z.y-160*(1-f),27+13*f,undefined,(1-f)*.65);continue}
-    if(z.spike){cx.fillStyle=`rgba(40,20,60,${0.35+0.15*f})`;cx.beginPath();cx.ellipse(z.x,z.y,z.r+3,z.r*0.62+3,0,0,6.283);cx.fill();cx.fillStyle=`rgba(220,200,255,${0.16+0.2*f})`;cx.beginPath();cx.ellipse(z.x,z.y,z.r,z.r*0.62,0,0,6.283);cx.fill();cx.fillStyle='rgba(235,225,200,.35)';cx.beginPath();cx.ellipse(z.x,z.y,z.r*f,z.r*0.62*f,0,0,6.283);cx.fill();cx.strokeStyle='#e6d6ff';cx.lineWidth=2.5;cx.beginPath();cx.ellipse(z.x,z.y,z.r,z.r*0.62,0,0,6.283);cx.stroke();
+    if(z.rock||z.bomb){pixelZone(cx,z.x,z.y,z.r,z.r*.62,z.bomb?'#ffcf4a':'#c9a46a',f,{now:S.t});
+      if(z.rock)paintDetail(cx,'boulder',z.x,z.y-160*(1-f),27+13*f);continue}
+    if(z.spike){pixelZone(cx,z.x,z.y,z.r,z.r*.62,'#9a6ee0',f,{now:S.t,rim:'#e6d6ff'});
       for(let i=0;i<8;i++){const a=i/8*6.283,px=z.x+Math.cos(a)*z.r,py=z.y+Math.sin(a)*z.r*0.62;
-        paintDetail(cx,'bone',px,py-5,6+3*f,15+6*f,(i%3-1)*.18,.72+.25*f)}
+        paintDetail(cx,'bone',px,py-5,6+3*f,15+6*f,(i%3-1)*.18)}
       if(!spikeTold&&fresh('spikes')){spikeTold=true;txt('ТАП — зійти',z.x,z.y-z.r-58,13,'#e6d6ff','center',800)}continue}
-    cx.fillStyle=tele(f);cx.beginPath();cx.arc(z.x,z.y,z.r,0,6.283);cx.fill();cx.fillStyle='rgba(255,77,94,.35)';cx.beginPath();cx.arc(z.x,z.y,z.r*f,0,6.283);cx.fill();cx.strokeStyle='#ff4d5e';cx.lineWidth=2;cx.beginPath();cx.arc(z.x,z.y,z.r,0,6.283);cx.stroke()}
+    pixelZone(cx,z.x,z.y,z.r,z.r,'#ff4d5e',f,{now:S.t})}
   for(const e of alive(S.enemies))if(e.ab){const a=e.ab,f=clamp(a.t/a.tel,0,1);
     if(isFinale()&&e.d.boss&&a.k==='cone'){
       paintHornZone(cx,e.x,e.y,a.a,a.r,a.w+.1,f,e.t==='naga'?'wave':e.t==='lord'?'spikes':'horn');continue;
     }
-    cx.fillStyle=tele(f);cx.beginPath();cx.moveTo(e.x,e.y);cx.arc(e.x,e.y,a.r,a.a-a.w,a.a+a.w);cx.closePath();cx.fill();
-    cx.fillStyle='rgba(255,77,94,.35)';cx.beginPath();cx.moveTo(e.x,e.y);cx.arc(e.x,e.y,a.r*f,a.a-a.w,a.a+a.w);cx.closePath();cx.fill();
-    cx.strokeStyle='#ff4d5e';cx.lineWidth=2;cx.beginPath();cx.moveTo(e.x,e.y);cx.arc(e.x,e.y,a.r,a.a-a.w,a.a+a.w);cx.closePath();cx.stroke()}
+    pixelCone(cx,e.x,e.y,a.r,a.a,a.w,'#ff4d5e',f,S.t)}
   for(const s of S.soaks){const f=clamp(s.t/s.tel,0,1),total=alive(S.heroes),n=total.filter(h=>Math.hypot(h.x-s.x,h.y-s.y)<s.r+h.r*0.5).length;
     if(crystalFight){drawCrystalZone(cx,'stack',s.x,s.y,s.r,f,n>=3?'✓ '+n:n+'/3');continue}
-    cx.fillStyle=`rgba(255,207,74,${0.12+0.1*f})`;cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.283);cx.fill();cx.fillStyle='rgba(255,207,74,.3)';cx.beginPath();cx.arc(s.x,s.y,s.r*f,0,6.283);cx.fill();cx.strokeStyle='#ffcf4a';cx.lineWidth=3;cx.beginPath();cx.arc(s.x,s.y,s.r,0,6.283);cx.stroke();txt((fresh('soak')?'ТАП · ЗБІР ':'')+n+'/'+alive(S.heroes).length,s.x,s.y+6,15,'#ffcf4a','center',800)}
+    pixelZone(cx,s.x,s.y,s.r,s.r,'#ffcf4a',f,{now:S.t});txt((fresh('soak')?'ТАП · ЗБІР ':'')+n+'/'+alive(S.heroes).length,s.x,s.y+6,15,'#ffcf4a','center',800)}
   for(const m of S.marks){const h=m.h;if(h.dead||m.done)continue;const f=clamp(m.t/m.tel,0,1);
     if(crystalFight){drawCrystalZone(cx,'spread',h.x,h.y,120,f);continue}
-    cx.fillStyle=`rgba(138,92,214,${0.12+0.12*f})`;cx.beginPath();cx.arc(h.x,h.y,120,0,6.283);cx.fill();cx.strokeStyle='#c99bff';cx.lineWidth=2;cx.stroke();cx.fillStyle='rgba(173,112,245,.22)';cx.beginPath();cx.arc(h.x,h.y,120*f,0,6.283);cx.fill();cx.strokeStyle='#e6d6ff';cx.lineWidth=4;cx.beginPath();cx.arc(h.x,h.y,27,-Math.PI/2,-Math.PI/2+6.283*f);cx.stroke()}
+    pixelZone(cx,h.x,h.y,120,120,'#8a5cd6',f,{now:S.t,dash:true});
+    const p=battleGrid(cx);p.arc(h.x,h.y,27,27,'#e6d6ff',2,-Math.PI/2,-Math.PI/2+6.283*f);p.end()}
   if(!crystalFight&&S.marks.length&&fresh('mark')){const m=S.marks.find(m=>!m.h.dead);if(m)txt('ТАП — розійтись',m.h.x,m.h.y-90,14,'#e6d6ff','center',800)}
-  for(const e of alive(S.enemies))if(e.cast&&e.cast.k==='exec'&&e.cast.tgt&&!e.cast.tgt.dead){const h=e.cast.tgt,f=clamp(e.cast.t/e.cast.dur,0,1),fy=ZV?footY(h):h.y;cx.strokeStyle='rgba(255,80,80,.7)';cx.lineWidth=2;cx.setLineDash([6,6]);cx.beginPath();cx.moveTo(e.x,e.y);cx.lineTo(h.x,fy);cx.stroke();cx.setLineDash([]);cx.fillStyle=`rgba(255,60,60,${0.15+0.2*f})`;cx.beginPath();cx.ellipse(h.x,fy,30,12,0,0,6.283);cx.fill();cx.strokeStyle='#ff5a5a';cx.lineWidth=3;cx.beginPath();cx.ellipse(h.x,fy,30,12,-Math.PI/2,0,6.283*f);cx.stroke()}
-  if(S.meteor){const m=S.meteor,f=clamp(1-m.t/.8,0,1);cx.strokeStyle='#ffb36b';cx.lineWidth=2;cx.beginPath();cx.arc(m.x,m.y,85,0,6.283);cx.fillStyle='rgba(255,136,59,.12)';cx.fill();cx.stroke();cx.beginPath();cx.arc(m.x,m.y,85*f,0,6.283);cx.fillStyle='rgba(255,169,66,.28)';cx.fill()}
+  for(const e of alive(S.enemies))if(e.cast&&e.cast.k==='exec'&&e.cast.tgt&&!e.cast.tgt.dead){const h=e.cast.tgt,f=clamp(e.cast.t/e.cast.dur,0,1),fy=ZV?footY(h):h.y;
+    pixelDash(cx,e.x,e.y,h.x,fy,'#ff5a5a',4,3,1,Math.floor(S.t*12));pixelZone(cx,h.x,fy,30,12,'#ff3c3c',f,{now:S.t})}
+  if(S.meteor){const m=S.meteor,f=clamp(1-m.t/.8,0,1);pixelZone(cx,m.x,m.y,85,85,'#ff883b',f,{now:S.t})}
 }
 function skull(x,y){paintDetail(cx,'skull',x,y,17)}
 function drawPause(){
@@ -2445,9 +2443,9 @@ function drawFrame(){
     cx.restore();
   }
 
-  for(const h of S.heroes)if(h.kickOrder&&!h.dead){const e=h.kickOrder;cx.strokeStyle='rgba(255,155,46,.8)';cx.lineWidth=2;cx.setLineDash([4,6]);cx.beginPath();cx.moveTo(h.x,h.y);cx.lineTo(e.x,e.y);cx.stroke();cx.setLineDash([])}
-  for(const e of alive(S.enemies))if(e.cast&&e.cast.kick){const kf=kickerFor(e);e.kf=kf;if(kf.state==='ok'){cx.strokeStyle='rgba(95,224,224,.85)';cx.lineWidth=3;cx.setLineDash([7,6]);cx.beginPath();cx.moveTo(kf.k.x,kf.k.y);cx.lineTo(e.x,e.y);cx.stroke();cx.setLineDash([])}}
-  for(const r of S.rings){const f=r.t/0.45;cx.globalAlpha=1-f;cx.strokeStyle=r.c;cx.lineWidth=4;cx.beginPath();cx.arc(r.x,r.y,r.r*(0.35+0.65*f),0,6.283);cx.stroke()}cx.globalAlpha=1;
+  for(const h of S.heroes)if(h.kickOrder&&!h.dead){const e=h.kickOrder;pixelDash(cx,h.x,h.y,e.x,e.y,'#ff9b2e',3,3,1,Math.floor(S.t*12))}
+  for(const e of alive(S.enemies))if(e.cast&&e.cast.kick){const kf=kickerFor(e);e.kf=kf;if(kf.state==='ok')pixelDash(cx,kf.k.x,kf.k.y,e.x,e.y,'#5fe0e0',4,3,2,Math.floor(S.t*12))}
+  for(const r of S.rings){const f=Math.floor(r.t/0.45*8)/8,R=r.r*(0.35+0.65*f);pixelRing(cx,r.x,r.y,R,R,f<.5?r.c:'#3a2c4a',f<.4?2:1,f>.7?2:0)}
   if(ZV){for(const h of S.heroes)groundHero(h);drawVXGround();
     const list=S.heroes.concat(S.pets||[],S.enemies.filter(e=>!e.dead||(e.v&&e.deadAt!=null&&S.t-e.deadAt<1.6)),(S.objs||[]).filter(o=>!o.gone));list.sort((a,b)=>footY(a)-footY(b));
     for(const o of list)o.k?drawObj(o):o.role?spHero(o):o.pet?(o.v&&ZV.drawBattle(cx,o.v,o.x,footY(o),o.v.face,0,o.temp?Math.min(1,o.temp)*0.8:1,S.dun==='mines')):spEnemy(o);
@@ -2466,6 +2464,15 @@ function drawFrame(){
   }
   for(const f of S.fx)paintDetail(cx,'embers',f.x,f.y-16,f.s>9?9:5,undefined,0,Math.max(0,(1-f.t/f.l)*.77));
   if(grid){
+    // Damage numbers, taps and drags are drawn on the pixel grid too.
+    for(const m of S.nums)if(pixelNum(m)&&!(m.t>.7&&Math.floor(m.t*20)%2))pixelNumber(cx,m.txt,m.x,m.y-m.t*36-(m.big&&m.t<.12?6:0),m.c,m.big?3:2);
+    for(const tp of S.taps){const f=Math.floor(tp.t/0.35*6)/6,R=10+30*f;pixelRing(cx,tp.x,tp.y,R,R,f<.5?'#f3f0fa':'#8c88a0',f<.3?2:1)}
+    if(drag&&drag.h&&Math.hypot(drag.x-drag.sx,drag.y-drag.sy)>12){pixelDash(cx,drag.h.x,drag.h.y,drag.x,drag.y,'#5fe0e0',4,3,1,Math.floor(S.t*14));pixelRing(cx,drag.x,drag.y,12,12,'#5fe0e0',2)}
+  }else{
+    for(const tp of S.taps){const f=tp.t/0.35;cx.strokeStyle=`rgba(243,240,250,${0.8*(1-f)})`;cx.lineWidth=3;cx.beginPath();cx.arc(tp.x,tp.y,10+30*f,0,6.283);cx.stroke()}
+    if(drag&&drag.h&&Math.hypot(drag.x-drag.sx,drag.y-drag.sy)>12){cx.strokeStyle='rgba(95,224,224,.9)';cx.lineWidth=2;cx.setLineDash([6,5]);cx.beginPath();cx.moveTo(drag.h.x,drag.h.y);cx.lineTo(drag.x,drag.y);cx.stroke();cx.setLineDash([]);cx.beginPath();cx.arc(drag.x,drag.y,12,0,6.283);cx.stroke()}
+  }
+  if(grid){
     cx.restore();cx=screen;
     cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(lo,0,0,bw*n,bh*n);cx.imageSmoothingEnabled=true;
     cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);ZV.pxUnit(dpr*sc);
@@ -2473,9 +2480,7 @@ function drawFrame(){
   }
   if(ZV){barsAt.length=0;for(const h of S.heroes)ovHero(h);for(const e of S.enemies.slice().sort((a,b)=>Number(!!b.mark||!!b.cast)-Number(!!a.mark||!!a.cast)))ovEnemy(e)}
 
-  for(const m of S.nums){cx.globalAlpha=1-m.t/0.9;if(ZV&&!m.vo){m.vo=1;m.y-=24}if(m.lbl){txt(m.txt,m.x,m.y-m.t*20,14,m.c,'center',800)}else txt(m.txt,m.x,m.y-m.t*36,m.big?19:14,m.c,'center',800)}cx.globalAlpha=1;
-  for(const tp of S.taps){const f=tp.t/0.35;cx.strokeStyle=`rgba(243,240,250,${0.8*(1-f)})`;cx.lineWidth=3;cx.beginPath();cx.arc(tp.x,tp.y,10+30*f,0,6.283);cx.stroke()}
-  if(drag&&drag.h&&Math.hypot(drag.x-drag.sx,drag.y-drag.sy)>12){cx.strokeStyle='rgba(95,224,224,.9)';cx.lineWidth=2;cx.setLineDash([6,5]);cx.beginPath();cx.moveTo(drag.h.x,drag.h.y);cx.lineTo(drag.x,drag.y);cx.stroke();cx.setLineDash([]);cx.beginPath();cx.arc(drag.x,drag.y,12,0,6.283);cx.stroke()}
+  for(const m of S.nums){if(ZV&&!m.vo){m.vo=1;m.y-=24}if(!pixelNum(m)){cx.globalAlpha=1-m.t/0.9;txt(m.txt,m.x,m.y-m.t*(m.lbl?20:36),m.lbl?14:m.big?19:14,m.c,'center',800)}}cx.globalAlpha=1;
   cx.restore();drawHUD();
   if(S.slowT>0){cx.setTransform(dpr,0,0,dpr,0,0);const g=cx.createRadialGradient(innerWidth/2,innerHeight/2,innerHeight*0.25,innerWidth/2,innerHeight/2,innerHeight*0.7);g.addColorStop(0,'rgba(60,30,90,0)');g.addColorStop(1,'rgba(60,30,90,.45)');cx.fillStyle=g;cx.fillRect(0,0,innerWidth,innerHeight)}
   if(S.userPaused){cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);drawPause()}

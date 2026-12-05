@@ -1,3 +1,4 @@
+import { pixelFit } from '../../pixel-scale';
 import { COMBAT_DETAIL } from './sprites';
 export type CombatDetail = keyof typeof COMBAT_DETAIL;
 
@@ -14,12 +15,13 @@ export function paintDetail(g:CanvasRenderingContext2D,key:CombatDetail,x:number
     width:number,height?:number,angle=0,opacity=1,mirror=false){
   const im=sprite(key);
   if(!im||!(width>0)||!(opacity>0))return false;
-  const w=Math.max(1,Math.round(width)),h=Math.max(1,Math.round(height??width*im.naturalHeight/im.naturalWidth));
-  const m=g.getTransform(),px=m.a||1,py=m.d||1;
+  // Drawn in device pixels at whole multiples of the art's own pixels (see pixel-scale).
+  const m=g.getTransform(),sx=Math.hypot(m.a,m.b)||1,sy=Math.hypot(m.c,m.d)||1;
+  const {src,w,h}=pixelFit(im,width*sx,height==null?undefined:height*sy);
   g.save();g.imageSmoothingEnabled=false;g.globalAlpha*=Math.min(1,opacity);
-  g.translate((Math.round(x*px+m.e)-m.e)/px,(Math.round(y*py+m.f)-m.f)/py);
+  g.setTransform(1,0,0,1,Math.round(x*m.a+y*m.c+m.e),Math.round(x*m.b+y*m.d+m.f));
   if(angle)g.rotate(angle);if(mirror)g.scale(-1,1);
-  g.drawImage(im,-Math.floor(w/2),-Math.floor(h/2),w,h);g.restore();return true;
+  g.drawImage(src,-Math.floor(w/2),-Math.floor(h/2),w,h);g.restore();return true;
 }
 export function paintNotice(g:CanvasRenderingContext2D,x:number,y:number,w:number,h:number){
   const im=sprite('notice');if(!im||w<=0||h<=0)return false;
