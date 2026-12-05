@@ -41,7 +41,16 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const FONT='system-ui,sans-serif';
 const DISPLAY_FONT='ZaginIron,DungeonSerif,Georgia,serif';
 if(document.fonts){document.fonts.load('800 24px DungeonSerif').catch(()=>{});document.fonts.load('700 24px ZaginIron','ZAGIN 0123456789').catch(()=>{})}
-const home=h=>{const P=ROLE_POS[h.R],p=P[h.ri]||P[0];return[p[0],BF.y+BF.h-p[1]]};
+const home=h=>{const P=ROLE_POS[h.R],p=P[h.ri]||P[0];return LP(p[0],BF.y+BF.h-p[1])};
+// Lanes layout test (side-on battle, AFK-style): rooms are authored with enemies at the top and the
+// party at the bottom; in lanes mode those positions are turned so the party stands on the left and
+// enemies come from the right. Only positions are turned, so 'up' stays up for sprites and effects.
+const lanes=()=>!!(S&&G.opts.lanes&&S.dun==='mines'&&!S.tut);
+// The authored depth axis is squeezed into the field's width; the authored width is spread over
+// the taller field height so the two lines use the whole screen.
+const LK=()=>[BF.w/BF.h,clamp((BF.h-120)/BF.w,1,1.45)];
+function LP(x,y){if(!lanes())return[x,y];const cx=BF.x+BF.w/2,cy=BF.y+BF.h/2,[kx,ky]=LK();return[cx-(y-cy)*kx,cy+(x-cx)*ky]}
+function LD(dx,dy){if(!lanes())return[dx,dy];const [kx,ky]=LK();return[-dy*kx,dx*ky]}
 
 function rollRarity(L,src){const w={g:src==='mob'?18:50,b:30,p:13+L,l:5+L*0.8,m:0.5+L*0.15};if(src==='boss')w.g=0;if(src==='chest'){w.g=0;w.l*=2;w.m*=2}if(src==='vault'){w.g=0;w.b=0;w.l*=2.5;w.m*=2}
   let tot=0;for(const k in w)tot+=w[k];let x=Math.random()*tot;for(const k in w){x-=w[k];if(x<=0)return k}return 'g'}
@@ -137,7 +146,7 @@ function freshSave(){G={v:1,maxLvl:1,sel:1,seq:1,eq:{},bag:[],t:0,mat:{ore:0,cry
 freshSave();
 const LS='zagin-alpha-save';
 try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.v===1&&s.eq)G=s}catch(_){}
-function norm(){if(!G.mat)G.mat={ore:0,cry:0,ess:0};if(!G.spec)G.spec={};for(const c of CLASS_IDS){if(SPECS[G.spec[c]]?.cls!==c)G.spec[c]=DEF_SPEC[c];if(!G.eq[c])G.eq[c]={weapon:starter(c,'weapon'),armor:starter(c,'armor'),trinket:null}}if(!G.party||G.party.length!==5)G.party=CLASS_IDS.slice(0,5);if(!G.codex)G.codex=[];if(!G.opts)G.opts={sfx:true,music:true};if(G.opts.grid===undefined)G.opts.grid=true;if(G.tut===undefined)G.tut=G.maxLvl>1||G.bag.length>0;if(!G.dun||!DUNGEONS.some(d=>d.id===G.dun))G.dun='mines';if(!G.best)G.best={};G.story=storyCount(G.story,!!G.best.mines?.L);G.minesJourney=journeyRank(G.minesJourney,!!G.best.mines?.L);if(!G.dev)G.dev={off:0};if(G.tag===undefined)G.tag=''}norm();
+function norm(){if(!G.mat)G.mat={ore:0,cry:0,ess:0};if(!G.spec)G.spec={};for(const c of CLASS_IDS){if(SPECS[G.spec[c]]?.cls!==c)G.spec[c]=DEF_SPEC[c];if(!G.eq[c])G.eq[c]={weapon:starter(c,'weapon'),armor:starter(c,'armor'),trinket:null}}if(!G.party||G.party.length!==5)G.party=CLASS_IDS.slice(0,5);if(!G.codex)G.codex=[];if(!G.opts)G.opts={sfx:true,music:true};if(G.opts.grid===undefined)G.opts.grid=true;if(G.opts.lanes===undefined)G.opts.lanes=true;if(G.tut===undefined)G.tut=G.maxLvl>1||G.bag.length>0;if(!G.dun||!DUNGEONS.some(d=>d.id===G.dun))G.dun='mines';if(!G.best)G.best={};G.story=storyCount(G.story,!!G.best.mines?.L);G.minesJourney=journeyRank(G.minesJourney,!!G.best.mines?.L);if(!G.dev)G.dev={off:0};if(G.tag===undefined)G.tag=''}norm();
 /* ================= weekly & daily meta ================= */
 const DAY_MS=864e5;
 function dayId(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY_MS)+((G.dev&&G.dev.off)||0)}
@@ -302,7 +311,7 @@ function renderHub(){
   $('bagInfo').textContent='Сумка: '+G.bag.length+' / 80';$('mats').innerHTML=matsTxt();
   const any=CLASS_IDS.some(upgradeFor);$('bestAll').classList.toggle('hot',any);$('bestAll').classList.toggle('pri',any);$('bestAll').disabled=!any;
   $('go').textContent=G.tut?'В данж':'Почати навчальний забіг';$('tutBtn').hidden=!G.tut;
-  $('sfxBtn').textContent='Звук: '+(G.opts.sfx?'увімк.':'вимк.');$('musBtn').textContent='Музика: '+(G.opts.music?'увімк.':'вимк.');$('meterBtn').textContent='Лічильник шкоди: '+(G.opts.meter?'увімк.':'вимк.');$('gridBtn').textContent='Піксельна сітка (тест): '+(G.opts.grid?'увімк.':'вимк.');
+  $('sfxBtn').textContent='Звук: '+(G.opts.sfx?'увімк.':'вимк.');$('musBtn').textContent='Музика: '+(G.opts.music?'увімк.':'вимк.');$('meterBtn').textContent='Лічильник шкоди: '+(G.opts.meter?'увімк.':'вимк.');$('gridBtn').textContent='Піксельна сітка (тест): '+(G.opts.grid?'увімк.':'вимк.');$('lanesBtn').textContent='Бій зліва направо (Копальні, тест): '+(G.opts.lanes?'увімк.':'вимк.');
   renderForge();renderTasks();renderVault();renderBoardHead();renderCamp();renderStory();
   show(panel);
 }
@@ -688,6 +697,7 @@ $('sfxBtn').addEventListener('click',()=>{G.opts.sfx=!G.opts.sfx;applyVol();save
 $('musBtn').addEventListener('click',()=>{G.opts.music=!G.opts.music;applyVol();save();renderHub()});
 $('meterBtn').addEventListener('click',()=>{G.opts.meter=!G.opts.meter;save();renderHub()});
 $('gridBtn').addEventListener('click',()=>{G.opts.grid=!G.opts.grid;save();renderHub()});
+$('lanesBtn').addEventListener('click',()=>{G.opts.lanes=!G.opts.lanes;save();renderHub()});
 $('codexBtn').addEventListener('click',()=>{sfx('click');renderCodex()});$('cxBack').addEventListener('click',renderHub);
 document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')});
 function renderCodex(){$('cxCount').textContent=G.codex.length+' / '+ASP.length;
@@ -965,6 +975,7 @@ function start(L,rv){
   S.training=!G.tut;S.journeyStart=getJourneyRank();S.boons=[];S.chosenRooms=[];S.echoUsed=new Set();
   $('draftOverlay').hidden=true;
   for(const h of S.heroes)if(h.sp.pet)S.pets.push(mkPet(h));
+  for(const h of S.heroes)[h.x,h.y]=home(h);
   spawnRoom();mode='fight';drag=null;panel='camp';for(const s of SCREENS)$(s).classList.remove('on');campOn=false;
 }
 /* ---------- run generator: every key is a new set of packs, elites, objects and events ---------- */
@@ -1005,7 +1016,7 @@ function genRun(dun,L,seed,tutorial=false){if(dun.id==='mines')return buildMines
     rooms.push(room)}
   return rooms}
 function makeElite(e,ids){e.elite=ids;e.max=Math.round(e.max*2);e.hp=e.max;e.r=Math.round(e.r*1.15);e.title=ids.map(id=>ELITE.find(a=>a.id===id).n).join(' ')+' '+e.d.n.toLowerCase();e.ec=ELITE.find(a=>a.id===ids[0]).c}
-function spawnRoom(){const R=S.rooms[S.room];S.wave=null;S.templeHits=[];S.templeNotice=null;S.crystalBeat=null;S.crystalOutcome=null;S.soloT=0;S.ultBeat=null;S.commandCue=null;S.enemies=R.mobs.map(([t,x,y,el])=>{const e=mkEnemy(t,x,y);if(el)makeElite(e,el);return e});S.phase='fight';
+function spawnRoom(){const R=S.rooms[S.room];S.wave=null;S.templeHits=[];S.templeNotice=null;S.crystalBeat=null;S.crystalOutcome=null;S.soloT=0;S.ultBeat=null;S.commandCue=null;S.enemies=R.mobs.map(([t,x,y,el])=>{const e=mkEnemy(t,...LP(x,y));if(el)makeElite(e,el);return e});S.phase='fight';
   if(R.beat==='interrupt'){const c=S.enemies.find(e=>e.d.caster);if(c){c.bolts=2;c.castCd=3.25}}
   if(R.beat==='temple-song'){const e=S.enemies.find(e=>e.t==='siren');if(e){e.bolts=2;e.castCd=3.5}}
   if(R.beat==='temple-mend'){const e=S.enemies.find(e=>e.t==='priest');if(e){e.bubT=5;e.mendT=7}}
@@ -1015,10 +1026,10 @@ function spawnRoom(){const R=S.rooms[S.room];S.wave=null;S.templeHits=[];S.templ
   if(R.beat==='crypt-execution'){const e=S.enemies.find(e=>e.t==='exec');if(e)e.exT=5.8}
   if(R.beat==='crypt-throne'){const e=S.enemies.find(e=>e.t==='lord');if(e){e.abil=4;e.opening='spikes'}}
   if(R.beat==='foreman'){const f=S.enemies.find(e=>e.d.fore);if(f){f.clv=4.5;f.callT=7}}
-  S.zones=[];S.marks=[];S.soaks=[];S.objs=(R.obj||[]).map(o=>{const spent=o.choice&&!!S.roomChoices[S.room+':'+o.choice];return {...o,used:!!spent,gone:!!spent,t:0}});S.ev=null;
+  S.zones=[];S.marks=[];S.soaks=[];S.objs=(R.obj||[]).map(o=>{const spent=o.choice&&!!S.roomChoices[S.room+':'+o.choice],[x,y]=LP(o.x,o.y);return {...o,x,y,used:!!spent,gone:!!spent,t:0}});S.ev=null;
   for(const h of S.heroes){h.heart=false;h.focus=null;h.kickOrder=null;h.talRoom={};h.stepEcho=false;h.lastVenomTarget=null}
   S.ev=mkEv(R.ev,R);S.ev2=mkEv(R.ev2,R);
-  if(S.reinf&&S.reinf[S.room]){const ids=S.reinf[S.room],boss=S.enemies.find(e=>e.d.boss),e=mkEnemy(curDun().gen.melee,boss?boss.x+(Math.random()<0.5?-90:90):270,boss?boss.y+70:300);makeElite(e,ids);e.reinf=true;S.enemies.push(e);S.later.push({t:0.8,f:()=>{if(!e.dead)say('Підмога від гонця: '+e.title,'#ff6b6b')}})}
+  if(S.reinf&&S.reinf[S.room]){const ids=S.reinf[S.room],boss=S.enemies.find(e=>e.d.boss),e=mkEnemy(curDun().gen.melee,...(boss?(([dx,dy])=>[boss.x+dx,boss.y+dy])(LD(Math.random()<0.5?-90:90,70)):LP(270,300)));makeElite(e,ids);e.reinf=true;S.enemies.push(e);S.later.push({t:0.8,f:()=>{if(!e.dead)say('Підмога від гонця: '+e.title,'#ff6b6b')}})}
   if(S.room===S.rooms.length-1&&hasBoon('shell'))for(const h of alive(S.heroes)){
     const v=h.max*.26;h.shield=Math.max(h.shield,v);addH(h.role,'Світло під бронею',v);
     if(ZV)vxImpact('bubble',h.x,bodyY(h),{b:h});
@@ -1571,15 +1582,16 @@ function eliteTick(e,dt,heroes){
   if(e.elite.includes('fire')){e.fireT=(e.fireT||0)-dt;const v=e.v?e.v.spd:20;if(e.fireT<=0&&v>12){e.fireT=1.1;if(S.pud.length<26)S.pud.push({x:e.x,y:e.y+6,r:30,t:5,fire:true})}}
   if(e.elite.includes('frost')&&!e.ab){e.novaT=(e.novaT===undefined?4:e.novaT)-dt;if(e.novaT<=0){e.novaT=7;e.ab={k:'nova',t:0,tel:1.5,a:0,w:Math.PI,r:115,pct:0.14+0.01*(S.L-1),tpct:0.08,nm:'Морозна нова · '+e.title,frost:true};sfx('frost')}}
   if(e.ab&&e.ab.k==='nova'&&!e.d.cleave){e.ab.t+=dt;if(e.ab.t>=e.ab.tel){coneHit(e,e.ab,S.dmgMul);e.ab=null}}}
-function spawnRunner(){const side=Math.random()<0.5?-1:1,y=BF.y+rand(330,400),x=side<0?BF.x+34:BF.x+BF.w-34,e=mkEnemy(curDun().gen.stalker,x,y);
-  e.max=e.hp=Math.round(e.max*1.3);e.tapOnly=true;e.runner={x1:side<0?BF.x+BF.w-26:BF.x+26,y,spd:50};S.enemies.push(e);seen('runner');sfx('warn');
+function spawnRunner(){const side=Math.random()<0.5?-1:1,y0=BF.y+rand(330,400),[x,y]=LP(side<0?BF.x+34:BF.x+BF.w-34,y0),[ex,ey]=LP(side<0?BF.x+BF.w-26:BF.x+26,y0),e=mkEnemy(curDun().gen.stalker,x,y);
+  e.max=e.hp=Math.round(e.max*1.3);e.tapOnly=true;e.runner={x1:ex,y:ey,spd:50};S.enemies.push(e);seen('runner');sfx('warn');
   say(fresh('runner')?'Гонець біжить по підмогу! Тапни його':'Гонець!','#ff6b6b');lg('Гонець біжить по підмогу','#ff6b6b')}
 function runnerTick(e,dt){const R_=e.runner;if(e.stun>0){e.stun-=dt;return}
-  moveTo(e,R_.x1,R_.y+Math.sin(S.t*5)*6,R_.spd*(e.slow>0?0.55:1)*(e.d.speed?1:1),dt);
-  if(Math.abs(e.x-R_.x1)<8){e.dead=true;e.hp=0;e.mark=false;e.escaped=true;S.reinf=S.reinf||{};const nx=S.room+1;if(nx<S.rooms.length)S.reinf[nx]=[ELITE[ri(ELITE.length)].id];
+  const wob=Math.sin(S.t*5)*6,ln=lanes();
+  moveTo(e,R_.x1+(ln?wob:0),R_.y+(ln?0:wob),R_.spd*(e.slow>0?0.55:1)*(e.d.speed?1:1),dt);
+  if((ln?Math.abs(e.y-R_.y):Math.abs(e.x-R_.x1))<8){e.dead=true;e.hp=0;e.mark=false;e.escaped=true;S.reinf=S.reinf||{};const nx=S.room+1;if(nx<S.rooms.length)S.reinf[nx]=[ELITE[ri(ELITE.length)].id];
     sfx('pop');say('Гонець утік — у наступній кімнаті підмога','#ff6b6b');lg('Гонець утік: наступна кімната отримає еліту','#ff6b6b');spFail('Гонець утік')}}
-function spawnChest(){const pk=alive(S.enemies).filter(e=>!e.d.static),cxp=pk.length?pk.reduce((a,e)=>a+e.x,0)/pk.length:270,x=cxp<270?BF.x+BF.w-62:BF.x+62;
-  S.objs.push({k:'chest',x,y:BF.y+rand(200,250),used:false,t:0,life:10,claimed:null});seen('chest');sfx('loot_b');
+function spawnChest(){const pk=alive(S.enemies).filter(e=>!e.d.static),ln=lanes(),mid=ln?BF.y+BF.h/2:270,cxp=pk.length?pk.reduce((a,e)=>a+(ln?e.y:e.x),0)/pk.length:mid,[x,y]=ln?[BF.x+BF.w*rand(.42,.58),cxp<mid?BF.y+BF.h-70:BF.y+90]:[cxp<270?BF.x+BF.w-62:BF.x+62,BF.y+rand(200,250)];
+  S.objs.push({k:'chest',x,y,used:false,t:0,life:10,claimed:null});seen('chest');sfx('loot_b');
   say(fresh('chest')?'Загублена скриня! Тапни — боєць піде відкрити':'Скриня!','#7dffa0');lg('З\'явилася загублена скриня','#7dffa0')}
 function openChest(o){o.opened=true;o.t=0;sfx('loot_p');S.mechOk++;burst(o.x,o.y-20,'#ffcf4a',24,260);dropLoot(o.x,o.y,'chest');const n=6+S.L;gain({ore:n});S.ore=(S.ore||0)+n;num(o.x,o.y-50,'+'+n+' руди','#e0c28f',true);lg('Скриню відкрито','#7dffa0')}
 function chestTick(o,dt){if(o.opened||o.gone)return;o.life-=dt;const pack=alive(S.enemies).some(e=>!e.d.static&&!e.d.goblin&&!e.runner);
@@ -1596,7 +1608,7 @@ function castDone(e,c,mul){const L=S.L,heroes=alive(S.heroes).filter(h=>!h.bub);
   if(c.k==='shout'){if(e.t==='boss'&&isCrystalEncounter())crystalResult('interrupt',false,'Рев не перервано');if(ZV)vxWave(e.x,footY(e),'#7ff3ee',4,300);sfx('boom');for(const h of heroes){dmgHero(h,(0.45+0.015*(L-1))*IG()*h.max,false,e,'Кришталевий рев');const a=rand(0,6.283);h.fear=2;h.fdx=Math.cos(a);h.fdy=Math.sin(a);h.mv=null;h.hold=0}S.shake=12;say('Рев! Загін у страху','#ff8a96')}
   if(c.k==='song'){if(e.t==='naga')crystalResult('song',false,'Пісня зачарувала загін');const boss=!!e.d.boss;if(ZV)vxWave(e.x,footY(e),'#8fd8ff',4,320);sfx('shout');for(const h of heroes){dmgHero(h,((boss?0.35:0.2)+0.012*(L-1))*h.max,false,e,c.n);h.fear=boss?2.2:1.6;h.charm=e;h.mv=null;h.hold=0;h.kickOrder=null}S.shake=8;say('Пісня! Загін зачарований','#8fd8ff')}
   if(c.k==='raise'){for(const s of [-1,1]){const o=mkEnemy('skel',e.x+s*52,e.y+24,0.7);S.enemies.push(o);if(ZV){vxImpact('shadow',o.x,o.y-10);vxAdd({k:'ring',x:o.x,y:o.y+10,r:6,R:40,l:0.4,c:'#b48cff'})}}sfx('warn');say('Некромант підняв мертвих!','#c99bff')}
-  if(c.k==='call'){for(const s of [-1,1])S.enemies.push(mkEnemy(e.d.call||'brute',e.x+s*55,e.y+25));say(e.d.n+' покликав підмогу!','#ff8a96')}
+  if(c.k==='call'){for(const s of [-1,1]){const [dx,dy]=LD(s*55,25);S.enemies.push(mkEnemy(e.d.call||'brute',e.x+dx,e.y+dy))}say(e.d.n+' покликав підмогу!','#ff8a96')}
   if(c.k==='mend'){for(const o of alive(S.enemies))if(!o.d.static){o.hp=Math.min(o.max,o.hp+o.max*0.3);num(o.x,o.y-o.r-14,'+30%','#7dffa0');if(ZV)vxImpact('heal',o.x,bodyY(o),{b:o})}if(ZV)vxWave(e.x,footY(e),'#7dffa0',3,240);sfx('heal2');say(e.d.n+' зцілила союзників!','#ff8a96')}
   if(c.k==='exec'){const h=c.tgt;if(h&&!h.dead&&!h.bub){va(e,'attack');shot(e,h,'#ff5a5a',4);if(ZV){vxSlash(h,h,'#ff8080',1.4);vxImpact('shadow',h.x,bodyY(h))}dmgHero(h,(0.85+0.02*(L-1))*h.max,false,e,'Страта');S.shake=10;sfx('boom')}}
   if(c.k==='shell'){e.shellUp=5;sfx('shield');say('Панцир!','#8fe8c8')}
@@ -1604,7 +1616,7 @@ function castDone(e,c,mul){const L=S.L,heroes=alive(S.heroes).filter(h=>!h.bub);
 }
 function bossTick(e,dt,t,heroes,mul){const L=S.L,d=e.d;
   if(d.ritual&&!e.ritDone&&!e.ab&&e.hp<=e.max*d.ritual){startRitual(e);return true}
-  if(d.split&&e.split.length&&e.hp/e.max<=e.split[0]){e.split.shift();for(const s of [-1,1])S.enemies.push(mkEnemy(d.split,e.x+s*70,e.y-30,d.split==='crys'?1:0.8));say(d.split==='crys'?'Уламки! Тягни бійців на них або став череп':'Глибинники випливають!','#5fe0e0')}
+  if(d.split&&e.split.length&&e.hp/e.max<=e.split[0]){e.split.shift();for(const s of [-1,1]){const [dx,dy]=LD(s*70,-30);S.enemies.push(mkEnemy(d.split,e.x+dx,e.y+dy,d.split==='crys'?1:0.8))}say(d.split==='crys'?'Уламки! Тягни бійців на них або став череп':'Глибинники випливають!','#5fe0e0')}
   if(e.ab){e.ab.t+=dt;if(e.ab.t>=e.ab.tel){coneHit(e,e.ab,mul);e.ab=null}return true}
   e.abil-=dt;
   if(e.abil<=0){let o=d.abil.filter(k=>k!==e.last);
@@ -1673,8 +1685,8 @@ function evStep(v,dt){if(S.phase!=='fight'||S.over)return;v.t+=dt;
     if(!v.warn&&(v.t>=v.at-1.4||rest<=Math.ceil(start/2))){v.warn=true;v.wt=0;v.side=v.preferredSide??(Math.random()<0.5?-1:1);say('Засідка! Друга хвиля з '+(v.side<0?'лівого':'правого')+' боку','#ff8a96');sfx('warn')}
     if(v.warn){v.wt+=dt;if(v.wt>=1.4){v.done=true;const x0=v.side<0?BF.x+40:BF.x+BF.w-40;
           if(v.scripted)lg('Друга хвиля увійшла з флангу','#ffb35a');
-          v.wave.forEach((t,i)=>{const e=mkEnemy(t,x0+rand(-10,10),BF.y+(v.scripted?254:200)+i*48);S.enemies.push(e);if(ZV)vxImpact('shadow',e.x,e.y-10)});S.shake=5}}}
-  if(v.k==='goblin'&&!v.done&&v.t>=v.at){v.done=true;const side=Math.random()<0.5?-1:1,e=mkEnemy('goblin',side<0?BF.x+60:BF.x+BF.w-60,BF.y+260);e.life=0;S.enemies.push(e);sfx('loot_b');say(fresh('goblin')?'Скарбовий гоблін! Тапни його, щоб наздогнати':'Гоблін!','#ffcf4a');seen('goblin');lg('З\'явився скарбовий гоблін','#ffcf4a')}
+          v.wave.forEach((t,i)=>{const e=mkEnemy(t,...LP(x0+rand(-10,10),BF.y+(v.scripted?254:200)+i*48));S.enemies.push(e);if(ZV)vxImpact('shadow',e.x,e.y-10)});S.shake=5}}}
+  if(v.k==='goblin'&&!v.done&&v.t>=v.at){v.done=true;const side=Math.random()<0.5?-1:1,e=mkEnemy('goblin',...LP(side<0?BF.x+60:BF.x+BF.w-60,BF.y+260));e.life=0;S.enemies.push(e);sfx('loot_b');say(fresh('goblin')?'Скарбовий гоблін! Тапни його, щоб наздогнати':'Гоблін!','#ffcf4a');seen('goblin');lg('З\'явився скарбовий гоблін','#ffcf4a')}
   if(v.k==='cave'){
     v.next-=dt;
     if(v.next<=0&&alive(S.enemies).some(e=>!e.d.static)){
