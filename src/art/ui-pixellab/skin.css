@@ -9,7 +9,9 @@
   --pl-frame:url('./frame.png');
   --pl-plate:url('./plate.png');
   --pl-socket:url('./socket.png');
-  --pl-select:#a8e7de
+  --pl-select:#a8e7de;
+  /* one battle art pixel in CSS pixels; set by the game from the battle grid (resize) */
+  --px:1px
 }
 #camp .camp-title small{font-family:ZaginIron,Rubik,sans-serif;font-size:17px;font-weight:700;letter-spacing:.11em;color:#e8c899;text-shadow:0 2px #121925}
 #camp .ctop{background:linear-gradient(180deg,#0d1624ef,#0d162400)}
@@ -37,7 +39,7 @@
 #spots .spot .bd{width:7px;height:7px;background:#ffe0a2;box-shadow:0 0 0 1px #684a2d}
 #camp #goQuick,#camp #goQuick:hover,.zpl-screen .btn,#res .rbtns button[data-primary=true]{
   border-radius:0;border:1px solid transparent;
-  border-image:var(--pl-plate) 10 fill / 12px stretch;
+  border-image:var(--pl-plate) 10 / calc(10*var(--px)) stretch;
   background:#462f22;color:#fff4d2;
   box-shadow:none;text-shadow:0 1px 2px #1a1618;
 }
@@ -45,21 +47,21 @@
 #camp :is(#optBtn,#gateBtn),.zpl-screen :is(.lvl button,.ic){
   border:1px solid transparent;
   border-radius:0;
-  border-image:var(--pl-socket) 9 / 8px stretch;
+  border-image:var(--pl-socket) 9 / calc(9*var(--px)) stretch;
   background:#17232e;
   image-rendering:pixelated;box-shadow:none
 }
 #camp #campGoal,#camp #storyOpen{
   border-radius:0;
   border:1px solid transparent;
-  border-image:var(--pl-frame) 15 fill / 8px stretch;
+  border-image:var(--pl-socket) 9 / calc(9*var(--px)) stretch;
   background:#14232e;
   box-shadow:none
 }
 .zpl-screen :is(.dcard,.fgrid .tile,.story-heading,.journey-row,.task,.vslot),
 #sheet .hs-hero,#sheet :is(.tal,.spec),#res :is(.rx-banner,.rx-next),#draftOverlay .draft-panel,#peek{
   border:1px solid transparent;
-  border-image:var(--pl-frame) 15 fill / 9px stretch;
+  border-image:var(--pl-frame) 15 / calc(15*var(--px)) stretch;
   border-radius:0;box-shadow:none;
   background-color:#14222c
 }
@@ -92,7 +94,7 @@
 #camp #spots{
   padding:4px 5px;
   border:1px solid transparent;
-  border-image:var(--pl-frame) 15 / 8px stretch;
+  border-image:var(--pl-frame) 15 / calc(15*var(--px)) stretch;
   background:#17252ab8;
 }
 #camp #spots .spot{background:transparent;min-height:44px;padding:2px 3px}

@@ -318,7 +318,7 @@ function renderHub(){
 /* ---------- camp panels ---------- */
 function renderStory(){
   const n=storyCount(G.story),next=STORY[n],done=!next;
-  $('storyOpen').textContent=done?'Кампанію завершено · 3/3':'Кампанія · '+n+'/3'+(n?' · '+next.n:'');
+  $('storyOpen').innerHTML=done?'<b>Кампанію завершено · 3/3</b>':'<b>Кампанія · '+n+'/3</b>'+(n?'<small>'+esc(next.n)+'</small>':'');
   $('storySummary').textContent=done?'Брама знову світиться. Тепер випробуй загін на вищих ключах і збери інший білд.':'Збери три печатки. Наступний розділ відкриється після перемоги над босом.';
   $('storyStages').innerHTML=STORY.map((a,i)=>'<article class="story-stage" data-state="'+(i<n?'done':i===n?'active':'locked')+'"><small>'+a.tag+(i<n?' · ПРОЙДЕНО':i===n?' · КЛЮЧ '+a.level:' · ЗАЧИНЕНО')+'</small><b>'+a.n+'</b>'+(i===n?'<p>'+a.copy+'</p>':'')+'</article>').join('');
   $('storyGo').textContent=done?'До брами ключів':!G.tut?'Почати навчальний забіг':next.task;
@@ -372,7 +372,7 @@ $('bdAll').addEventListener('click',()=>{boardTab='all';renderBoard()});$('bdWee
 $('tagSave').addEventListener('click',()=>{const v=$('tagIn').value.replace(/[\u0000-\u001f<>]/g,'').trim().slice(0,18);G.tag=v;save();sfx('click');toast(v?'Загін тепер зветься «'+v+'»':'Назву прибрано');pushBoard();renderBoard()});
 /* ---------- camp scene ---------- */
 // Fractions of the existing PixelLab courtyard, not a second row of controls.
-const CAMP_LABELS={gate:[.50,.27],forge:[.21,.49],board:[.81,.49],heroes:[.50,.80],vault:[.85,.76],obelisk:[.71,.90]};
+const CAMP_LABELS={gate:[.50,.27],forge:[.19,.47],board:[.84,.45],heroes:[.50,.855],vault:[.86,.74],obelisk:[.72,.93]};
 const SPOTS=[
   ['gate','hub','Данжі','Брама данжів'],
   ['heroes','heroes','Загін','Намети героїв'],
@@ -401,7 +401,7 @@ function refreshCampNav(){
   const key=JSON.stringify(badge);
   if($('spots').dataset?.key===key)return;
   if($('spots').dataset)$('spots').dataset.key=key;
-  $('spots').innerHTML=SPOTS.map(([k,id,n,full])=>`<button class="spot${badge[k]?' hot':''}" type="button" data-p="${id}" data-landmark="${k}" title="${full}" aria-label="${full}${badge[k]?' (є оновлення)':''}"><i class="zpl-spot" data-icon="${k}" aria-hidden="true"></i><span>${n}</span>${badge[k]?'<i class="bd" aria-hidden="true"></i>':''}</button>`).join('');
+  $('spots').innerHTML=SPOTS.map(([k,id,n,full])=>`<button class="spot${badge[k]?' hot':''}" type="button" data-p="${id}" data-landmark="${k}" title="${full}" aria-label="${full}${badge[k]?' (є оновлення)':''}"><i class="zpl-spot" data-icon="${k}" aria-hidden="true"></i><span>${n}</span>${badge[k]?`<i class="bd" aria-hidden="true">${typeof badge[k]==='number'&&badge[k]>1?badge[k]:badge[k]==='▲'?'▲':'!'}</i>`:''}</button>`).join('');
 }
 const JOURNEY_LAMP=`<span class="goal-lamp" aria-hidden="true"><img src="${journeyLamp}" alt=""></span>`;
 const BOON_ART={watch:detailArt.warning,breath:effectArt.water,reserve:detailArt.lightning,
@@ -490,7 +490,8 @@ $('lvInfo').addEventListener('click',e=>{const b=e.target.closest('[data-afx]');
 function openHero(role,keepPage=false){
   if(!CLASS_IDS.includes(role))return;
   curHero=role;
-  if(!keepPage)shPage=talOpen(0)&&heroUnlocked(role)?'talents':'skills';
+  // The first tab opens unless a talent is waiting to be chosen.
+  if(!keepPage)shPage=heroUnlocked(role)&&talFree(role)>0?'talents':'skills';
   shTier=0;gearTab='eq';gearPage=0;$('sheet').scrollTop=0;renderSheet();
 }
 $('party').addEventListener('click',e=>{const b=e.target.closest('.hero');if(b)openHero(b.dataset.h)});
@@ -574,7 +575,7 @@ function renderSheet(){
   renderGear();
   show('sheet');renderSheetPanel();
 }
-let shPage='talents',shTier=0;
+let shPage='skills',shTier=0;
 function renderSheetPanel(){
   $('shStats').hidden=shPage!=='skills';
   $('shUnlock').hidden=heroUnlocked(curHero);
@@ -1337,7 +1338,7 @@ function kiteStep(h,dt){if(h.d.range<150||S.soaks.some(s=>!s.done))return false;
   for(const rot of [0,0.6,-0.6,1.2,-1.2,1.8,-1.8]){const c=Math.cos(rot),s_=Math.sin(rot),vx=ux*c-uy*s_,vy=ux*s_+uy*c,x=h.x+vx*70,y=h.y+vy*70;
     if(x<BF.x+24||x>BF.x+BF.w-24||y<BF.y+70||y>BF.y+BF.h-22)continue;if(S.zones.some(z=>Math.hypot(x-z.x,y-z.y)<z.r+h.r))continue;best={x,y};break}
   if(!best)return false;moveTo(h,best.x,best.y,h.d.speed,dt);return true}
-function heroism(){if(!S||S.phase!=='fight'||S.over||S.hero>0||S.heroLeft<=0)return;S.heroLeft--;S.hero=hasBoon('climax')?26:20;sfx('heroism');lg('Героїзм','#ffcf4a');S.shake=6;for(const h of alive(S.heroes))burst(h.x,h.y,'#ffcf4a',10,180)}
+function heroism(){if(!S||S.phase!=='fight'||S.over||S.hero>0||S.heroLeft<=0)return;S.heroLeft--;S.hero=S.heroDur=hasBoon('climax')?26:20;sfx('heroism');lg('Героїзм','#ffcf4a');S.shake=6;for(const h of alive(S.heroes))burst(h.x,h.y,'#ffcf4a',10,180)}
 function toggleMark(e){const was=e.mark;for(const o of S.enemies)o.mark=false;e.mark=!was}
 
 /* ---------- AI ---------- */
@@ -2091,7 +2092,9 @@ addEventListener('keydown',e=>{
 });
 
 /* ================= drawing ================= */
-function resize(){if(typeof campResize==='function')try{campResize()}catch(_){}H=clamp(W*innerHeight/Math.max(1,innerWidth),900,1200);BF.h=H-306;CARD.y=H-CARD.h-12;dpr=renderDensity(innerWidth,innerHeight);cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);sc=Math.min(innerWidth/W,innerHeight/H);ox=(innerWidth-W*sc)/2;oy=(innerHeight-H*sc)/2;if(ZV)ZV.pxUnit(dpr*sc)}
+function resize(){if(typeof campResize==='function')try{campResize()}catch(_){}H=clamp(W*innerHeight/Math.max(1,innerWidth),900,1200);BF.h=H-306;CARD.y=H-CARD.h-12;dpr=renderDensity(innerWidth,innerHeight);cv.width=Math.round(innerWidth*dpr);cv.height=Math.round(innerHeight*dpr);sc=Math.min(innerWidth/W,innerHeight/H);ox=(innerWidth-W*sc)/2;oy=(innerHeight-H*sc)/2;if(ZV)ZV.pxUnit(dpr*sc);
+  // Menus draw their PixelLab frames at the battle's pixel size: one art pixel in CSS pixels.
+  document.documentElement?.style?.setProperty?.('--px',Math.max(1,Math.round(1.45*sc*dpr))/dpr+'px')}
 addEventListener('resize',resize);resize();
 function txt(s,x,y,size,c,al,w){cx.font=`${w||700} ${size}px ${FONT}`;cx.textAlign=al||'left';cx.lineJoin='round';cx.lineWidth=Math.max(3,size/4.5);cx.strokeStyle='rgba(10,8,18,.92)';cx.strokeText(s,x,y);cx.fillStyle=c;cx.fillText(s,x,y)}
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
@@ -2362,8 +2365,17 @@ function drawHUD(){
     paintDetail(cx,'objective',20,CARD.y-20,11);
     cx.fillStyle='#d5dfdd';cx.fillText(build,28,CARD.y-16,wide-23);cx.restore();
   }
-  {const b=HB(),hr=S.hero>0,ha=S.heroLeft>0;paintActionPlate(cx,b,hr||ha?'primary':'off');
-    txt(hr?'ГЕРОЇЗМ '+Math.ceil(S.hero)+'с':ha?'ГЕРОЇЗМ':'витрачено',b.x+b.w/2,b.y+26,hr||ha?15:12,hr||ha?'#ffebc1':'#aeb4bb','center',800)}
+  {const b=HB(),hr=S.hero>0,ha=S.heroLeft>0&&!hr;
+    // The strongest call in a fight reads first: ready pulses a gold pixel rim, active is solid gold.
+    paintActionPlate(cx,b,hr||ha?'primary':'off');
+    if(hr){const p=battleGrid(cx);for(let y=b.y+5;y<b.y+b.h-4;y+=1.45)p.line(b.x+6,y,b.x+b.w-6,y,'#ffcf4a');
+      const f=clamp(S.hero/Math.max(1,S.heroDur||10),0,1);p.line(b.x+6,b.y+b.h-7,b.x+6+(b.w-12)*f,b.y+b.h-7,'#fff3c4',1,2);p.end()}
+    if(ha){const p=battleGrid(cx),on=Math.floor(S.t/.35)%2===0,c=on?'#ffe28a':'#c98f2e',e=3;
+      p.line(b.x-e,b.y-e,b.x+b.w+e,b.y-e,c,1,2);p.line(b.x-e,b.y+b.h+e,b.x+b.w+e,b.y+b.h+e,c,1,2);
+      p.line(b.x-e,b.y-e,b.x-e,b.y+b.h+e,c,2,1);p.line(b.x+b.w+e,b.y-e,b.x+b.w+e,b.y+b.h+e,c,2,1);
+      if(on)for(const [x,y] of [[b.x-e,b.y-e],[b.x+b.w+e,b.y-e],[b.x-e,b.y+b.h+e],[b.x+b.w+e,b.y+b.h+e]])p.star(x,y,2,'#fff6d6','#ffcf4a');
+      p.end()}
+    txt(hr?'ГЕРОЇЗМ '+Math.ceil(S.hero)+'с':ha?'ГЕРОЇЗМ':'витрачено',b.x+b.w/2,b.y+26,hr||ha?16:12,hr?'#2a1a00':ha?'#fff6d6':'#aeb4bb','center',800)}
   const cue=combatUrgency(),beat=S.crystalBeat;
   if(beat?.victory&&!S.tut?.step&&!S.userPaused&&S.t-beat.t<1.6){
     const y=BF.y+250;cx.save();cx.globalAlpha=S.over?Math.min(1,S.over/.32):Math.min(1,(1.6-S.t+beat.t)/.3);

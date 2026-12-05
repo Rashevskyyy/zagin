@@ -1,6 +1,7 @@
 // Compact single-action party HUD. The charge preview and combat use one rate.
 import frameArt from './ui-pixellab/frame.png';
 import plateArt from './ui-pixellab/plate.png';
+import socketArt from './ui-pixellab/socket.png';
 export const ULT_CHARGE_SECONDS = 16;
 export const PARTY_CARD_HEIGHT = 90;
 const clamp = (x:number)=>Math.max(0,Math.min(1,x));
@@ -44,13 +45,20 @@ const loadPlate=(src:string)=>{
   if(typeof Image==='undefined')return null;
   const pic=new Image();pic.src=src;return pic;
 };
-const uiFrame=loadPlate(frameArt),uiPlate=loadPlate(plateArt);
+const uiFrame=loadPlate(frameArt),uiPlate=loadPlate(plateArt),uiSocket=loadPlate(socketArt);
+// 9-slice drawn in device pixels at a whole number of device pixels per art pixel (the battle's
+// pixel size), so HUD frames share the battle grid. `s` is the slice in art pixels; `d` (world
+// units) is only an upper bound for small rectangles.
 function sliceArt(g:CanvasRenderingContext2D,img:HTMLImageElement|null,b:Rect,s:number,d:number,fill=true){
   if(!img?.complete||!img.naturalWidth)return false;
-  const dw=Math.min(d,Math.floor(b.w/2)-1,Math.floor(b.h/2)-1),sw=img.naturalWidth,sh=img.naturalHeight;
-  if(dw<=0||s*2>=Math.min(sw,sh))return false;
-  const col=[0,s,sw-s,sw],row=[0,s,sh-s,sh],dx=[b.x,b.x+dw,b.x+b.w-dw,b.x+b.w],dy=[b.y,b.y+dw,b.y+b.h-dw,b.y+b.h];
-  g.save();g.imageSmoothingEnabled=false;
+  const t=g.getTransform?.(),m=t&&typeof t.a==='number'?t:{a:1,b:0,c:0,d:1,e:0,f:0},sw=img.naturalWidth,sh=img.naturalHeight;
+  if(s*2>=Math.min(sw,sh))return false;
+  const X0=Math.round(b.x*m.a+m.e),Y0=Math.round(b.y*m.d+m.f),X1=Math.round((b.x+b.w)*m.a+m.e),Y1=Math.round((b.y+b.h)*m.d+m.f);
+  let k=Math.max(1,Math.round(1.45*m.a));
+  while(k>1&&s*k*2>Math.min(X1-X0,Y1-Y0)-2)k--;
+  const dw=s*k;if(dw*2>Math.min(X1-X0,Y1-Y0)||d<=0)return false;
+  const col=[0,s,sw-s,sw],row=[0,s,sh-s,sh],dx=[X0,X0+dw,X1-dw,X1],dy=[Y0,Y0+dw,Y1-dw,Y1];
+  g.save();g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;
   for(let y=0;y<3;y++)for(let x=0;x<3;x++)if(fill||x!==1||y!==1)g.drawImage(img,col[x],row[y],col[x+1]-col[x],row[y+1]-row[y],dx[x],dy[y],dx[x+1]-dx[x],dy[y+1]-dy[y]);
   g.restore();return true;
 }
@@ -60,13 +68,14 @@ export function paintActionPlate(g:CanvasRenderingContext2D,b:Rect,tone:'primary
   g.fillStyle=tone==='primary'?'#64482c':tone==='quiet'?'#1a2a34':'#1c2430';
   g.fillRect(b.x,b.y,b.w,b.h);
   if(tone==='off')g.globalAlpha=.5;
-  if(!sliceArt(g,tone==='primary'?uiPlate:uiFrame,b,9,7,false)){
+  if(!sliceArt(g,tone==='primary'?uiPlate:uiSocket,b,tone==='primary'?10:9,7,false)){
     g.strokeStyle=tone==='primary'?'#d4aa70':'#596778';g.strokeRect(b.x,b.y,b.w,b.h);
   }
   g.restore();
 }
 export function paintCardsBase(g:CanvasRenderingContext2D,b:Rect){
-  if(sliceArt(g,uiFrame,b,15,12))return;
+  g.save();g.fillStyle='#17222c';g.fillRect(b.x,b.y,b.w,b.h);g.restore();
+  if(sliceArt(g,uiFrame,b,15,12,false))return;
   // A single shared frame; five cards do not each need a heavy bevel.
   surface(g,b,6,'#151921','#514a49');
   g.fillStyle='#25262e';g.fillRect(b.x+5,b.y+1,b.w-10,1);
@@ -98,7 +107,7 @@ export function paintPartyCard(g:CanvasRenderingContext2D,b:Rect,h:Hero,index:nu
   surface(g,bt,4,ready?'#dfb369':dead?'#242029':'#202633',border);
   if(!dead){
     g.globalAlpha=ready?1:state.kind==='blocked'?.46:.66;
-    sliceArt(g,uiPlate,bt,9,7,false);
+    sliceArt(g,uiPlate,bt,10,7,false);
     g.globalAlpha=1;
   }
   if(!ready&&!dead&&state.charge>0){

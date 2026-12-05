@@ -48,6 +48,7 @@ with sync_playwright() as pw:
 
     page.evaluate("()=>{__T.getG().maxLvl=3;__T.getG().tal={'tank.def':[0,null,null]};__T.save()}")
     page.locator('#party [data-h="tank"]').tap()
+    page.locator('#shTab-talents').tap()
     page.locator('#shTiers [data-tier="3"]').tap()
     early=page.locator('[data-mastery="def_rampart"]')
     deep=page.locator('[data-mastery="def_cordon"]')
