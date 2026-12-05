@@ -1,7 +1,7 @@
 // @ts-nocheck
 // Spine visuals: atlas/skeleton building, actors, drawing, portraits. Nothing touches the DOM until init().
 import * as spine from '@esotericsoftware/spine-canvas';
-import { hasPx, pxHero, pxSetBase, pxAct, pxDie, pxRevive, pxTick, pxDraw, pxTip, pxPortrait, preload as pxPreload, setUnit as pxUnit } from './pixel';
+import { hasPx, pxHero, pxSetBase, pxAct, pxDie, pxRevive, pxTick, pxDraw, pxTip, pxPortrait, preload as pxPreload, setUnit as pxUnit, setSideArt } from './pixel';
 import { buildHumanoid, buildBoss, buildAtlas, CLASSES } from './rig';
 import { mk, P, OUT } from './paint';
 import { itemIcon } from './icons';
@@ -364,4 +364,4 @@ function floor(W, H, BF, k, theme) {
 
 function exportData() { initLegacy(); return { hum: hum.json, boss: boss.json, parts: { ...hum.parts, ...boss.parts }, atlasTxt: ATL.txt, atlasPage: ATL.page }; }
 
-export { pxUnit, pxPreload, hasPx, itemIcon, init, hero, enemy, setBase, act, die, revive, tick, draw, drawBattle, tip, boneAt, breakPart, portrait, exportData, floor };
+export { setSideArt, pxUnit, pxPreload, hasPx, itemIcon, init, hero, enemy, setBase, act, die, revive, tick, draw, drawBattle, tip, boneAt, breakPart, portrait, exportData, floor };
