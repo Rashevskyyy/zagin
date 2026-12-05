@@ -1,3 +1,4 @@
+// @ts-nocheck
 import { withinTide,tideSteps,FINAL_TACTICS } from './art/finale-cues';
 import { hornContains,sidestepHorn } from './art/crystal-tactics';
 import { approachSlot,stackBar } from './art/combat-spacing';
@@ -21,7 +22,6 @@ import { ULT_CHARGE_SECONDS, PARTY_CARD_HEIGHT, paintCardsBase, paintPartyCard, 
 import { battleGrid, crystalFX, crystalGround } from './art/battle-pixels';
 import { ULT_VFX } from './art/ultimate-vfx';
 import { drawCrystalZone, drawCrystalCall, drawCrystalCommand, drawCrystalOutcome, paintHornZone, crystalFracture } from './art/crystal-encounter';
-// @ts-nocheck
 // Game: items, save, camp UI, combat simulation, rendering, input.
 import { drawMotes } from './art/lighting';
 import * as ZC from './art/visuals';

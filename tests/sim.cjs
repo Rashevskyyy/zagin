@@ -1,10 +1,11 @@
 const fs=require('fs');
 let code=fs.readFileSync(__dirname+'/../.test/game.js','utf8');globalThis.__ZTEST=true;
-const ctx=new Proxy({measureText:()=>({width:40}),createRadialGradient:()=>({addColorStop(){}}),createLinearGradient:()=>({addColorStop(){}})},{get:(t,k)=>k in t?t[k]:(()=>{}),set:(t,k,v)=>{t[k]=v;return true}});
+const ctx=new Proxy({measureText:()=>({width:40}),createRadialGradient:()=>({addColorStop(){}}),createLinearGradient:()=>({addColorStop(){}}),getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),getImageData:()=>({data:new Uint8ClampedArray(4)})},{get:(t,k)=>k in t?t[k]:(()=>{}),set:(t,k,v)=>{t[k]=v;return true}});
 const els={};function el(id){if(!els[id])els[id]={id,listeners:{},disabled:false,classList:{s:new Set(),add(c){this.s.add(c)},remove(c){this.s.delete(c)},toggle(c,f){f?this.s.add(c):this.s.delete(c)},contains(c){return this.s.has(c)}},_html:'',set innerHTML(v){this._html=v},get innerHTML(){return this._html},textContent:'',dataset:{},addEventListener(ev,f){(this.listeners[ev]=this.listeners[ev]||[]).push(f)},getContext:()=>ctx,setPointerCapture(){},width:0,height:0};return els[id]}
 let raf=null;global.document={getElementById:el,addEventListener(){}};global.localStorage={getItem:()=>null,setItem:()=>{}};global.addEventListener=()=>{};
 global.innerWidth=390;global.innerHeight=844;global.devicePixelRatio=1;global.requestAnimationFrame=f=>{raf=f};let T=0;global.performance={now:()=>T};global.setTimeout=()=>0;global.clearTimeout=()=>{};
-eval(code);const X=globalThis.__T;X.getG().tut=true;
+eval(code);
+function pickDraft(){const S=globalThis.__T.getS();if(S&&S.phase==='draft'&&S.pendingBoon&&S.pendingBoon.length)globalThis.__T.pickBoon(S.pendingBoon[0])}const X=globalThis.__T;X.getG().tut=true;
 for(const k of (process.env.SPECS||'').split(',').filter(Boolean))X.getG().spec[k.split('.')[0]]=k;
 if(process.env.PARTY)X.getG().party=process.env.PARTY.split(',');
 if(process.env.DUN)X.setDun(process.env.DUN);
@@ -29,7 +30,7 @@ function run(L,policy){X.start(L);let res=null,lastMark=null,lastSoak=null,lastS
         if(o.k==='chest'&&!o.claimed&&o.t>0.8)X.useObj(o)}
       const rn=S.enemies.find(e=>!e.dead&&e.runner);if(rn&&!rn.mark){rn._r=(rn._r||0)+1;if(rn._r>36)X.mark(rn)}
       const gb=S.enemies.find(e=>!e.dead&&e.d.goblin);if(!rn&&gb&&!gb.mark&&(gb.life||0)>0.8)X.mark(gb);}
-    raf(T);const S2=X.getS();if(S2&&S2.over&&S2.result)res={r:S2.result,t:S2.t,d:S2.deaths,w:S2.wipes};if(!X.getS())break}
+    pickDraft();raf(T);const S2=X.getS();if(S2&&S2.over&&S2.result)res={r:S2.result,t:S2.t,d:S2.deaths,w:S2.wipes};if(!X.getS())break}
   return res}
 const N=+process.argv[2]||6, off=+process.argv[3]||0, levels=(process.argv[4]||'1,3,5,7,9,12,15').split(',').map(Number);
 for(const L of levels){const row=[];for(const p of ['afk','reactive','smart']){let win=0,timed=0,tt=0,deaths=0;for(let n=0;n<N;n++){gear(L-off,process.argv[5]||'b');const r=run(L,p);if(r&&r.r!=='fail'){win++;tt+=r.t}if(r&&r.r==='timed')timed++;deaths+=r?r.d:0}

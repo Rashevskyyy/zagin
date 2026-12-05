@@ -2,3 +2,6 @@ node_modules
 dist
 .test
 *.log
+
+# Capacitor web copy (native android/ and ios/ projects are committed)
+www/

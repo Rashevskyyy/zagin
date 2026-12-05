@@ -59,12 +59,26 @@ export function paintCamp(L:Camp,k:number,_col:string,viewport=L.W,_journey=0){
   g.imageSmoothingEnabled=false;
   const w=Math.min(cv.width,Math.round(L.W*k)),h=Math.round(L.sh*k);
   const x=Math.floor((cv.width-w)/2),y=Math.round(L.sy*k);
-  // Mobile uses one edge-to-edge scene. On wide screens extend only the
-  // outer pixels of that scene, never put another full courtyard behind it.
+  // Mobile uses one edge-to-edge scene. On wide screens the sides are filled with
+  // mirrored copies of the scene's outer slice at the same pixel scale (stretching a
+  // thin rim smeared it into streaks), then faded into the background colour.
   if(x>0) {
-    const rim=Math.max(1,Math.floor(im.width*.08));
-    g.drawImage(im,0,0,rim,im.height,0,y,x,h);
-    g.drawImage(im,im.width-rim,0,rim,im.height,x+w,y,cv.width-x-w,h);
+    const sw=Math.max(1,Math.floor(im.width*.3)),dw=Math.max(1,Math.round(sw*w/im.width));
+    for(const side of [-1,1]){
+      const sx=side<0?0:im.width-sw;
+      for(let i=0;;i++){
+        const edge=side<0?x-i*dw:x+w+i*dw;
+        if(side<0?edge<=0:edge>=cv.width)break;
+        g.save();
+        if(i%2===0){ // mirrored: the scene's edge column meets itself at the seam
+          g.translate(edge,0);g.scale(-1,1);g.drawImage(im,sx,0,sw,im.height,side<0?0:-dw,y,dw,h);
+        }else g.drawImage(im,sx,0,sw,im.height,side<0?edge-dw:edge,y,dw,h);
+        g.restore();
+      }
+      const fade=g.createLinearGradient(side<0?x:x+w,0,side<0?0:cv.width,0);
+      fade.addColorStop(0,'rgba(20,27,34,.35)');fade.addColorStop(.6,'rgba(20,27,34,.85)');fade.addColorStop(1,'#141b22');
+      g.fillStyle=fade;g.fillRect(side<0?0:x+w,y,side<0?x:cv.width-x-w,h);
+    }
   }
   g.drawImage(im,x,y,w,h);
   return cv;

@@ -1,5 +1,5 @@
-import {RUNE_CLASS,RUNE_SPECS,RUNE_SKILLS,RUNE_SKILL_D,RUNE_ULTS} from './runesmith';
 // @ts-nocheck
+import {RUNE_CLASS,RUNE_SPECS,RUNE_SKILLS,RUNE_SKILL_D,RUNE_ULTS} from './runesmith';
 // Game data: heroes, skills, enemies, rooms, affixes, loot tables.
 /* ================= heroes & enemies ================= */
 export const HDEF={

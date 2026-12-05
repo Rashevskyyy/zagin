@@ -22,7 +22,7 @@ export function paintLighting(ctx: CanvasRenderingContext2D, dungeon: Dungeon, t
   if (typeof document.createElement !== 'function') return;
   const key = [dungeon, height, scale].join('/');
   if (key !== cachedKey) {
-    const [canvas, light] = mk(540 * scale, height * scale);
+    const [canvas, light] = mk(540 * scale, height * scale) as [HTMLCanvasElement, CanvasRenderingContext2D];
     mask = canvas;
     light.scale(scale, scale);
     const shade = light.createRadialGradient(270, height * .48, 48, 270, height * .48, height * .65);

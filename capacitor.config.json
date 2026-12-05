@@ -1,0 +1,8 @@
+{
+  "appId": "net.rashevskyi.zagin",
+  "appName": "Загін",
+  "webDir": "www",
+  "backgroundColor": "#141b22",
+  "android": { "allowMixedContent": false },
+  "ios": { "contentInset": "never" }
+}

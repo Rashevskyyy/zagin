@@ -1,5 +1,5 @@
-import { RUNE_TALENTS } from './runesmith';
 // @ts-nocheck
+import { RUNE_TALENTS } from './runesmith';
 // Three exclusive choices per tier. Indices stay stable for existing saves.
 // fx is reserved for tuning skills with a specific combat hook.
 // Flag names map to combat behavior in game.ts; icon names map to the hero folio.

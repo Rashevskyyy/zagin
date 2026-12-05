@@ -1,15 +1,16 @@
 // Progression sim: a "smart" bot plays from a fresh save — pushes the key, equips best, upgrades, picks talents.
 // usage: node tests/progress.cjs [runs=60] [seedTalent=0]
 const fs=require('fs');let code=fs.readFileSync(__dirname+'/../.test/game.js','utf8');globalThis.__ZTEST=true;
-const ctx=new Proxy({measureText:()=>({width:40}),createRadialGradient:()=>({addColorStop(){}}),createLinearGradient:()=>({addColorStop(){}})},{get:(t,k)=>k in t?t[k]:(()=>{}),set:(t,k,v)=>{t[k]=v;return true}});
+const ctx=new Proxy({measureText:()=>({width:40}),createRadialGradient:()=>({addColorStop(){}}),createLinearGradient:()=>({addColorStop(){}}),getTransform:()=>({a:1,b:0,c:0,d:1,e:0,f:0}),getImageData:()=>({data:new Uint8ClampedArray(4)})},{get:(t,k)=>k in t?t[k]:(()=>{}),set:(t,k,v)=>{t[k]=v;return true}});
 const els={};function el(id){if(!els[id])els[id]={id,listeners:{},classList:{add(){},remove(){},toggle(){},contains(){return false}},set innerHTML(v){},get innerHTML(){return ''},textContent:'',value:'',dataset:{},addEventListener(ev,f){(this.listeners[ev]=this.listeners[ev]||[]).push(f)},getContext:()=>ctx};return els[id]}
 let raf=null;global.document={getElementById:el,addEventListener(){}};global.localStorage={getItem:()=>null,setItem:()=>{}};global.addEventListener=()=>{};
 global.innerWidth=390;global.innerHeight=844;global.devicePixelRatio=1;global.requestAnimationFrame=f=>{raf=f};let T=0;global.performance={now:()=>T};global.setTimeout=()=>0;global.clearTimeout=()=>{};
-eval(code);const X=globalThis.__T,G=X.getG();
+eval(code);
+function pickDraft(){const S=globalThis.__T.getS();if(S&&S.phase==='draft'&&S.pendingBoon&&S.pendingBoon.length)globalThis.__T.pickBoon(S.pendingBoon[0])}const X=globalThis.__T,G=X.getG();
 const AFK=!!process.env.AFK,RUNS=+process.argv[2]||60,TP=+(process.argv[3]||0),DUNS=['mines','temple','crypt'];
 function play(L){X.start(L);let lastSpike=null,lastMark=null,lastSoak=null,react=0;
   for(let i=0;i<60*900;i++){T+=16.7;const S=X.getS();if(!S)break;
-    if(AFK){if(S.over&&S.result&&!S.rec)S.rec={r:S.result,t:S.t,d:S.deaths,n:S.loot.length};const rec=S.rec;raf(T);if(!X.getS())return rec;continue}
+    if(AFK){if(S.over&&S.result&&!S.rec)S.rec={r:S.result,t:S.t,d:S.deaths,n:S.loot.length};const rec=S.rec;pickDraft();raf(T);if(!X.getS())return rec;continue}
     if(S.enemies.some(e=>!e.dead&&e.cast&&e.cast.kick&&e.cast.t>0.5))X.kick();for(let k=0;k<5;k++)if(S.heroes[k].ult>=1)X.useUlt(k);if(S.room===4&&S.heroLeft>0)X.heroism();
     if(S.marks.length&&S.marks[0]!==lastMark){if((react+=1)>30){X.command('spread');lastMark=S.marks[0];react=0}}else if(S.soaks.length&&S.soaks[0]!==lastSoak){if((react+=1)>30){X.command('stack');lastSoak=S.soaks[0];react=0}}
     if(S.wave&&!S.wave.told&&!S.wave.hit&&S.wave.t>0.5)X.command('dodge');
@@ -23,7 +24,7 @@ function play(L){X.start(L);let lastSpike=null,lastMark=null,lastSoak=null,react
         if(o.k==='chest'&&!o.claimed&&o.t>0.8)X.useObj(o)}
       const rn=S.enemies.find(e=>!e.dead&&e.runner);if(rn&&!rn.mark){rn._r=(rn._r||0)+1;if(rn._r>36)X.mark(rn)}
       const gb=S.enemies.find(e=>!e.dead&&e.d.goblin);if(!rn&&gb&&!gb.mark&&(gb.life||0)>0.8)X.mark(gb);
-    if(S.over&&S.result&&!S.rec)S.rec={r:S.result,t:S.t,d:S.deaths,n:S.loot.length};const rec=S.rec;raf(T);if(!X.getS())return rec}
+    if(S.over&&S.result&&!S.rec)S.rec={r:S.result,t:S.t,d:S.deaths,n:S.loot.length};const rec=S.rec;pickDraft();raf(T);if(!X.getS())return rec}
   {const S=X.getS();if(S)console.log('stuck at room',S.room,S.phase,'t',Math.round(S.t),'over',S.over,S.result,'paused',S.paused,'enemies',S.enemies.filter(e=>!e.dead).map(e=>e.t+(e.immune?'(imm)':'')).join(','),'heroes',S.heroes.map(h=>h.role+(h.dead?'✝':'')+(h.bub?'(bub)':'')).join(','))}
   return null}
 function camp(){for(const r of X.ORDER)X.equipBest(r);
