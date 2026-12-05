@@ -527,6 +527,10 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
   #sheet .folio-stage .pt{height:69px}
   #sheet .folio-copy p{display:none}
 }
+#rCrystal{margin:8px 0;padding:9px 10px;border-left:2px solid #aa91cd;background:#212033;color:#eedfcf}
+#rCrystal h3{margin:0 0 7px;font:800 14px system-ui}
+#rCrystal div{display:grid;grid-template-columns:1fr auto;column-gap:8px;font-size:12px;padding:4px 0}
+#rCrystal span{color:#c1dfd2}#rCrystal small{grid-column:1/-1;color:#d9bdc6;line-height:1.26}
 </style>
 <link rel="stylesheet" href="/src/art/ui-pixellab/skin.css">
 </head>
@@ -678,7 +682,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="rbtns"><button class="btn" id="rStoryNext" type="button" hidden>До кампанії</button><button class="btn" id="nextBtn" type="button">Далі</button><button class="btn" id="revBtn" type="button">Реванш</button><button class="sm" id="talUnlock" type="button" hidden>Обрати таланти →</button><button class="sm" id="toHub" type="button">До табору</button></div>
 </section>
 <section id="pLoot" hidden><div id="rLoot"></div><div class="pager" id="rPager"></div></section>
-<section id="pLog" hidden><details id="rDetail" class="rx-notes"><summary>Розбір по кімнатах</summary><div id="rHook" class="hook"></div></details><div id="rLog" style="display:grid;gap:8px"></div></section>
+<section id="pLog" hidden><details id="rDetail" class="rx-notes"><summary>Розбір по кімнатах</summary><div id="rHook" class="hook"></div></details><section id="rCrystal" class="rx-crystal" hidden></section><div id="rLog" style="display:grid;gap:8px"></div></section>
 </div></div>
 
 <dialog id="peek" aria-labelledby="peekTitle">

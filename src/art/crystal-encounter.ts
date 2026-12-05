@@ -2,7 +2,7 @@ import { paintDetail,paintNotice } from './world-pixellab/combat-detail/render';
 
 /** Visual vocabulary for the Crystalhorn. These cues never modify encounter rules. */
 type Ink = CanvasRenderingContext2D;
-export type CrystalCue = 'spread' | 'stack' | 'interrupt' | 'evade';
+export type CrystalCue = 'spread' | 'stack' | 'interrupt' | 'evade' | 'horn';
 
 const TAU=Math.PI*2;
 const colors={
@@ -10,8 +10,9 @@ const colors={
   stack:{ink:'#fff1bc', edge:'#f4c864', fill:'250,195,82'},
   interrupt:{ink:'#ffeed7', edge:'#ff9469', fill:'248,124,80'},
   evade:{ink:'#fff1d2', edge:'#dfa565', fill:'223,165,101'},
+  horn:{ink:'#ffe7d6', edge:'#ff9476', fill:'243,100,77'},
 };
-const words={spread:'РОЗІЙТИСЬ',stack:'ЗІБРАТИСЬ',interrupt:'ПЕРЕРВАТИ',evade:'ВІДІЙТИ'};
+const words={spread:'РОЗІЙТИСЬ',stack:'ЗІБРАТИСЬ',interrupt:'ПЕРЕРВАТИ',evade:'ВІДІЙТИ',horn:'УХИЛИТИСЬ'};
 const ring=(g:Ink,x:number,y:number,r:number,a=0,b=TAU)=>{g.beginPath();g.arc(x,y,r,a,b)};
 
 export function drawCrystalZone(g:Ink,kind:'spread'|'stack',x:number,y:number,r:number,progress:number,occupancy?:string){
@@ -45,6 +46,47 @@ export function drawCrystalCall(g:Ink,cue:CrystalCue,remaining:number,total:numb
   g.font='800 13px system-ui';g.fillText(Math.max(0,remaining).toFixed(1),x+84,y+22);
   g.fillStyle='#352634';g.fillRect(x-102,y+41,204,3);g.fillStyle=c.edge;g.fillRect(x-102,y+41,204*f,3);
   g.restore();
+}
+
+const captions={spread:'КРИШТАЛЕВІ МІТКИ',stack:'ПАДІННЯ УЛАМКА',interrupt:'КРИШТАЛЕВИЙ РЕВ',evade:'НЕБЕЗПЕКА',horn:'УДАР РОГОМ'};
+const signs={spread:'cast-violet',stack:'shards',interrupt:'warning',evade:'boulder',horn:'warning'} as const;
+type Bounds={x:number;y:number;w:number;h:number};
+export function drawCrystalCommand(g:Ink,r:Bounds,cue:CrystalCue,remaining:number,total:number,sub:string,key:string,state:string,face?:string){
+  const c=colors[cue],f=Math.max(0,Math.min(1,remaining/total));
+  g.save();
+  if(!paintNotice(g,r.x,r.y,r.w,r.h)){g.fillStyle='#192330';g.fillRect(r.x,r.y,r.w,r.h)}
+  paintDetail(g,signs[cue],r.x+28,r.y+r.h*.5,29);
+  g.textAlign='left';g.textBaseline='middle';
+  g.font='800 12px system-ui';g.fillStyle=c.ink;g.fillText(face||captions[cue],r.x+53,r.y+16,r.w-122);
+  g.font='850 20px system-ui';g.fillStyle='#fff0db';g.fillText(words[cue],r.x+53,r.y+35,r.w-122);
+  g.font='650 12px system-ui';g.fillStyle='#d3dedf';g.fillText(state||sub,r.x+53,r.y+52,r.w-85);
+  g.textAlign='right';g.font='800 17px system-ui';g.fillStyle=f<.2?'#ff9b89':c.ink;
+  g.fillText(Math.max(0,remaining).toFixed(1)+' с',r.x+r.w-13,r.y+24);
+  g.font='750 11px system-ui';g.fillText(key||'ТАП',r.x+r.w-13,r.y+42);
+  g.fillStyle='#332938';g.fillRect(r.x+12,r.y+r.h-8,r.w-24,3);
+  g.fillStyle=f<.2?'#f98b77':c.edge;g.fillRect(r.x+12,r.y+r.h-8,(r.w-24)*f,3);
+  g.restore();
+}
+
+export function paintHornZone(g:Ink,x:number,y:number,a:number,r:number,w:number,progress:number){
+  const f=Math.max(0,Math.min(1,progress)),edge=colors.horn.edge;
+  g.save();
+  g.beginPath();g.moveTo(x,y);g.arc(x,y,r,a-w,a+w);g.closePath();
+  g.fillStyle=`rgba(242,100,77,${.16+.2*f})`;g.fill();g.lineWidth=f>.78?4:2.5;
+  g.strokeStyle=edge;g.stroke();g.clip();
+  const reach=r*(.18+.82*f);
+  g.beginPath();g.moveTo(x,y);g.arc(x,y,reach,a-w,a+w);g.closePath();
+  g.fillStyle=f>.78?'rgba(255,161,132,.37)':'rgba(242,119,85,.22)';g.fill();
+  paintDetail(g,'warning',x+Math.cos(a)*r*.69,y+Math.sin(a)*r*.69,25,undefined,0,.60+f*.28);
+  g.restore();
+}
+
+export function drawCrystalOutcome(g:Ink,x:number,y:number,w:number,line:string,good:boolean,opacity:number){
+  g.save();g.globalAlpha=Math.max(0,Math.min(1,opacity));
+  if(!paintNotice(g,x,y,w,36)){g.fillStyle='#192330';g.fillRect(x,y,w,36)}
+  paintDetail(g,good?'objective':'warning',x+20,y+18,17);
+  g.fillStyle=good?'#baf3ce':'#ffb8a5';g.font='800 14px system-ui';g.textAlign='left';g.textBaseline='middle';
+  g.fillText(line,x+36,y+18,w-46);g.restore();
 }
 
 export function crystalFracture(g:Ink,x:number,y:number,r:number,t:number,phase:boolean){
