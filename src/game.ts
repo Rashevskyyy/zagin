@@ -1858,6 +1858,13 @@ const actorDistance=(o,p)=>{
 };
 const actorHit=(o,p,pad=0)=>actorDistance(o,p)<o.r+pad;
 function pauseGame(){if(!S||S.over||S.tut?.step)return;S.userPaused=!S.userPaused;drag=null}
+function onGameBackground(){
+  drag=null;
+  if(mode==='fight'&&S&&!S.over&&!S.pendingBoon&&!S.tut?.step)S.userPaused=true;
+  if(SND.ctx?.state==='running')SND.ctx.suspend().catch(()=>{});
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)onGameBackground()});
+addEventListener('pagehide',onGameBackground);
 const beginDrag=(e,p,h,lesson=false)=>{drag={id:e.pointerId,h,x:p.x,y:p.y,sx:p.x,sy:p.y,lesson};try{cv.setPointerCapture(e.pointerId)}catch(_){}};
 cv.addEventListener('pointerdown',e=>{
   if(mode!=='fight'||!S||S.over||S.pendingBoon||drag||e.button>0)return;
@@ -2260,7 +2267,7 @@ function draw(){
   if(S.userPaused){cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);drawPause()}
   else if(S.tut&&S.tut.step){cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);drawTut()}
 }
-function loop(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(mode==='fight'&&S&&!S.paused&&!S.userPaused&&!S.pendingBoon)update(dt);musicTick();if(mode==='fight')draw();else if(campOn)drawCamp(dt);requestAnimationFrame(loop)}
+function loop(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(document.hidden){requestAnimationFrame(loop);return}if(mode==='fight'&&S&&!S.paused&&!S.userPaused&&!S.pendingBoon)update(dt);musicTick();if(mode==='fight')draw();else if(campOn)drawCamp(dt);requestAnimationFrame(loop)}
 bindAudio({G:()=>G,mode:()=>mode,S:()=>S,rooms:()=>S?S.rooms.length-1:4,camp:()=>campOn,dun:()=>S?S.dun:G.dun});
 if(globalThis.__ZTEST)$('testTools').hidden=false;
 renderHub();requestAnimationFrame(loop);
