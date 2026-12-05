@@ -79,22 +79,14 @@ export function paintTempleCue(g:CanvasRenderingContext2D,r:Bounds,type:Cue,time
 }
 
 export type TempleHit={x:number;y:number;at:number;kind:'hit'|'crit'|'guard'|'break'|'kick';side:number};
-const HIT:{[K in TempleHit['kind']]:[string,string,string]}={
-  hit:['#44789c','#bbddec','#fff2d6'],crit:['#a35b52','#ffab76','#fff2d6'],guard:['#2c5069','#76b2c1','#b5edf0'],
-  break:['#306c9c','#7bd8e8','#e7fff8'],kick:['#378374','#a2ecbb','#eff6b2'],
-};
+const hitArt = {hit:'impact',crit:'sun',guard:'shield',break:'break',kick:'ice'} as const;
 export function paintTempleHits(g:CanvasRenderingContext2D,hits:TempleHit[],now:number) {
   if(!hits.length)return;const px=battleGrid(g);
   for(const h of hits){
-    const t=frac((now-h.at)/.35),s=HIT[h.kind],heavy=h.kind==='crit'||h.kind==='break'||h.kind==='kick';
+    const t=frac((now-h.at)/.35),heavy=h.kind==='crit'||h.kind==='break'||h.kind==='kick';
     if(t>=1)continue;
-    g.globalAlpha=(1-t)*.94;
-    const spread=(heavy?15:7)+t*(heavy?40:19),x=h.x,y=h.y;
-    if(t<.27){px.gem(x,y,s[0],heavy?4:2);px.gem(x,y,s[2],heavy?2:1);}
-    for(let i=0;i<(heavy?11:5);i++){
-      const a=i*2.3999,dx=Math.cos(a)*spread*.76+h.side*spread*.24,dy=Math.sin(a)*spread*.54-t*12;
-      px.dot(x+dx,y+dy,s[i%3],heavy&&i%3===0?2:1,1);
-    }
+    g.globalAlpha=Math.min(1,(1-t)*1.5);
+    px.sprite(hitArt[h.kind],h.x+h.side*t*7,h.y-t*8,(heavy?39:23)*(0.72+t*.60),h.side*.20);
   }
   px.end();
 }

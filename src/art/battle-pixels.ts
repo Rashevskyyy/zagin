@@ -3,9 +3,7 @@ import { paintUltimate, type UltStamp } from './ultimate-vfx';
 
 // Combat accents occupy the same coarse grid as the character artwork.
 // The gameplay telegraphs remain independent of this presentation layer.
-type Point = [number,number];
 const GRID = 3;
-const pale = '#fff0d3';
 const proj: Record<string,[string,string,string]> = {
   arrow: ['#536b58','#afdb9b','#f2fae6'], aimed:['#537961','#9aeba2','#e8ffea'],
   fire: ['#863943','#ff8a45','#fff0ad'], frost:['#41658e','#78cfe7','#e8fdff'],
@@ -71,20 +69,19 @@ export function crystalGround(g:CanvasRenderingContext2D, effects:Fx[]){
   for(const f of effects){
     if(f.t<0)continue;const k=clamp(f.t/f.l),x=f.x,y=f.y;
     if(f.k==='scorch'){
-      g.globalAlpha=.55*(1-k);
-      for(let i=-3;i<=3;i++)p.line(x-f.r*(1-Math.abs(i)*.18),y+i*4,x+f.r*(1-Math.abs(i)*.18),y+i*4,'#271a29');
+      g.globalAlpha=.45*(1-k);
+      p.sprite('break',x,y,f.r*2.15,0,f.r*.78);
     }else if(f.k==='ring'||f.k==='wave'){
       const r=f.r+(f.R-f.r)*eased(k);
-      g.globalAlpha=(1-k)*.7;
-      p.arc(x,y,r,r*.44,f.c,Math.max(1,Math.round((f.w||4)*(1-k)/3)));
-      g.globalAlpha=(1-k)*.6;
-      p.arc(x,y,r,r*.44,pale,1,Math.PI*.2,Math.PI*.67);
+      g.globalAlpha=(1-k)*.64;
+      p.sprite(f.k==='wave'?'water':'rune',x,y,Math.max(4,r*2),0,Math.max(4,r*.96));
     }else if(f.k==='stuck'){
       g.globalAlpha=Math.min(1,(1-k)*3);
       arrowTip(p,x,y,Math.PI*.40+(f.ang||0),false);
     }else if(f.k==='cleave'){
-      const r=f.r*(.65+.35*k);g.globalAlpha=(1-k)*.38;
-      p.arc(x,y,r,r,f.c||'#e3aa7e',2,f.a-f.w,f.a+f.w);
+      const r=f.r*(.65+.35*k);g.globalAlpha=(1-k)*.62;
+      p.sprite('dagger',x+Math.cos(f.a)*r*.63,y+Math.sin(f.a)*r*.63,r*.9,f.a);
+
     }
   }
   p.end();
@@ -92,7 +89,6 @@ export function crystalGround(g:CanvasRenderingContext2D, effects:Fx[]){
 
 export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Particle[],foot:(e:NonNullable<Fx['b']>)=>number, meteor?:{t:number,x:number,y:number}){
   const p=battleGrid(g);
-  const ray=(x:number,y:number,ang:number,r:number):Point=>[x+Math.cos(ang)*r,y+Math.sin(ang)*r];
   function bolt(x:number,y:number,ang:number,kind:string,big=false){
     if(kind==='arrow'||kind==='aimed'){arrowTip(p,x,y,ang,big||kind==='aimed');return;}
     const motif:EffectSprite=kind==='frost'||kind==='fall'?'ice':
@@ -116,15 +112,15 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
       g.globalAlpha=Math.min(1,fade*2.6);p.sprite('impact',x,y,Math.max(14,Math.min(54,f.r*1.35))*(.55+.45*k));
       break;
     case 'beam':case 'kick':case 'zap':{
-      const base=f.k==='kick'?'#65d7d0':f.k==='zap'?'#9eb2ff':'#8de6bd';
-      let a:Point=[f.x1,f.y1];
-      for(let i=1;i<=6;i++){
-        const t=i/6,b:Point=[f.x1+(f.x2-f.x1)*t,f.y1+(f.y2-f.y1)*t+(i===6?0:Math.sin(i*2.7+Math.floor(k*3))*9)];
-        g.globalAlpha=fade*.32;p.line(...a,...b,base,3);
-        g.globalAlpha=fade*.88;p.line(...a,...b,i%2?base:pale);
-        a=b;
+      const name:EffectSprite=f.k==='zap'?'ice':f.k==='kick'?'break':'rune';
+      const dx=f.x2-f.x1,dy=f.y2-f.y1,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);
+      const n=Math.min(9,Math.max(2,Math.ceil(len/24)));
+      for(let i=1;i<=n;i++){
+        const t=i/n;g.globalAlpha=fade*(.40+.48*t);
+        p.sprite(name,f.x1+dx*t,f.y1+dy*t,Math.max(10,Math.min(33,len/n+7)),ang,11);
       }
-      g.globalAlpha=fade;p.gem(f.x2,f.y2,pale,2);
+      g.globalAlpha=fade;p.sprite('impact',f.x2,f.y2,22);
+
       break;
     }
     case 'stars': case 'ice': case 'daggers': {
@@ -158,17 +154,14 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
       const by=foot(b),top=by-(b.v?.top||64);
       g.globalAlpha=fade*.78;
       if(f.k==='shieldup'){
-        const cy=top-10-19*k;
-        const shape:Point[]=[[-11,-8],[0,-12],[11,-8],[9,4],[0,11],[-9,4],[-11,-8]];
-        for(let i=1;i<shape.length;i++)p.line(b.x+shape[i-1][0],cy+shape[i-1][1],b.x+shape[i][0],cy+shape[i][1],'#9fbdf8',2);
-        p.dot(b.x,cy,'#e5f1ff',1,3);
+        p.sprite('shield',b.x,top-10-19*k,26+7*k);
       }else if(f.k==='bubble'){
-        p.arc(b.x,by-(by-top)*.47,23,29,'#99cce8',1,.2,2);
-        p.arc(b.x,by-(by-top)*.47,23,29,'#d4f8ff',1,3.3,5);
+        p.sprite('shield',b.x,by-(by-top)*.47,46,0,58);
       }else{
         const h=12+70*eased(k);
-        for(let i=0;i<5;i++){const dx=(i-2)*6;p.line(b.x+dx,by-3,b.x+dx,by-h*(i%2?.5:1),i===2?pale:'#dbb96c');}
+        p.sprite('rune',b.x,by-h/2,36,0,h);
       }
+
       break;
     }
     case 'drop':case 'fall':
@@ -177,10 +170,9 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
     case 'spike':{
       const h=35*f.s*Math.min(1,k*6);
       g.globalAlpha=Math.min(1,fade*3);
-      for(let i=0;i<=6;i++){
-        const cy=y-h*(1-i/7),w=1+Math.floor(i*.65);
-        p.dot(x,cy,'#203748',w+2,2);p.dot(x,cy,f.c1||'#73cec9',w,1);p.dot(x-2,cy,f.c2||'#d7fff1');
-      }break;
+      p.sprite('ice',x,y-h*.50,Math.max(8,h*.64),0,h);
+      break;
+
     }
     }
   }
@@ -188,14 +180,11 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
     const a=clamp(1-q.t/q.l);if(a<.14)continue;
     const w=Math.min(5,Math.max(1,Math.round(q.s/GRID)));
     g.globalAlpha=a*.85;
-    if(q.sh==='smoke'){
-      g.globalAlpha=a*.22;p.dot(q.x,q.y,`rgb(${q.c})`,w+2,2);
-      p.dot(q.x+GRID,q.y-GRID,`rgb(${q.c})`,w,1);
-    } else if(q.sh==='plus'||q.sh==='spark'||q.sh==='flake'){
-      p.dot(q.x,q.y,q.c,w+2,1);p.dot(q.x,q.y,q.c,1,w+2);
-    } else if(q.sh==='shard'){
-      p.line(...ray(q.x,q.y,q.r,-w*2),...ray(q.x,q.y,q.r,w*2),q.c,2,1);
-    } else p.dot(q.x,q.y,q.c,w);
+    const name:EffectSprite=q.sh==='flake'||q.sh==='shard'?'ice':q.sh==='smoke'?'shadow':
+      q.sh==='plus'?'rune':'impact';
+    if(q.sh==='smoke')g.globalAlpha=a*.26;
+    p.sprite(name,q.x,q.y,(w+(q.sh==='smoke'?3:1))*3,q.r||0);
+
   }
   if(meteor){
     g.globalAlpha=1;const k=clamp(1-meteor.t/.8);
