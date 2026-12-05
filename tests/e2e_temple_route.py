@@ -50,7 +50,12 @@ with sync_playwright() as pw:
     }""")
     page.screenshot(path=OUT/"01-Siren.png")
     page.keyboard.press("q")
-    assert page.evaluate("() => __T.getS().kicks>0||__T.getS().heroes.some(h=>h.kickOrder?.t==='siren')")
+    assert page.evaluate("""() => {
+      const S=__T.getS();
+      for(let i=0;i<60&&!S.kicks;i++)testFrames(1);
+      return S.kicks===1&&S.templeHits.some(h=>h.kind==='kick')
+        &&S.templeNotice.good&&S.templeNotice.text.includes('ПЕРЕРВАНО');
+    }""")
 
     room(1)
     assert page.evaluate("""() => {
@@ -75,6 +80,16 @@ with sync_playwright() as pw:
     page.screenshot(path=OUT/"02-Bubble.png")
     page.touchscreen.tap(p["x"],p["y"])
     assert page.evaluate("() => __T.getS().enemies.some(e=>!e.dead&&e.d.bubble&&e.mark)")
+    page.touchscreen.tap(p["x"],p["y"])
+    assert page.evaluate("() => __T.combatUrgency()?.cue==='bubble'")
+    page.keyboard.press("f")
+    assert page.evaluate("""() => {
+      const X=__T,S=X.getS(),b=S.enemies.find(e=>e.d.bubble&&!e.dead);
+      if(!b?.mark)return false;
+      const h=b.h,before=S.mechOk;X.dealDmg(b,b.hp+1,null,{nocrit:true});
+      return !h.bub&&b.dead&&S.mechOk===before+1&&S.templeHits.some(v=>v.kind==='break')
+        &&S.templeNotice.text==='БУЛЬБАШКУ РОЗБИТО';
+    }""")
 
     room(3,4)
     assert page.evaluate("""() => {
@@ -97,5 +112,22 @@ with sync_playwright() as pw:
     page.screenshot(path=OUT/"03-Tide.png")
     page.touchscreen.tap(p["x"],p["y"])
     assert page.evaluate("() => __T.getS().wave.told&&__T.getS().heroes.some(h=>h.mv)")
+    assert page.evaluate("""() => {
+      const X=__T,S=X.getS(),w=S.wave;
+      // Confirm the two outcomes independently of pathing and damage from the boss.
+      for(const h of S.heroes){h.x=w.side<0?w.x1+110:w.x0-110;h.stun=8;}
+      for(let i=0;i<180&&!w.hit;i++)testFrames(1);
+      return w.hit&&S.templeNotice.good&&S.templeNotice.text==='ВІД ПРИПЛИВУ УХИЛИЛИСЬ';
+    }""")
+    room(4)
+    assert page.evaluate("""() => {
+      const X=__T,S=X.getS(),boss=S.enemies.find(e=>e.t==='naga');
+      for(let i=0;i<190&&!S.wave;i++)testFrames(1);
+      const w=S.wave;if(!w||!boss)return false;
+      boss.abil=99;
+      for(const h of S.heroes){h.x=(w.x0+w.x1)/2;h.stun=8;}
+      for(let i=0;i<180&&!w.hit;i++)testFrames(1);
+      return w.hit&&S.templeNotice.good===false&&S.templeNotice.text.startsWith('ПРИПЛИВ ЗАЧЕПИВ');
+    }""")
     assert not errors,errors
     print("Temple route: seeded five-room progression, song interrupt, delayed net flank, touch bubble target, shell/runner, touch tide and Naga finale passed.")
