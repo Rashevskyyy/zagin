@@ -2,7 +2,7 @@ import { paintDetail,paintNotice } from './world-pixellab/combat-detail/render';
 
 /** Visual vocabulary for the Crystalhorn. These cues never modify encounter rules. */
 type Ink = CanvasRenderingContext2D;
-export type CrystalCue = 'spread' | 'stack' | 'interrupt' | 'evade' | 'horn';
+export type CrystalCue = 'spread' | 'stack' | 'interrupt' | 'evade' | 'horn' | 'wave' | 'spikes' | 'bubble' | 'phyl';
 
 const TAU=Math.PI*2;
 const colors={
@@ -11,8 +11,12 @@ const colors={
   interrupt:{ink:'#ffeed7', edge:'#ff9469', fill:'248,124,80'},
   evade:{ink:'#fff1d2', edge:'#dfa565', fill:'223,165,101'},
   horn:{ink:'#ffe7d6', edge:'#ff9476', fill:'243,100,77'},
+  wave:{ink:'#b7f4ff', edge:'#75cbe3', fill:'94,190,224'},
+  spikes:{ink:'#eddbff', edge:'#ceb0f7', fill:'181,141,235'},
+  bubble:{ink:'#c8f6ff', edge:'#8adff2', fill:'112,205,234'},
+  phyl:{ink:'#efddff', edge:'#c99dea', fill:'172,119,221'},
 };
-const words={spread:'РОЗІЙТИСЬ',stack:'ЗІБРАТИСЬ',interrupt:'ПЕРЕРВАТИ',evade:'ВІДІЙТИ',horn:'УХИЛИТИСЬ'};
+const words={spread:'РОЗІЙТИСЬ',stack:'ЗІБРАТИСЬ',interrupt:'ПЕРЕРВАТИ',evade:'ВІДІЙТИ',horn:'УХИЛИТИСЬ',wave:'УХИЛИТИСЬ',spikes:'ВІДІЙТИ',bubble:'ОБРАТИ ЦІЛЬ',phyl:'ОБРАТИ ЦІЛЬ'};
 const ring=(g:Ink,x:number,y:number,r:number,a=0,b=TAU)=>{g.beginPath();g.arc(x,y,r,a,b)};
 
 export function drawCrystalZone(g:Ink,kind:'spread'|'stack',x:number,y:number,r:number,progress:number,occupancy?:string){
@@ -48,8 +52,8 @@ export function drawCrystalCall(g:Ink,cue:CrystalCue,remaining:number,total:numb
   g.restore();
 }
 
-const captions={spread:'КРИШТАЛЕВІ МІТКИ',stack:'ПАДІННЯ УЛАМКА',interrupt:'КРИШТАЛЕВИЙ РЕВ',evade:'НЕБЕЗПЕКА',horn:'УДАР РОГОМ'};
-const signs={spread:'cast-violet',stack:'shards',interrupt:'warning',evade:'boulder',horn:'warning'} as const;
+const captions={spread:'КРИШТАЛЕВІ МІТКИ',stack:'ПАДІННЯ УЛАМКА',interrupt:'КРИШТАЛЕВИЙ РЕВ',evade:'НЕБЕЗПЕКА',horn:'УДАР РОГОМ',wave:'ПРИПЛИВ',spikes:'КІСТЯНІ ШИПИ',bubble:'ВОДЯНА ПАСТКА',phyl:'РИТУАЛ ФІЛАКТЕРІЙ'};
+const signs={spread:'cast-violet',stack:'shards',interrupt:'warning',evade:'boulder',horn:'warning',wave:'wave-edge',spikes:'bone',bubble:'cast-azure',phyl:'cast-violet'} as const;
 type Bounds={x:number;y:number;w:number;h:number};
 export function drawCrystalCommand(g:Ink,r:Bounds,cue:CrystalCue,remaining:number,total:number,sub:string,key:string,state:string,face?:string){
   const c=colors[cue],f=Math.max(0,Math.min(1,remaining/total));
@@ -68,15 +72,15 @@ export function drawCrystalCommand(g:Ink,r:Bounds,cue:CrystalCue,remaining:numbe
   g.restore();
 }
 
-export function paintHornZone(g:Ink,x:number,y:number,a:number,r:number,w:number,progress:number){
-  const f=Math.max(0,Math.min(1,progress)),edge=colors.horn.edge;
+export function paintHornZone(g:Ink,x:number,y:number,a:number,r:number,w:number,progress:number,tone:'horn'|'wave'|'spikes'='horn'){
+  const f=Math.max(0,Math.min(1,progress)),{edge,fill}=colors[tone];
   g.save();
   g.beginPath();g.moveTo(x,y);g.arc(x,y,r,a-w,a+w);g.closePath();
-  g.fillStyle=`rgba(242,100,77,${.16+.2*f})`;g.fill();g.lineWidth=f>.78?4:2.5;
+  g.fillStyle=`rgba(${fill},${.16+.2*f})`;g.fill();g.lineWidth=f>.78?4:2.5;
   g.strokeStyle=edge;g.stroke();g.clip();
   const reach=r*(.18+.82*f);
   g.beginPath();g.moveTo(x,y);g.arc(x,y,reach,a-w,a+w);g.closePath();
-  g.fillStyle=f>.78?'rgba(255,161,132,.37)':'rgba(242,119,85,.22)';g.fill();
+  g.fillStyle=`rgba(${fill},${f>.78?.39:.22})`;g.fill();
   paintDetail(g,'warning',x+Math.cos(a)*r*.69,y+Math.sin(a)*r*.69,25,undefined,0,.60+f*.28);
   g.restore();
 }
