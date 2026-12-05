@@ -6,12 +6,17 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:test": "esbuild src/main.ts --bundle --format=iife --outfile=.test/game.js --log-level=warning --loader:.png=dataurl",
+    "build:test": "esbuild src/main.ts --bundle --format=iife --outfile=.test/game.js --log-level=warning --loader:.png=dataurl --loader:.webp=dataurl",
     "test": "npm run build:test && node tests/smoke.cjs && node tests/tutorial.cjs && node tests/meta.cjs && node tests/pixel.cjs",
     "sim": "npm run build:test && node tests/sim.cjs",
-    "test:talents": "npm run build:test && node tests/talents.cjs"
+    "test:talents": "npm run build:test && node tests/talents.cjs",
+    "mobile:prepare": "node tools/mobile.mjs"
   },
   "devDependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/ios": "8.6.3",
     "esbuild": "^0.28.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",

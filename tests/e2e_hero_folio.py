@@ -26,6 +26,13 @@ with sync_playwright() as pw:
         page.locator("#party [data-h=tank]").click()
         sheet = page.locator("#sheet")
         assert sheet.is_visible() and page.locator("#shPt").is_visible()
+        assert page.locator('#shTab-skills').get_attribute('aria-pressed') == 'true'
+        assert page.locator('#shPt').evaluate("el=>el.decode().then(()=>el.naturalHeight>=48)")
+        page.locator('#heroNext').click()
+        assert 'Жриця' in page.locator('#shName').inner_text()
+        page.locator('#heroPrev').click()
+        assert 'Страж' in page.locator('#shName').inner_text()
+        page.locator('#shTab-talents').click()
         assert page.locator(".tal:disabled").count() == 3
         fits(page,"#sheet")
         assert "Переможи в Копальнях" in sheet.inner_text()

@@ -1,3 +1,4 @@
+import { FOLIO_ART } from './art/ui-pixellab/folio';
 import { spriteStamp } from './art/world-pixellab/fx-sprites';
 import { COMBAT_DETAIL as detailArt } from './art/world-pixellab/combat-detail/sprites';
 import { effectArt } from './art/world-pixellab/fx-sprites';
@@ -283,7 +284,17 @@ function renderHub(){
   $('power').textContent='Сила '+partyPow();$('power2').textContent='Сила загону '+partyPow();$('lvN').textContent=L;$('lvM').disabled=L<=1;$('lvP').disabled=L>=G.maxLvl;
   const af=afxFor(L);
   {const pw=partyPow(),rp=recPow(L);$('lvInfo').innerHTML=`<span class="kv">⏱ ${mmss(routeLimit(L,G.dun,!G.tut))}</span>${G.dun==='mines'&&G.tut&&L>=MINES_EXPANSION_LEVEL?'<span class="kv">7 кімнат</span>':''}<span class="kv${pw<rp?' low':''}">сила ${pw} / ${rp}</span>`+af.map(a=>`<button class="afx" type="button" data-afx="${a.id}" style="color:${a.c}">${a.n}</button>`).join('')}
-  $('party').innerHTML=CLASS_IDS.map(r=>{const d=CLS[r];return`<button class="hero" type="button" data-h="${r}">${ZV?`<img class="pt" alt="" src="${ptFor(r,Math.round(42*Math.min(3,devicePixelRatio||1)))}">`:`<span class="chip" style="background:${d.c}">${d.l}</span>`}<span class="hn"><b>${d.n} <em class="rl r-${SPECS[G.spec[r]].R}">${ROLE_N[SPECS[G.spec[r]].R]}</em></b><small>${!heroUnlocked(r)?'<span class="bench">Після Копалень</span>':SPECS[G.spec[r]].n+' · '+heroPow(r)+(G.party.includes(r)?'':' · <span class="bench">у запасі</span>')}</small></span>${talFree(r)?`<span class="tf" title="Вільні таланти">${talFree(r)}</span>`:''}${upgradeFor(r)?'<span class="up" title="Є краща річ у сумці">▲</span>':''}<span class="slots">${SLOTS.map(sl=>{const it=G.eq[r][sl],ic=iconFor(it,64);return`<i style="background-color:${it?RC(it.r):'#2b2442'}${ic?`;background-image:url(${ic})`:''}"></i>`}).join('')}</span></button>`}).join('');
+  $('partyCount').textContent=G.party.length+' / 5 у загоні';
+  $('party').innerHTML=CLASS_IDS.map(r=>{
+    const d=CLS[r],spec=SPECS[G.spec[r]],active=G.party.includes(r),unlocked=heroUnlocked(r),free=talFree(r);
+    const status=!unlocked?'Після Копалень':active?'У загоні':'У запасі';
+    return `<button class="hero roster-hero" type="button" data-h="${r}" data-state="${!unlocked?'locked':active?'active':'reserve'}"
+      style="--unit-ink:${d.c}" aria-label="${esc(d.n)}. ${status}. ${ROLE_N[spec.R]}">
+      <span class="roster-art"><img alt="" src="${FOLIO_ART[r].still}"></span>
+      <span class="roster-copy"><b>${d.n}</b><small>${ROLE_N[spec.R]} · ${heroPow(r)}</small><span class="roster-state">${status}</span></span>
+      ${unlocked&&free?`<span class="tf" aria-label="Вільні таланти: ${free}">${free}</span>`:''}</button>`;
+  }).join('');
+
   {const iss=partyIssue();$('comp').innerHTML=iss?`<span class="warn">⚠ ${iss}</span>`:'';$('go').classList.toggle('dim',!!iss&&G.tut)}
   $('bagInfo').textContent='Сумка: '+G.bag.length+' / 80';$('mats').innerHTML=matsTxt();
   const any=CLASS_IDS.some(upgradeFor);$('bestAll').classList.toggle('hot',any);$('bestAll').classList.toggle('pri',any);$('bestAll').disabled=!any;
@@ -438,7 +449,7 @@ function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=r
     ZV.draw(ccx,h.v,o.s.x,o.s.y,o.s.x<L.fire.x?1:-1)}
   if(!flames)drawFlames(ccx,L,campT,campSparks)}
 ccv.addEventListener('pointerdown',e=>{if(!campL)return;const x=(e.clientX-campOx)/campSc,y=e.clientY/campSc,L=campL;
-  const hit=campHeroes.map((h,i)=>({h,s:L.seats[i%L.seats.length]})).find(o=>Math.abs(x-o.s.x)<30*L.k&&y<o.s.y+6&&y>o.s.y-o.h.v.top-6);if(hit){curHero=hit.h.r;shPage='talents';shTier=0;gearTab='eq';gearPage=0;$('sheet').scrollTop=0;sfx('click');renderSheet();return}
+  const hit=campHeroes.map((h,i)=>({h,s:L.seats[i%L.seats.length]})).find(o=>Math.abs(x-o.s.x)<30*L.k&&y<o.s.y+6&&y>o.s.y-o.h.v.top-6);if(hit){openHero(hit.h.r);sfx('click');return}
   const B=[['gate','hub'],['forge','forge'],['board','tasks'],['vault','vault'],['obelisk','board'],['tents','heroes']].find(([k])=>{const b=L[k];return x>b.x-b.w/2&&x<b.x+b.w/2&&y>b.y-b.h&&y<b.y+10});if(B)openPanel(B[1])});
 $('spots').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b)openPanel(b.dataset.p)});
 for(const b of (document.querySelectorAll?Array.from(document.querySelectorAll('[data-back]')):[]))b.addEventListener('click',()=>{panel='camp';sfx('click');renderHub()});
@@ -457,7 +468,17 @@ $('duns').addEventListener('click',e=>{const b=e.target.closest('.dun');if(!b||b
 $('lvM').addEventListener('click',()=>{G.sel--;save();renderHub()});
 $('lvP').addEventListener('click',()=>{G.sel++;save();renderHub()});
 $('lvInfo').addEventListener('click',e=>{const b=e.target.closest('[data-afx]');if(!b)return;const a=AFX.find(x=>x.id===b.dataset.afx);if(a)toast(a.n+': '+a.d)});
-$('party').addEventListener('click',e=>{const b=e.target.closest('.hero');if(b){curHero=b.dataset.h;shPage='talents';shTier=0;gearTab='eq';gearPage=0;$('sheet').scrollTop=0;renderSheet()}});
+function openHero(role,keepPage=false){
+  if(!CLASS_IDS.includes(role))return;
+  curHero=role;
+  if(!keepPage)shPage=talOpen(0)&&heroUnlocked(role)?'talents':'skills';
+  shTier=0;gearTab='eq';gearPage=0;$('sheet').scrollTop=0;renderSheet();
+}
+$('party').addEventListener('click',e=>{const b=e.target.closest('.hero');if(b)openHero(b.dataset.h)});
+for(const [id,d] of [['heroPrev',-1],['heroNext',1]]){
+  $(id).addEventListener('click',()=>openHero(CLASS_IDS[(CLASS_IDS.indexOf(curHero)+d+CLASS_IDS.length)%CLASS_IDS.length],true));
+}
+
 $('clean').addEventListener('click',cleanBag);
 $('back').addEventListener('click',()=>openPanel('heroes'));
 const trkNoun=it=>it.noun||(TRK.find(([n])=>String(it.name).includes(n))||['Оберіг'])[0];
@@ -502,10 +523,15 @@ function coreStats(d,st){
 function renderSheet(){
   const r=curHero,spec=G.spec[r],d=SPECS[spec],st=heroStats(r).st,inP=G.party.includes(r);
   $('sheet').style?.setProperty('--hero-ink',CLS[r].c);
-  if(ZV){$('shPt').src=ptFor(r);$('shPt').hidden=false}
+  const view=FOLIO_ART[r];
+  $('shStill').srcset=view.still;$('shPt').src=view.motion;$('shPt').hidden=false;
+  const i=CLASS_IDS.indexOf(r),labelAt=d=>CLS[CLASS_IDS[(i+d+CLASS_IDS.length)%CLASS_IDS.length]].n;
+  $('heroPrev').setAttribute?.('aria-label','Попередній герой: '+labelAt(-1));
+  $('heroNext').setAttribute?.('aria-label','Наступний герой: '+labelAt(1));
   $('shName').textContent=CLS[r].n;
   $('shRole').textContent=ROLE_N[d.R];
   $('shPow').textContent=!heroUnlocked(r)?'Після Копалень':inP?'У загоні':'У запасі';
+  $('shPitch').textContent=SPEC_NOTE[spec]||'';
   $('shMats').innerHTML=matsTxt();
   $('shSpec').innerHTML=`<div class="hs-specs" aria-label="Стиль бою">${CLASS_SPECS[r].map(id=>{
     const sp=SPECS[id];return `<button class="hs-spec" type="button" aria-pressed="${spec===id}" data-spec="${id}" aria-label="${esc(sp.n)}: ${SPEC_NOTE[id]}"><b>${esc(sp.n)}</b><small class="spec-role">${({tank:"Захист",heal:"Лікування",mdps:"Ближній бій",rdps:"Дальній бій"})[sp.R]}</small><span>${SPEC_NOTE[id]}</span></button>`}).join('')}</div>`;
@@ -524,6 +550,7 @@ function renderSheet(){
 let shPage='talents',shTier=0;
 function renderSheetPanel(){
   $('shStats').hidden=shPage!=='skills';
+  $('shUnlock').hidden=heroUnlocked(curHero);
   for(const name of ['talents','skills','gear']){
     const b=$('shTab-'+name);b.setAttribute?.('aria-pressed',String(name===shPage));
     $('shPanel-'+name).hidden=name!==shPage;

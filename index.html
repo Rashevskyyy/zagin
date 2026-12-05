@@ -493,6 +493,40 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 #rStory strong{color:#f2d89e}
 #rStory.story-mines{border:0;background:none;margin:0;padding:0;font-size:12px}
 @media (max-height:640px){#rStory{padding:4px 8px;margin-bottom:0;font-size:12px}.rx-next:has(#rStory:not([hidden])) h3{display:none}}.rbtns #rStoryNext:not([hidden]):not([data-primary=true]){grid-column:auto}
+
+/* Full native class silhouettes and a compact mobile character folio. */
+#heroes .roster-count{margin:0;color:#b9c9cd;font-size:12px;letter-spacing:.03em}
+#heroes button.roster-hero{position:relative;display:grid;grid-template-columns:58px minmax(0,1fr);gap:7px;min-height:77px;
+  padding:4px 6px;text-align:left;background:#17242d;border:1px solid #435863;border-left:2px solid var(--unit-ink);
+  overflow:hidden;color:#f2e9db;align-items:center}
+#heroes .roster-hero:hover,#heroes .roster-hero:focus-visible{background:#243845}
+#heroes .roster-hero[data-state=active]{border-left-color:#c4aa78}
+#heroes .roster-hero[data-state=locked]{border-left-color:#655c67}
+#heroes .roster-hero[data-state=locked] .roster-art{opacity:.55}
+.roster-art{height:61px;display:grid;place-items:end center;}
+.roster-art img{height:59px;width:57px;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
+.roster-copy{min-width:0;display:grid;gap:3px}
+.roster-copy b{font-size:15px;line-height:1.04}
+.roster-copy small{color:#c7d7d9;font-size:11px;line-height:1.1;white-space:nowrap}
+.roster-copy .roster-state{color:#afbdc0;font:650 10px/1.1 system-ui}
+.roster-hero[data-state=active] .roster-state{color:#e6c893}
+#sheet .folio-stage{grid-template-columns:44px minmax(60px,91px) minmax(0,1fr) 44px;
+  gap:7px;min-height:103px;padding:4px 6px;align-items:center}
+#sheet .folio-stage picture{display:grid;place-items:center;min-width:0}
+#sheet .folio-stage .pt{width:100%;height:90px;object-fit:contain;border-radius:0;background:none;box-shadow:none}
+#sheet .folio-copy{min-width:0}
+#sheet .folio-copy .hs-kicker{display:flex;flex-wrap:wrap;gap:3px}
+#sheet .folio-copy p{margin:3px 0 0;font:550 12px/1.15 system-ui;color:#c5d5d5}
+#sheet .hero-cycle{min-width:44px;min-height:44px;padding:1px;font:700 29px/1 system-ui}
+#sheet #shUnlock{margin:1px 0 0;color:#e6c893;font-size:12px;line-height:1.2}
+@media(max-width:360px) {
+  #heroes button.roster-hero{grid-template-columns:49px minmax(0,1fr);min-height:68px;gap:5px}
+  .roster-art{height:54px}.roster-art img{width:48px;height:53px}
+  .roster-copy small{font-size:10px}
+  #sheet .folio-stage{min-height:76px;grid-template-columns:44px 62px minmax(0,1fr) 44px;gap:4px;padding-block:2px}
+  #sheet .folio-stage .pt{height:69px}
+  #sheet .folio-copy p{display:none}
+}
 </style>
 <link rel="stylesheet" href="/src/art/ui-pixellab/skin.css">
 </head>
@@ -545,7 +579,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="screen zpl-screen" id="heroes"><div class="wrap">
 <button class="sm back" type="button" data-back>← Табір</button>
 <div class="top"><h2 style="margin:0">Загін</h2><span class="pw" id="power2"></span></div>
-<p class="comp" id="comp"></p>
+<p class="comp" id="comp"></p><p id="partyCount" class="roster-count"></p>
 <div id="party"></div>
 <div class="roster-actions"><button class="sm" id="bestAll" type="button">Вдягнути рекомендоване</button>
 <button class="sm" id="clean" type="button">Розібрати слабкі</button></div>
@@ -608,7 +642,13 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 
 <div class="screen zpl-screen" id="sheet"><div class="wrap">
 <div class="hs-head"><button class="sm back" id="back" type="button">← Загін</button><button class="sm" id="shParty" type="button"></button></div>
-<header class="hs-hero"><img id="shPt" class="pt" alt="" hidden><div><div class="hs-kicker"><span id="shRole"></span><mark id="shPow"></mark></div><h2 id="shName"></h2></div></header>
+<header class="hs-hero folio-stage">
+<button class="sm hero-cycle" id="heroPrev" type="button" aria-label="Попередній герой">‹</button>
+<picture><source id="shStill" media="(prefers-reduced-motion: reduce)"><img id="shPt" class="pt" alt="" hidden></picture>
+<div class="folio-copy"><div class="hs-kicker"><span id="shRole"></span><mark id="shPow"></mark></div><h2 id="shName"></h2><p id="shPitch"></p></div>
+<button class="sm hero-cycle" id="heroNext" type="button" aria-label="Наступний герой">›</button>
+</header>
+<p id="shUnlock" hidden>Рунар приєднається після першої перемоги в Копальнях.</p>
 <div id="shSpec"></div>
 <div id="shStats" aria-label="Ключові характеристики"></div>
 <nav id="shTabs" class="hs-tabs" aria-label="Картка героя">
