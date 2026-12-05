@@ -11,7 +11,7 @@ import { paintDetail,paintNotice } from './art/world-pixellab/combat-detail/rend
 import { paintEncounterSprite } from './art/world-pixellab/encounter-sprites';
 import { actionCue, delayForCue } from './art/action-cues';
 import { pxTipAt } from './art/pixel';
-import { arenaAssetsRevision, arenaUrl, drawArenaSprite } from './art/world-pixellab/arena-sprites';
+import { arenaAssetsRevision, arenaUrl, drawArenaSprite, drawArenaGrid } from './art/world-pixellab/arena-sprites';
 import { buildCryptRoute } from './data/crypt-route';
 import { STORY, FINALE_REWARD, storyCount, storyAdvance } from './data/campaign';
 import { paintTempleWave,paintTempleCue,paintTempleHits } from './art/temple-combat';
@@ -32,7 +32,7 @@ import {MASTERIES,masteryEligible,masteryFor} from './data/masteries';
 import {SND,audioInit,applyVol,tone,noise,arp,LIM,sfx,PROG,musicTick,bindAudio} from './audio';
 export function boot(){
 const $=id=>document.getElementById(id);
-const cv=$('game'),cx=cv.getContext('2d');
+const cv=$('game');let cx=cv.getContext('2d');
 const W=540,BF={x:12,y:116,w:516,h:632};let H=960;
 const rand=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const adiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
@@ -137,7 +137,7 @@ function freshSave(){G={v:1,maxLvl:1,sel:1,seq:1,eq:{},bag:[],t:0,mat:{ore:0,cry
 freshSave();
 const LS='zagin-alpha-save';
 try{const s=JSON.parse(localStorage.getItem(LS)||'null');if(s&&s.v===1&&s.eq)G=s}catch(_){}
-function norm(){if(!G.mat)G.mat={ore:0,cry:0,ess:0};if(!G.spec)G.spec={};for(const c of CLASS_IDS){if(SPECS[G.spec[c]]?.cls!==c)G.spec[c]=DEF_SPEC[c];if(!G.eq[c])G.eq[c]={weapon:starter(c,'weapon'),armor:starter(c,'armor'),trinket:null}}if(!G.party||G.party.length!==5)G.party=CLASS_IDS.slice(0,5);if(!G.codex)G.codex=[];if(!G.opts)G.opts={sfx:true,music:true};if(G.tut===undefined)G.tut=G.maxLvl>1||G.bag.length>0;if(!G.dun||!DUNGEONS.some(d=>d.id===G.dun))G.dun='mines';if(!G.best)G.best={};G.story=storyCount(G.story,!!G.best.mines?.L);G.minesJourney=journeyRank(G.minesJourney,!!G.best.mines?.L);if(!G.dev)G.dev={off:0};if(G.tag===undefined)G.tag=''}norm();
+function norm(){if(!G.mat)G.mat={ore:0,cry:0,ess:0};if(!G.spec)G.spec={};for(const c of CLASS_IDS){if(SPECS[G.spec[c]]?.cls!==c)G.spec[c]=DEF_SPEC[c];if(!G.eq[c])G.eq[c]={weapon:starter(c,'weapon'),armor:starter(c,'armor'),trinket:null}}if(!G.party||G.party.length!==5)G.party=CLASS_IDS.slice(0,5);if(!G.codex)G.codex=[];if(!G.opts)G.opts={sfx:true,music:true};if(G.opts.grid===undefined)G.opts.grid=true;if(G.tut===undefined)G.tut=G.maxLvl>1||G.bag.length>0;if(!G.dun||!DUNGEONS.some(d=>d.id===G.dun))G.dun='mines';if(!G.best)G.best={};G.story=storyCount(G.story,!!G.best.mines?.L);G.minesJourney=journeyRank(G.minesJourney,!!G.best.mines?.L);if(!G.dev)G.dev={off:0};if(G.tag===undefined)G.tag=''}norm();
 /* ================= weekly & daily meta ================= */
 const DAY_MS=864e5;
 function dayId(){const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/DAY_MS)+((G.dev&&G.dev.off)||0)}
@@ -302,7 +302,7 @@ function renderHub(){
   $('bagInfo').textContent='Сумка: '+G.bag.length+' / 80';$('mats').innerHTML=matsTxt();
   const any=CLASS_IDS.some(upgradeFor);$('bestAll').classList.toggle('hot',any);$('bestAll').classList.toggle('pri',any);$('bestAll').disabled=!any;
   $('go').textContent=G.tut?'В данж':'Почати навчальний забіг';$('tutBtn').hidden=!G.tut;
-  $('sfxBtn').textContent='Звук: '+(G.opts.sfx?'увімк.':'вимк.');$('musBtn').textContent='Музика: '+(G.opts.music?'увімк.':'вимк.');$('meterBtn').textContent='Лічильник шкоди: '+(G.opts.meter?'увімк.':'вимк.');
+  $('sfxBtn').textContent='Звук: '+(G.opts.sfx?'увімк.':'вимк.');$('musBtn').textContent='Музика: '+(G.opts.music?'увімк.':'вимк.');$('meterBtn').textContent='Лічильник шкоди: '+(G.opts.meter?'увімк.':'вимк.');$('gridBtn').textContent='Піксельна сітка (тест): '+(G.opts.grid?'увімк.':'вимк.');
   renderForge();renderTasks();renderVault();renderBoardHead();renderCamp();renderStory();
   show(panel);
 }
@@ -687,6 +687,7 @@ $('shBest').addEventListener('click',()=>{const n=equipBest(curHero);save();rend
 $('sfxBtn').addEventListener('click',()=>{G.opts.sfx=!G.opts.sfx;applyVol();save();renderHub()});
 $('musBtn').addEventListener('click',()=>{G.opts.music=!G.opts.music;applyVol();save();renderHub()});
 $('meterBtn').addEventListener('click',()=>{G.opts.meter=!G.opts.meter;save();renderHub()});
+$('gridBtn').addEventListener('click',()=>{G.opts.grid=!G.opts.grid;save();renderHub()});
 $('codexBtn').addEventListener('click',()=>{sfx('click');renderCodex()});$('cxBack').addEventListener('click',renderHub);
 document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')});
 function renderCodex(){$('cxCount').textContent=G.codex.length+' / '+ASP.length;
@@ -2087,6 +2088,16 @@ function drawField(){
   cx.save();cx.imageSmoothingEnabled=false;cx.drawImage(floorCv,left,top,right-left,height);cx.restore();
   drawMotes(cx,S.dun,top,height,S.t);
 }
+// Pixel-grid mode: the battle world (floor, units, effects) is drawn into a small buffer where
+// one hero art pixel is one buffer pixel, then enlarged by a whole number. Every pixel on screen
+// is then the same size and lands on one grid. Bars, numbers and the HUD stay sharp on top.
+let lo=null,loCx=null,floorGrid=null,floorGridKey='';
+function drawFieldGrid(g,bw,bh,n,sx,sy){
+  const u=dpr*sc/n,seamY=Math.round(dpr*oy/n+u*(BF.y+50)),centerX=Math.round(dpr*ox/n+u*W/2),shadeY=Math.round(dpr*oy/n+u*75);
+  const key=[bw,bh,seamY,centerX,S.dun,S.room%2,arenaAssetsRevision()].join('/');
+  if(!floorGrid||floorGridKey!==key){const c=document.createElement('canvas');c.width=bw;c.height=bh;drawArenaGrid(c.getContext('2d'),S.dun,bw,bh,seamY,centerX,shadeY,S.room);floorGrid=c;floorGridKey=key}
+  g.drawImage(floorGrid,sx,sy);
+}
 function drawWave(w){paintTempleWave(cx,BF,w,S.t)}
 
 function drawChest(o){
@@ -2385,12 +2396,32 @@ function drawHUD(){
   if(banner&&!cue&&!(beat?.victory&&S.t-beat.t<1.6)&&!(beat?.phase&&S.t-beat.t<1.13)){const a=banner.t<0.15?banner.t/0.15:banner.t>2?(2.4-banner.t)/0.4:1;cx.globalAlpha=clamp(a,0,1);txt(banner.txt,W/2,BF.y+76,18,banner.c,'center',800);cx.globalAlpha=1}
 }
 function draw(){
+  const screen=cx;
+  try{drawFrame()}finally{cx=screen}
+}
+function drawFrame(){
+  const screen=cx;
   cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#0f0c18';cx.fillRect(0,0,innerWidth,innerHeight);
   if(!S||mode!=='fight')return;
-  cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);
-  if(ZV)ZV.pxUnit(dpr*sc);
-  cx.save();if(S.shake>0)cx.translate(rand(-1,1)*S.shake*0.6,rand(-1,1)*S.shake*0.6);
-  drawField();drawZones();
+  const grid=!!(ZV&&G.opts.grid&&typeof document.createElement==='function');
+  const shx=S.shake>0?rand(-1,1)*S.shake*0.6:0,shy=S.shake>0?rand(-1,1)*S.shake*0.6:0;
+  let n=1,bw=0,bh=0;
+  if(grid){
+    n=Math.max(1,Math.round(1.45*sc*dpr));bw=Math.ceil(cv.width/n);bh=Math.ceil(cv.height/n);
+    if(!lo||lo.width!==bw||lo.height!==bh){lo=document.createElement('canvas');lo.width=bw;lo.height=bh;loCx=lo.getContext('2d')}
+    const u=dpr*sc/n,sx=Math.round(shx*u),sy=Math.round(shy*u);
+    loCx.setTransform(1,0,0,1,0,0);loCx.imageSmoothingEnabled=false;
+    drawFieldGrid(loCx,bw,bh,n,sx,sy);
+    loCx.setTransform(u,0,0,u,dpr*ox/n+sx,dpr*oy/n+sy);
+    cx=loCx;ZV.pxUnit(u);cx.save();
+    drawMotes(cx,S.dun,-oy/sc-10,H+2*oy/sc+20,S.t);
+  }else{
+    cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);
+    if(ZV)ZV.pxUnit(dpr*sc);
+    cx.save();if(S.shake>0)cx.translate(shx,shy);
+    drawField();
+  }
+  drawZones();
   if(S.totems)drawTotems();
   for(const f of S.fires){
     if(f.frost&&ZV&&Math.random()<.5)vpart(f.x+rand(-f.r,f.r),f.y-rand(0,60),rand(-30,-10),rand(20,60),.6,'#e8f8ff',rand(1.5,2.5),{sh:'flake',vr:4});
@@ -2407,8 +2438,7 @@ function draw(){
   if(ZV){for(const h of S.heroes)groundHero(h);drawVXGround();
     const list=S.heroes.concat(S.pets||[],S.enemies.filter(e=>!e.dead||(e.v&&e.deadAt!=null&&S.t-e.deadAt<1.6)),(S.objs||[]).filter(o=>!o.gone));list.sort((a,b)=>footY(a)-footY(b));
     for(const o of list)o.k?drawObj(o):o.role?spHero(o):o.pet?(o.v&&ZV.drawBattle(cx,o.v,o.x,footY(o),o.v.face,0,o.temp?Math.min(1,o.temp)*0.8:1,S.dun==='mines')):spEnemy(o);
-    drawVX();if(S.dun==='temple')paintTempleHits(cx,S.templeHits,S.t);barsAt.length=0;
-    for(const h of S.heroes)ovHero(h);for(const e of S.enemies.slice().sort((a,b)=>Number(!!b.mark||!!b.cast)-Number(!!a.mark||!!a.cast)))ovEnemy(e)}
+    drawVX();if(S.dun==='temple')paintTempleHits(cx,S.templeHits,S.t)}
 
   for(const p of S.proj){
     const f=clamp(p.t/p.l,0,1),dx=p.x2-p.x1,dy=p.y2-p.y1,x=p.x1+dx*f,y=p.y1+dy*f+PJO;
@@ -2422,6 +2452,13 @@ function draw(){
     paintDetail(cx,big?'rare-chest':d.r==='w'?'coin-sack':'loot-gem',d.x,y,big?26:19,undefined,0,a);
   }
   for(const f of S.fx)paintDetail(cx,'embers',f.x,f.y-16,f.s>9?9:5,undefined,0,Math.max(0,(1-f.t/f.l)*.77));
+  if(grid){
+    cx.restore();cx=screen;
+    cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(lo,0,0,bw*n,bh*n);cx.imageSmoothingEnabled=true;
+    cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);ZV.pxUnit(dpr*sc);
+    cx.save();if(S.shake>0)cx.translate(shx,shy);
+  }
+  if(ZV){barsAt.length=0;for(const h of S.heroes)ovHero(h);for(const e of S.enemies.slice().sort((a,b)=>Number(!!b.mark||!!b.cast)-Number(!!a.mark||!!a.cast)))ovEnemy(e)}
 
   for(const m of S.nums){cx.globalAlpha=1-m.t/0.9;if(ZV&&!m.vo){m.vo=1;m.y-=24}if(m.lbl){txt(m.txt,m.x,m.y-m.t*20,14,m.c,'center',800)}else txt(m.txt,m.x,m.y-m.t*36,m.big?19:14,m.c,'center',800)}cx.globalAlpha=1;
   for(const tp of S.taps){const f=tp.t/0.35;cx.strokeStyle=`rgba(243,240,250,${0.8*(1-f)})`;cx.lineWidth=3;cx.beginPath();cx.arc(tp.x,tp.y,10+30*f,0,6.283);cx.stroke()}
