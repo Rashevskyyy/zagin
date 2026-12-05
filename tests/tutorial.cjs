@@ -37,8 +37,9 @@ click('toHub');console.log('go label after:',el('go').textContent,'bestAll hot:'
 // compare + equip best
 const G=X.getG();for(let i=0;i<30;i++)G.bag.push(X.genItem(5,'boss'));
 const it=G.bag.find(x=>G.eq[x.h][x.slot]);console.log('cmp sample:',X.cmpHtml(it).replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,220));
-const before=X.ORDER.map(h=>X.SLOTS.reduce((a,s)=>a+X.itemScore(G.eq[h][s]),0));
-click('bestAll');const after=X.ORDER.map(h=>X.SLOTS.reduce((a,s)=>a+X.itemScore(G.eq[h][s]),0));
+const before=X.ORDER.map(h=>X.loadoutScore(h,G.eq[h]));
+click('bestAll');const after=X.ORDER.map(h=>X.loadoutScore(h,G.eq[h]));
+require('node:assert/strict').ok(after.every((v,i)=>v>=before[i]),'auto-equip must improve the current build');
 console.log('score before',before.map(Math.round),'after',after.map(Math.round),'toast',el('toast').textContent);
 const again=X.ORDER.map(h=>X.SLOTS.some(s=>X.bestFor(h,s)!==G.eq[h][s]));console.log('still upgrades after best?',again);
 // codex: salvage a legendary with aspect

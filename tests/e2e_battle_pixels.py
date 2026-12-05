@@ -61,6 +61,30 @@ with sync_playwright() as pw:
         page.wait_for_timeout(85)
         if dpr in (1,2):
             page.screenshot(path=OUT/f"battle-{dpr}.png")
+        # Trigger each talent through its combat mechanic and check the separately composited
+        # pixels. The isolated renderer test avoids random ambient lighting/overlap in the arena.
+        cues=page.evaluate("""dpr => {
+            const X=__T,G=X.getG();G.maxLvl=8;
+            const cases=[['tank.def',1,'wardCatch'],['mage.fire',0,'emberLeap'],['mage.frost',0,'frostFork']];
+            return cases.map(([spec,pick,kind],i)=>{
+                const role=spec.split('.')[0];G.spec[role]=spec;G.tal={[spec]:[pick]};
+                X.start(1,{dun:'mines',seed:714});
+                const S=X.getS(),h=S.heroes.find(o=>o.role===role),a=S.enemies[0],b=S.enemies[1];
+                Object.assign(h,{x:185,y:215,tgt:a});Object.assign(a,{x:230,y:215,hp:1800});
+                Object.assign(b,{x:282,y:230,hp:1800});
+                if(i===0){const ally=S.heroes.find(o=>o!==h);Object.assign(ally,{x:235,y:270,hp:ally.max*.4});X.dmgHero(ally,ally.max*.2,false,a)}
+                if(i===1){X.trySkill(h,'ignite');X.trySkill(h,'blast')}
+                if(i===2){a.slow=2;X.trySkill(h,'frost')}
+                const f=S.vx.find(f=>f.k===kind);if(!f)return [kind,0,0];
+                const c=document.createElement('canvas'),g=c.getContext('2d');c.width=760;c.height=690;
+                g.setTransform(dpr,0,0,dpr,.375,.625);f.t=f.l*.25;
+                X.crystalFX(g,[f],[],X.footY);const data=g.getImageData(0,0,c.width,c.height).data;
+                let hard=0,soft=0;
+                for(let j=3;j<data.length;j+=4){if(data[j]===255)hard++;else if(data[j])soft++}
+                return [kind,hard,soft];
+            });
+        }""",dpr)
+        assert all(hard>50 and soft==0 for _,hard,soft in cues), cues
         assert not errors, errors
         page.close()
     print("Crisp actor alpha at 100%, 125%, 200%; four rigs and live Mines effects render without errors")

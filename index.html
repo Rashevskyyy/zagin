@@ -238,11 +238,60 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 .brow{display:grid;grid-template-columns:32px 1fr auto;gap:8px;align-items:center;padding:9px 12px;border-radius:12px;background:var(--pnl);box-shadow:0 0 0 2px var(--line)}
 .brow.me{box-shadow:0 0 0 2px var(--gold)}.brow .rk{font-weight:800;color:var(--mut);text-align:center}.brow .nm{display:flex;flex-direction:column;min-width:0}.brow .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brow .nm small{color:var(--mut);font-size:12px}.brow .sc{font-weight:800;color:var(--gold);font-size:18px}
 .tagrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}.tagrow label{grid-column:1/3;font-size:13px;color:var(--mut)}
-.trow{display:flex;flex-direction:column;gap:6px;margin-top:8px}.trh{font-size:13px;color:var(--mut);font-weight:700}.free{color:var(--gold);font-weight:800}
-.topts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.tal{display:flex;flex-direction:column;gap:4px;text-align:left;border:0;border-radius:12px;background:var(--pnl);box-shadow:0 0 0 2px var(--line);padding:9px 8px;color:var(--ink);font:inherit;min-height:92px}
-.tal b{font-size:13px;line-height:1.2}.tal small{font-size:11px;line-height:1.3;color:var(--mut)}
-.tal.on{box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(255,207,74,.2);background:#2a2340}.tal:disabled{opacity:.45}
+/* Hero folio: separate tactics from loadout, use real values, and stay legible on a narrow phone. */
+#sheet{--bg:#101821;--ink:#f6eadb;--mut:#b8c5ce;--line:#354754;--pnl:#1a2731;--pnl2:#22323e;--gold:#efd098;
+  background:radial-gradient(ellipse at 50% 0%,#263d48 0,transparent 380px),#101821;font-family:system-ui,sans-serif}
+#sheet .wrap{max-width:620px;gap:14px}
+#sheet [hidden]{display:none!important}
+#sheet button:focus-visible,#sheet summary:focus-visible{outline:2px solid #fff0c8;outline-offset:3px}
+.hs-head,.hs-id{display:flex;align-items:center;gap:10px}.hs-head{justify-content:space-between}
+#sheet .back,#shParty{min-height:44px;font-size:13px;font-weight:700}
+.hs-hero{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:14px;padding:15px;
+  background:linear-gradient(112deg,#253742,#16222c 73%);border:1px solid #435863;border-left:3px solid var(--hero-ink,#8cb9f0);border-radius:11px}
+#sheet .hs-hero .pt{width:64px;height:64px;border-radius:4px;background:#17242d;box-shadow:0 0 0 1px #526473}
+.hs-kicker{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:#c5d5df;font-size:11px;font-weight:750;letter-spacing:.07em;text-transform:uppercase}
+.hs-kicker mark{color:#efd098;background:#302c25;border:1px solid #60513d;border-radius:4px;padding:1px 5px}
+#shName{margin:4px 0 0;font-size:31px;letter-spacing:-.02em;color:#fbecda}
+.hs-specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.hs-spec,.hs-tier,.hs-tab{border:1px solid #3b4e5e;background:#17232e;color:#b9c9d3;border-radius:7px}
+.hs-spec{padding:9px 11px;text-align:left;min-height:62px}.hs-spec b,.hs-spec span,.hs-tier b,.hs-tier small{display:block}
+.hs-spec b{font-size:15px;color:#f5e9d8;line-height:1.2}.hs-spec span{font-size:12px;margin-top:3px;line-height:1.28}
+.hs-spec[aria-pressed=true],.hs-tier[aria-pressed=true]{border-color:#b39162;background:#302b24}
+.hs-spec[aria-pressed=true] b,.hs-tier[aria-pressed=true] b{color:#ffde9e}
+#shStats,.hs-tiers,.hs-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.hs-metric{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:1px 6px;padding:8px;
+  background:#14222c;border:1px solid #344858;border-radius:7px;color:#f7ecd9}
+.hs-metric b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.hs-metric>span:last-child{grid-column:1/-1;color:#bdcbd3;font-size:11px;line-height:1.3}
+.sheet-ico{display:grid;place-items:center;width:34px;height:34px;background:#131d27;color:var(--stamp);
+  border:1px solid #4a5b67;box-shadow:inset 0 0 0 2px #202f3b;border-radius:5px;flex-shrink:0}
+.sheet-ico svg{width:24px;height:24px}.hs-metric .sheet-ico{width:17px;height:20px;background:none;border:0;box-shadow:none}.hs-metric svg{width:16px;height:16px}
+.hs-tabs{gap:4px;border-bottom:1px solid #435868;padding-bottom:4px}.hs-tab{min-height:44px;padding:4px;font-size:clamp(11px,3.8vw,15px);font-weight:750}
+.hs-tab[aria-pressed=true]{color:#ffdfa3;background:#403324;border-color:#96784f}
+.hs-panel{display:flex;flex-direction:column;gap:9px}
+.hs-tier{min-height:49px;line-height:1.25;padding:5px 3px}.hs-tier b{font-size:13px}.hs-tier small{margin-top:3px;font-size:11px;color:#c0cdd4}
+.hs-tier-intro{font-size:13px;color:#c0cbd2;line-height:1.35;padding:0 2px 2px}
+#shTal{display:grid;gap:7px}
+#sheet .tal{display:grid;grid-template-columns:34px minmax(0,1fr) 16px;align-items:center;gap:10px;min-height:66px;
+  text-align:left;padding:9px 10px;background:linear-gradient(98deg,#21323e,#182631);border:1px solid #405667;color:#f6ebde;border-radius:7px}
+#sheet .tal b,#sheet .tal small{display:block}
+#sheet .tal b{font-size:15px;line-height:1.22}
+#sheet .tal small{color:#c6d3db;font-size:13px;line-height:1.33;margin-top:3px}
+#sheet .tal i{border:1px solid #778d9b;width:16px;height:16px;display:grid;place-items:center;font-size:12px;font-style:normal;border-radius:3px}
+#sheet .tal[aria-pressed=true]{border-color:#e3b879;background:linear-gradient(95deg,#403428,#282b2b);box-shadow:inset 3px 0 #e3b879}
+#sheet .tal[aria-pressed=true] i{background:#e8c486;border-color:#e8c486;color:#1c1c19}
+#sheet .tal:disabled{opacity:1;cursor:default;background:#15222c;border-color:#334554}
+#sheet .tal:disabled .sheet-ico{opacity:.68}#sheet .tal:disabled i{visibility:hidden}
+.hs-kit{margin:0;padding:0;display:grid;gap:6px;list-style:none}
+.hs-kit li{display:flex;align-items:center;gap:10px;border:1px solid #3b4f60;border-radius:7px;padding:8px;background:#192934;}
+.hs-kit b,.hs-kit small{display:block}.hs-kit small{margin-top:2px;color:#c4d2da;font-size:13px}
+.hs-kit em{margin-left:auto;color:#efd098;font-size:10px;font-style:normal;letter-spacing:.08em}
+.hs-details{background:#15232d;border:1px solid #3b4f60;border-radius:7px;padding:0 10px}.hs-details summary{min-height:44px;padding:10px 0;cursor:pointer}
+#shDetail{margin:0 0 10px;font-size:13px}#shDetail div{display:flex;gap:8px;justify-content:space-between;border-top:1px solid #2d4352;padding:6px 0}
+#shDetail dt{color:#c3d1d9}#shDetail dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#shBest{min-height:44px}#sheet .item{border-radius:8px}
+@media(min-width:560px){#sheet .wrap{gap:12px}#sheet .hs-hero{padding:12px 16px}#sheet .hs-metric{grid-template-columns:20px auto 1fr;column-gap:8px}
+  #sheet .hs-metric>span:last-child{grid-column:auto;text-align:right;font-size:12px}#sheet .tal{min-height:58px}}
 .tmr{margin-top:-6px;color:var(--gold);font-weight:700;font-size:14px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:middle}
 .tagrow input{font:inherit;color:var(--ink);background:var(--pnl2);border:0;border-radius:10px;box-shadow:0 0 0 2px var(--line);padding:9px 12px;min-height:40px}
@@ -373,21 +422,28 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 </div></div>
 
 <div class="screen" id="sheet"><div class="wrap">
-<button class="sm back" id="back" type="button">← Табір</button>
-<div class="top"><span style="display:flex;align-items:center;gap:10px"><img id="shPt" class="pt" alt="" hidden><h2 id="shName" style="margin:0"></h2></span><span class="pw" id="shPow"></span></div>
-<p class="mats" id="shMats"></p>
+<div class="hs-head"><button class="sm back" id="back" type="button">← Загін</button><button class="sm" id="shParty" type="button"></button></div>
+<header class="hs-hero"><img id="shPt" class="pt" alt="" hidden><div><div class="hs-kicker"><span id="shRole"></span><mark id="shPow"></mark></div><h2 id="shName"></h2></div></header>
 <div id="shSpec"></div>
-<div id="shTal"></div>
-<div class="btnrow"><button class="sm" id="shBest" type="button">Вдягнути найкраще для героя</button></div>
-<div class="stats" id="shStats"></div>
-<h3>Спорядження</h3><div id="shEq" style="display:flex;flex-direction:column;gap:8px"></div>
-<h3>Сумка</h3><div id="shBag" style="display:flex;flex-direction:column;gap:8px"></div>
+<div id="shStats" aria-label="Ключові характеристики"></div>
+<nav id="shTabs" class="hs-tabs" aria-label="Картка героя">
+<button id="shTab-talents" class="hs-tab" type="button" data-sh-page="talents" aria-controls="shPanel-talents">Таланти</button>
+<button id="shTab-skills" class="hs-tab" type="button" data-sh-page="skills" aria-controls="shPanel-skills">Здібності</button>
+<button id="shTab-gear" class="hs-tab" type="button" data-sh-page="gear" aria-controls="shPanel-gear">Спорядження</button></nav>
+<section id="shPanel-talents" class="hs-panel" aria-label="Таланти"><div class="hs-tiers" id="shTiers"></div><div id="shTal"></div></section>
+<section id="shPanel-skills" class="hs-panel" aria-label="Здібності" hidden><ul class="hs-kit" id="shSkills"></ul>
+<details class="hs-details"><summary>Усі характеристики</summary><dl id="shDetail"></dl></details></section>
+<section id="shPanel-gear" class="hs-panel" aria-label="Спорядження" hidden><p id="shMats" class="mats"></p>
+<button class="sm" id="shBest" type="button">Вдягнути рекомендоване</button>
+<h3>На герої</h3><div id="shEq" style="display:grid;gap:8px"></div>
+<h3>У сумці</h3><div id="shBag" style="display:grid;gap:8px"></div></section>
 </div></div>
 
 <div class="screen" id="res"><div class="wrap">
 <h2 id="rT" style="margin:0"></h2>
 <p id="rS"></p>
 <div id="rJourney" class="route-reward" hidden></div>
+<button class="sm pri" id="talUnlock" type="button" hidden>Обрати нові таланти →</button>
 <div id="rHook" class="hook"></div>
 <div class="rbtns"><button class="btn" id="revBtn" type="button">Реванш</button><button class="btn" id="nextBtn" type="button">Далі</button><button class="sm" id="toHub" type="button">До табору</button></div>
 <div class="tabs"><button class="sm pri" id="tbLoot" type="button">Лут</button><button class="sm" id="tbLog" type="button">Лог бою</button></div>

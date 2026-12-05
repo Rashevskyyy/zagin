@@ -146,6 +146,50 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
       }
       break;
     }
+    case 'wardCatch':{
+      const b=f.b;if(!b||b.dead)break;
+      const scale=1+(k<.2 ? k*1.1 : (1-k)*.24);
+      const x=b.x+f.face*(23+4*eased(k)),y=foot(b)-(b.v?.top||64)*.57;
+      const rim:Point[]=[[-15,-14],[0,-19],[15,-14],[12,7],[0,16],[-12,7],[-15,-14]];
+      g.globalAlpha=Math.min(1,fade*2.7);
+      for(let i=1;i<rim.length;i++){const [sx,sy]=rim[i-1],[tx,ty]=rim[i];p.line(x+sx*scale,y+sy*scale,x+tx*scale,y+ty*scale,'#203044',4)}
+      for(let i=1;i<rim.length;i++){const [sx,sy]=rim[i-1],[tx,ty]=rim[i];p.line(x+sx*scale,y+sy*scale,x+tx*scale,y+ty*scale,i<4?'#bce3ff':'#76b7ec',2)}
+      p.gem(x,y,'#bce3ff',2);p.dot(x,y,'#fff0c1');
+      for(let i=0;i<5;i++){const q=ray(x,y,i*1.47,(8+27*k)*(i%2?.85:1));p.dot(...q,i%2?'#9cc8ff':'#ffe6ad',i%2?1:2,1)}
+      break;
+    }
+    case 'emberLeap':{
+      const fireAt=(t:number):Point=>[f.x1+(f.x2-f.x1)*t,f.y1+(f.y2-f.y1)*t-Math.sin(Math.PI*t)*28];
+      const lead=Math.min(1,k*1.65);
+      g.globalAlpha=Math.min(1,fade*3);
+      for(let i=5;i>=0;i--){
+        const v=lead-i*.065;if(v<0)continue;
+        const q=fireAt(v);q[1]+=i%2?3:-3;
+        p.gem(...q,i<2?'#7b373c':'#d96544',i<2?3:1);
+        p.gem(...q,i<2?'#ff9b50':'#ffb76d',i===0?2:1);
+        if(i<2)p.dot(...q,'#fff2ad');
+      }
+      if(lead===1)for(let i=0;i<5;i++){const q=ray(f.x2,f.y2,i*1.26,13+17*k);p.dot(...q,i%2?'#ff9551':'#fff2ad',1,2)}
+      break;
+    }
+    case 'frostFork':{
+      const dx=f.x2-f.x1,dy=f.y2-f.y1,norm=Math.max(1,Math.hypot(dx,dy)),nx=-dy/norm,ny=dx/norm;
+      let a:Point=[f.x1,f.y1];
+      g.globalAlpha=Math.min(1,fade*2.6);
+      for(let i=1;i<=5;i++){
+        const step=i/5,skew=i===5?0:(i%2?1:-1)*8;
+        const q:Point=[f.x1+dx*step+nx*skew,f.y1+dy*step+ny*skew];
+        p.line(...a,...q,'#355a87',3);p.line(...a,...q,i%2?'#c6f4ff':'#80d9f3');
+        if(i%2===1&&i<5){const fork:Point=[q[0]+nx*13-dx*.09,q[1]+ny*13-dy*.09];p.line(...q,...fork,'#8de1f6');p.dot(...fork,'#e6fbff')}
+        a=q;
+      }
+      for(let i=0;i<5;i++){
+        const angle=i*1.257+Math.PI*.2;
+        const a=ray(f.x2,f.y2,angle,4),b=ray(f.x2,f.y2,angle,10+19*eased(k));
+        p.line(...a,...b,'#91d5f3');p.gem(...b,'#e6fbff',1);
+      }
+      break;
+    }
     case 'shieldup':case 'bubble':case 'pillar':{
       const b=f.b;if(!b||b.dead)break;
       const by=foot(b),top=by-(b.v?.top||64);
