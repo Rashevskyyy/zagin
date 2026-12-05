@@ -82,3 +82,31 @@
 }
 
 .gear-card img{object-fit:contain;box-sizing:border-box;padding:2px}
+
+/* The command bar belongs to the courtyard. Keep the world visible behind
+   one native PixelLab frame instead of six unrelated opaque mobile tiles. */
+#camp .cbot{
+  gap:5px;padding-top:12px;
+  background:linear-gradient(0deg,#101820ee 19%,#1119239c 68%,#11192300);
+}
+#camp #spots{
+  padding:4px 5px;
+  border:1px solid transparent;
+  border-image:var(--pl-frame) 15 / 8px stretch;
+  background:#17252ab8;
+}
+#camp #spots .spot{background:transparent;min-height:44px;padding:2px 3px}
+#camp #spots .spot:hover,#camp #spots .spot:focus-visible{background:#304044;color:#fff4d8}
+#camp #spots .spot .zpl-spot{width:30px;height:29px}
+#camp .gorow{margin-top:1px}
+#camp #storyOpen{
+  border-image:none;background:#142121ba;border:1px solid #625341;
+  color:#efd9b9;box-shadow:none;
+}
+@media(min-width:360px) {
+  #camp #spots{grid-template-columns:repeat(6,minmax(0,1fr));gap:2px}
+  #camp #spots .spot{font-size:10px;line-height:1.04}
+}
+@media(max-width:359px) {
+  #camp #spots .spot{min-height:43px;font-size:11px}
+}

@@ -90,7 +90,7 @@ export function crystalGround(g:CanvasRenderingContext2D, effects:Fx[]){
   p.end();
 }
 
-export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Particle[],foot:(e:NonNullable<Fx['b']>)=>number, meteor?:{t:number,x:number,y:number}){
+export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Particle[],foot:(e:NonNullable<Fx['b']>)=>number, meteor?:{t:number,x:number,y:number},warning=false){
   const p=battleGrid(g);
   function bolt(x:number,y:number,ang:number,kind:string,big=false){
     if(kind==='arrow'||kind==='aimed'){arrowTip(p,x,y,ang,big||kind==='aimed');return;}
@@ -105,14 +105,29 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
     switch(f.k){
     case 'ultimate': {
       const b=f.b;if(!f.stamp||b?.dead)break;
-      paintUltimate(g,p,f.stamp,b?.x??x,b?foot(b)-(b.v?.top||64)*.34:y,k,f.c);
+      paintUltimate(g,p,f.stamp,b?.x??x,b?foot(b)-(b.v?.top||64)*.34:y,k,f.c,warning);
+      break;
+    }
+    case 'bladeContact':{
+      const a=f.ang||0,A=Math.cos(a),B=Math.sin(a);
+      if(k<.56){
+        const swing=k/.56;
+        g.globalAlpha=warning?.69:1;
+        p.detail('cleave',x+A*(swing*17-9),y+B*(swing*17-9),(31+9*swing)*f.sz,a-.78+swing*1.35);
+      }
+      g.globalAlpha=(warning?.61:1)*Math.max(0,1-k*1.8);
+      p.sprite('impact',x,y,Math.max(12,21*f.sz)*(1-k*.27),a);
+      if((f as Fx & {dbl?:boolean}).dbl&&k>.33&&k<.78){
+        g.globalAlpha=(warning?.51:.85)*(1-(k-.33)*1.3);
+        p.detail('cleave',x-A*7,y+B*3,26*f.sz,a+.8);
+      }
       break;
     }
     case 'slash':
-      g.globalAlpha=Math.min(1,fade*2.7);p.sprite('dagger',x,y,(31+18*k)*f.sz,f.rot*f.face);
+      g.globalAlpha=(warning?.56:.87)*Math.min(1,fade*2.7);p.detail('cleave',x,y,(26+8*k)*f.sz,f.rot*f.face);
       break;
     case 'flash':
-      g.globalAlpha=Math.min(1,fade*2.6);p.sprite('impact',x,y,Math.max(14,Math.min(54,f.r*1.35))*(.55+.45*k));
+      g.globalAlpha=(warning?.55:.91)*Math.min(1,fade*2.6);p.sprite('impact',x,y,Math.max(14,Math.min(46,f.r*1.2))*(1-.18*k));
       break;
     case 'beam':case 'kick':case 'zap':{
       const dx=f.x2-f.x1,dy=f.y2-f.y1,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);
@@ -178,10 +193,10 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
   for(const q of particles){
     const a=clamp(1-q.t/q.l);if(a<.14)continue;
     const w=Math.min(5,Math.max(1,Math.round(q.s/GRID)));
-    g.globalAlpha=a*.85;
+    g.globalAlpha=a*(warning?.38:.73);
     const name:EffectSprite=q.sh==='flake'||q.sh==='shard'?'ice':q.sh==='smoke'?'shadow':
       q.sh==='plus'?'rune':'impact';
-    if(q.sh==='smoke')g.globalAlpha=a*.26;
+    if(q.sh==='smoke')g.globalAlpha=a*(warning?.11:.22);
     p.sprite(name,q.x,q.y,(w+(q.sh==='smoke'?3:1))*3,q.r||0);
 
   }
