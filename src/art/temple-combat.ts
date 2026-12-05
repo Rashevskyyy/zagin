@@ -2,7 +2,6 @@ import { battleGrid } from './battle-pixels';
 
 type Bounds = { x:number; y:number; w:number; h:number };
 type Wave = { x0:number; x1:number; side:number; t:number; tel:number; hit?:boolean; ht?:number; told?:boolean };
-type Bubble = { x:number; cy:number; R:number };
 type Cue = 'dodge'|'song'|'mend'|'shell'|'bubble'|'interrupt'|'phyl'|'scatter'|'raise'|'exec'|'nova';
 type Ink = { text:string; verb:string; light:string; shadow:string; glyph:number[] };
 const ink:Record<Cue,Ink> = {
@@ -65,18 +64,6 @@ export function paintTempleWave(g:CanvasRenderingContext2D,bf:Bounds,w:Wave,now:
     }
     px.end();
   }
-}
-
-export function paintTempleBubble(g:CanvasRenderingContext2D,b:Bubble,remaining:number,selected:boolean,flash:boolean) {
-  const {x,cy,R}=b,r=R*.92,f=frac(remaining),px=battleGrid(g);
-  g.globalAlpha=.19;px.gem(x,cy,'#5eacdd',Math.max(2,Math.floor(r/3.7)));
-  g.globalAlpha=1;
-  px.arc(x,cy,r,r,'#101d35',3);px.arc(x,cy,r,r,flash?foam:selected?'#baf4ff':'#83c8eb');
-  px.arc(x,cy,r-4,r-4,foam,1,3.8,4.7);
-  px.dot(x-r*.43,cy-r*.4,foam,2,1);px.dot(x+r*.36,cy+r*.32,cyan,2,1);
-  px.arc(x,cy,r+6,r+6,'#281f39',2);
-  px.arc(x,cy,r+6,r+6,f<.28?'#ffae9f':'#9ae8ff',1,-Math.PI/2,-Math.PI/2+Math.PI*2*f);
-  px.end();
 }
 
 export function paintTempleCue(g:CanvasRenderingContext2D,r:Bounds,type:Cue,time:number,total:number,key:string,state:string,font:string){

@@ -24,3 +24,7 @@
   original projectile gallery sheet (gallery:1796476321091, x=72, y=5).
   The arrow is positioned by its tip and rotated with the flight direction;
   the former green flare remains a separate VFX motif.
+- `encounter-props.png` is the original PixelLab encounter sheet
+  (gallery:1796475725433). Sprites under `encounter/` are lossless rectangular
+  crops. Only progress/target indicators, countdowns and layout are rendered
+  live. Their positions, hit areas and game rules are unchanged.
