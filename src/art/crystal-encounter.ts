@@ -1,14 +1,15 @@
 /** Visual vocabulary for the Crystalhorn. These cues never modify encounter rules. */
 type Ink = CanvasRenderingContext2D;
-export type CrystalCue = 'spread' | 'stack' | 'interrupt';
+export type CrystalCue = 'spread' | 'stack' | 'interrupt' | 'evade';
 
 const TAU=Math.PI*2;
 const colors={
   spread:{ink:'#e3c2ff', edge:'#b888fa', fill:'184,123,238'},
   stack:{ink:'#fff1bc', edge:'#f4c864', fill:'250,195,82'},
   interrupt:{ink:'#ffeed7', edge:'#ff9469', fill:'248,124,80'},
+  evade:{ink:'#fff1d2', edge:'#dfa565', fill:'223,165,101'},
 };
-const words={spread:'РОЗІЙТИСЬ',stack:'ЗІБРАТИСЬ',interrupt:'ПЕРЕРВАТИ'};
+const words={spread:'РОЗІЙТИСЬ',stack:'ЗІБРАТИСЬ',interrupt:'ПЕРЕРВАТИ',evade:'ВІДІЙТИ'};
 const ring=(g:Ink,x:number,y:number,r:number,a=0,b=TAU)=>{g.beginPath();g.arc(x,y,r,a,b)};
 
 export function drawCrystalZone(g:Ink,kind:'spread'|'stack',x:number,y:number,r:number,progress:number,occupancy?:string){
@@ -33,14 +34,15 @@ export function drawCrystalZone(g:Ink,kind:'spread'|'stack',x:number,y:number,r:
   g.restore();
 }
 
-export function drawCrystalCall(g:Ink,cue:CrystalCue,remaining:number,total:number,x:number,y:number){
+export function drawCrystalCall(g:Ink,cue:CrystalCue,remaining:number,total:number,x:number,y:number,key='',state=''){
   const c=colors[cue], f=Math.max(0,Math.min(1,remaining/total));
   g.save();g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle='rgba(15,13,22,.94)';g.fillRect(x-112,y,224,45);
-  g.strokeStyle=c.edge;g.lineWidth=1.5;g.strokeRect(x-112,y,224,45);
-  g.font='800 15px system-ui';g.fillStyle=c.ink;g.fillText(words[cue],x-14,y+20);
-  g.font='800 13px system-ui';g.fillText(Math.max(0,remaining).toFixed(1),x+84,y+20);
-  g.fillStyle='#352634';g.fillRect(x-102,y+35,204,3);g.fillStyle=c.edge;g.fillRect(x-102,y+35,204*f,3);
+  g.fillStyle='rgba(15,13,22,.94)';g.fillRect(x-112,y,224,51);
+  g.strokeStyle=c.edge;g.lineWidth=1.5;g.strokeRect(x-112,y,224,51);
+  g.font='800 15px system-ui';g.fillStyle=c.ink;g.fillText(state||words[cue],x-10,y+21,145);
+  if(key&&!state){g.fillStyle='#332732';g.fillRect(x-101,y+11,21,21);g.fillStyle=c.ink;g.font='750 12px system-ui';g.fillText(key,x-90,y+22);}
+  g.font='800 13px system-ui';g.fillText(Math.max(0,remaining).toFixed(1),x+84,y+22);
+  g.fillStyle='#352634';g.fillRect(x-102,y+41,204,3);g.fillStyle=c.edge;g.fillRect(x-102,y+41,204*f,3);
   g.restore();
 }
 

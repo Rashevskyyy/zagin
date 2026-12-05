@@ -318,12 +318,59 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 .why{margin:0;font-size:15px;line-height:1.4;color:var(--ink)}.why em{font-style:normal;color:#ff8a8a;font-weight:800}.why .gd{color:#7dffa0;font-weight:800}
 .rbtns .btn small{display:block;font-size:12px;font-weight:700;opacity:.7;margin-top:2px}
 .rbtns{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rbtns .btn{flex:1;min-width:140px}.rbtns .btn.alt{background:var(--pnl2);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
-#res{background:radial-gradient(ellipse at 50% 12%,#39343b,#18171d 72%);color:#f5ebd6}
-#res h2,#res button,#res .spc b{font-family:DungeonSerif,Georgia,serif}
-#res .hook,#res button{border:10px solid transparent;border-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='30' height='30'><path d='M1 1H29V29H1Z' stroke='%236d5038' fill='none'/><path d='M3 9V3H9M21 3H27V9M27 21V27H21M9 27H3V21' stroke='%23ceb187' fill='none'/><path d='M5 5L8 5L5 8ZM25 5L22 5L25 8ZM5 25L8 25L5 22ZM25 25L22 25L25 22Z' fill='%23c3a079'/></svg>") 10 stretch;background:linear-gradient(#3d3632,#241f20) padding-box}
-#res button{padding:3px 8px;box-shadow:0 3px 0 #120f11;color:#f7e7c2}
-#res button:active{transform:translateY(2px);box-shadow:0 1px 0 #120f11}
-#res #nextBtn,#res button.pri{background:linear-gradient(#705239,#49382e) padding-box}
+#opts .controls{display:grid;gap:7px;list-style:none;padding:0;margin:0;color:#d4dfe3;font-size:14px}
+#opts .controls li{padding:9px 10px;background:#1a2934;border:1px solid #3c5262;border-radius:6px}
+#opts .controls strong{color:#f3d9aa}#opts [hidden]{display:none!important}
+/* Expedition report: outcome, the next decision, then the details. */
+#res{--ink:#f6eadb;--mut:#bac9d0;--gold:#ecca8e;--pnl:#1a2934;--pnl2:#22323e;--line:#354754;
+  background:radial-gradient(ellipse at 50% 0%,#2d424d 0,transparent 430px),#101821;color:var(--ink);font-family:system-ui,sans-serif}
+#res>.wrap{max-width:640px;gap:12px}
+#res [hidden]{display:none!important}
+.rx-banner{position:relative;overflow:hidden;padding:15px 15px 13px;border:1px solid #576771;border-left:3px solid var(--rx-edge,#d4bd87);
+  border-radius:9px;background:linear-gradient(108deg,#293b46,#14212a 70%);--rx-edge:#bedeab;--rx-rune:#855e3f}
+.rx-banner.mid{--rx-edge:#ecce92}.rx-banner.bad{--rx-edge:#e9a29e;--rx-rune:#604250}
+.rx-kicker{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:750;color:#c3d1db;margin-bottom:8px}
+.rx-badge{display:inline-block;padding:2px 6px;border:1px solid color-mix(in srgb,var(--rx-edge) 50%,transparent);
+  color:var(--rx-edge);background:#0e1920;border-radius:4px}
+.rx-main{position:relative;display:grid;grid-template-columns:58px 1fr;align-items:center;gap:11px}
+.rx-rune{display:grid;place-items:center;width:58px;height:58px;background:#17242e;border:1px solid #58666b;border-radius:6px;box-shadow:inset 0 0 0 4px #21343f}
+.rx-rune svg{width:44px;height:44px;image-rendering:pixelated;color:var(--rx-edge)}
+#rT{font-size:clamp(23px,6.6vw,34px);line-height:1.04;margin:0;color:#fff0d9;letter-spacing:-.025em}
+#rPlace{font-size:13px;font-weight:650;color:#c6d3db;margin-top:3px}
+.rx-score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:13px}
+.rx-score div{display:flex;flex-direction:column;gap:1px;border:1px solid #405461;border-radius:5px;background:#12212b;padding:6px 7px}
+.rx-score b{color:#f3e5d2;font-variant-numeric:tabular-nums;font-size:clamp(13px,3.8vw,18px);line-height:1.2}
+.rx-score small{font-size:11px;color:#b8c5cc;line-height:1.3}
+#rS{margin-top:7px;color:#b8c5cc;font-size:12px}
+.rx-next{display:flex;flex-direction:column;gap:8px;background:#16232d;border:1px solid #405664;border-radius:8px;padding:12px}
+.rx-next h3{margin:0;color:#ffddaa;font-size:15px}.rx-next p{margin:0;color:#e0e7e5;font-size:14px;line-height:1.36}
+.rx-next small{color:#bfcdd2;font-size:12px;line-height:1.35}
+.rx-dots{display:flex;gap:4px;margin-left:auto}
+.rx-dots i{width:9px;height:9px;background:#3d4c55;box-shadow:inset 0 0 0 1px #7f7f79;transform:rotate(45deg);margin:1px 3px}
+.rx-dots i.on{background:#e5b879;box-shadow:inset 0 0 0 1px #f4d5a5}
+.rx-track-head{display:flex;align-items:center;gap:10px;color:#e6cfa5;font-weight:750;letter-spacing:.04em}
+.rx-earned{padding-left:8px;border-left:2px solid #b79662}
+.rx-next #rJourney{display:grid;gap:6px;padding:0;border:0;background:none}
+.rx-next h3[hidden]{display:none}
+.rx-notes{background:#192732;border:1px solid #3c5262;border-radius:8px;padding:0 10px}
+.rx-notes summary{padding:10px 0;min-height:44px;cursor:pointer;font-size:14px;font-weight:700;color:#e6e9e9}
+.rx-notes .hook{padding:0 0 7px}
+.rx-notes .why{font-size:13px}
+#res button{min-height:44px;border:1px solid #566878;border-radius:7px;box-shadow:0 2px 0 #0b1118;color:#f1ece1;
+  background:linear-gradient(#2c3d4b,#21303d);padding:5px 9px;font:700 14px/1.26 system-ui,sans-serif}
+#res button:active{transform:translateY(2px);box-shadow:none}
+#res .rbtns{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#res .rbtns button{min-width:0;width:100%}
+#res .rbtns button[data-primary=true]{grid-column:1/-1;background:linear-gradient(#f0d091,#cea66b);border-color:#f7d8a1;color:#26221c;min-height:49px;font-size:16px;order:-1}
+#res .rbtns button small{color:inherit;font-size:11px}
+#res .tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding-top:1px}
+#res .tabs button[aria-pressed=true]{color:#ffdc9e;background:#373128;border-color:#a6895e}
+#res #rLoot,#res #rLog{margin:0 2px}
+#res #rLoot .item{border-radius:8px}
+#res #rLoot .empty{color:var(--mut)}
+#res .mrow{background:#1b2935}
+@media(min-width:560px){.rx-banner{padding:17px 19px}.rx-main{grid-template-columns:70px 1fr}.rx-rune{width:68px;height:68px}.rx-rune svg{width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){#res .item.rev{animation:none}}
 </style>
 </head>
 <body>
@@ -412,13 +459,19 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <button class="sm back" type="button" data-back>← Табір</button>
 <h2 style="margin:0">Налаштування</h2>
 <div class="btnrow"><button class="sm" id="sfxBtn" type="button">Звук: увімк.</button><button class="sm" id="musBtn" type="button">Музика: увімк.</button></div>
-<div class="btnrow"><button class="sm" id="meterBtn" type="button">Лічильник урону: вимк.</button></div>
+<div class="btnrow"><button class="sm" id="meterBtn" type="button">Лічильник шкоди: вимк.</button></div>
 <button class="sm" id="tutBtn" type="button" hidden>Пройти навчання ще раз</button>
 <h3>Як грати</h3>
-<p class="note">У бою тапай по небезпеці: по ворогу з помаранчевою смугою касту — перерив (Страж чи Тінь самі стрибнуть до нього, Лучниця стріляє здалеку), по фіолетовій мітці — розійтись, по жовтому уламку — збір, по бульбашці навколо героя — розбити її, по хвилі — ухилитись, по кістяних шипах — зійти, по будь-якому ворогу — череп-ціль. Якщо перерив не готовий, тап ставить його в чергу. Від конусів і калюж герої ухиляються самі, свої скіли кастують теж самі. Героя можна тягнути пальцем на місце або на ворога. Картки внизу — ульти, героїзм — кнопка на полі.</p>
+<ul class="controls">
+<li><strong>Перервати · Q.</strong> Натисни помаранчеву смугу або команду під полем. Якщо ніхто не готовий, переривання стає в чергу.</li>
+<li><strong>Розійтись · Z.</strong> Натисни фіолетову мітку: загін розбіжиться.</li>
+<li><strong>Зібратись · X.</strong> Натисни золоте коло: загін прийме удар разом.</li>
+<li><strong>Відійти · R.</strong> Натисни кільце обвалу або команду, щоб вивести героїв.</li>
+<li><strong>Ульти · 1–5.</strong> Натисни картку героя. Щоб перемістити його, перетягни на полі бою.</li>
+</ul>
 <p class="note" id="saveNote"></p>
-<h3>Інструменти для тесту</h3>
-<div class="btnrow"><button class="sm" id="devDay" type="button">Наступний день</button><button class="sm" id="devWeek" type="button">Наступний тиждень</button><button class="sm" id="devReset" type="button">Справжня дата</button></div>
+<section id="testTools" hidden><h3>Інструменти для тесту</h3>
+<div class="btnrow"><button class="sm" id="devDay" type="button">Наступний день</button><button class="sm" id="devWeek" type="button">Наступний тиждень</button><button class="sm" id="devReset" type="button">Справжня дата</button></div></section>
 </div></div>
 
 <div class="screen" id="sheet"><div class="wrap">
@@ -440,13 +493,16 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 </div></div>
 
 <div class="screen" id="res"><div class="wrap">
-<h2 id="rT" style="margin:0"></h2>
+<header id="rHead" class="rx-banner">
+<div class="rx-kicker"><span class="rx-badge" id="rBadge"></span><span id="rKey"></span></div>
+<div class="rx-main"><div class="rx-rune" id="rRune" aria-hidden="true"></div><div><h2 id="rT"></h2><p id="rPlace"></p></div></div>
+<div id="rScore" class="rx-score"></div>
 <p id="rS"></p>
-<div id="rJourney" class="route-reward" hidden></div>
-<button class="sm pri" id="talUnlock" type="button" hidden>Обрати нові таланти →</button>
-<div id="rHook" class="hook"></div>
-<div class="rbtns"><button class="btn" id="revBtn" type="button">Реванш</button><button class="btn" id="nextBtn" type="button">Далі</button><button class="sm" id="toHub" type="button">До табору</button></div>
-<div class="tabs"><button class="sm pri" id="tbLoot" type="button">Лут</button><button class="sm" id="tbLog" type="button">Лог бою</button></div>
+</header>
+<section class="rx-next" aria-label="Що далі"><h3>Що далі</h3><div id="rJourney" hidden></div><p id="rTip"></p></section>
+<div class="rbtns"><button class="btn" id="nextBtn" type="button">Далі</button><button class="btn" id="revBtn" type="button">Реванш</button><button class="sm" id="talUnlock" type="button" hidden>Обрати таланти →</button><button class="sm" id="toHub" type="button">До табору</button></div>
+<details id="rDetail" class="rx-notes"><summary>Розбір по кімнатах</summary><div id="rHook" class="hook"></div></details>
+<div class="tabs" aria-label="Звіт"><button class="sm" id="tbLoot" type="button">Здобич</button><button class="sm" id="tbLog" type="button">Журнал бою</button></div>
 <div id="pLoot"><div class="loot" id="rLoot"></div></div>
 <div id="pLog" hidden><div id="rLog" style="display:flex;flex-direction:column;gap:8px"></div></div>
 </div></div>

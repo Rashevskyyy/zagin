@@ -1,3 +1,5 @@
+import { paintUltimate, type UltStamp } from './ultimate-vfx';
+
 // Combat accents occupy the same coarse grid as the character artwork.
 // The gameplay telegraphs remain independent of this presentation layer.
 type Point = [number,number];
@@ -13,7 +15,7 @@ type Fx = {
   k:string; x:number; y:number; t:number; l:number; c:string;
   r:number; R:number; a:number; w:number; s:number; face:number; sz:number;
   n:number; rot:number; ang:number; x1:number;y1:number;x2:number;y2:number;
-  crys?:boolean; c1?:string; c2?:string; big?:boolean; proj?:number; hit?:boolean;
+  stamp?:UltStamp; crys?:boolean; c1?:string; c2?:string; big?:boolean; proj?:number; hit?:boolean;
   b?:{x:number;dead:boolean;v?:{top:number}};
 };
 type Particle = {x:number;y:number;t:number;l:number;s:number;sh:string;c:string;r:number};
@@ -99,6 +101,11 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
     g.globalAlpha=1;
     if(f.proj&&proj[f.k]){bolt(x,y,f.ang,f.k,f.big||f.k==='aimed');continue}
     switch(f.k){
+    case 'ultimate': {
+      const b=f.b;if(!f.stamp||b?.dead)break;
+      paintUltimate(g,p,f.stamp,b?.x??x,b?foot(b)-(b.v?.top||64)*.34:y,k,f.c);
+      break;
+    }
     case 'slash': {
       const lo=f.rot-1.6+k*.9,hi=lo+1.9,rad=(18+9*k)*f.sz;
       let old=ray(x,y,lo,rad);
