@@ -106,7 +106,8 @@ with sync_playwright() as pw:
       // the randomized abilities used later in the fight.
       for(let i=0;i<190&&!S.wave;i++)testFrames(1);
       if(!S.wave||S.room!==4||!e.d.boss)return null;
-      return X.toC((S.wave.x0+S.wave.x1)/2,X.BF.y+144);
+      const mid=(S.wave.x0+S.wave.x1)/2;
+      return S.wave.ax==='y'?X.toC(X.BF.x+X.BF.w/2,mid):X.toC(mid,X.BF.y+144);
     }""")
     assert p
     page.screenshot(path=OUT/"03-Tide.png")
@@ -115,7 +116,7 @@ with sync_playwright() as pw:
     assert page.evaluate("""() => {
       const X=__T,S=X.getS(),w=S.wave;
       // Confirm the two outcomes independently of pathing and damage from the boss.
-      for(const h of S.heroes){h.x=w.side<0?w.x1+110:w.x0-110;h.stun=8;}
+      for(const h of S.heroes){const v=w.side<0?w.x1+110:w.x0-110;if(w.ax==='y')h.y=v;else h.x=v;h.stun=8;}
       for(let i=0;i<180&&!w.hit;i++)testFrames(1);
       return w.hit&&S.templeNotice.good&&S.templeNotice.text==='ВІД ПРИПЛИВУ УХИЛИЛИСЬ';
     }""")
