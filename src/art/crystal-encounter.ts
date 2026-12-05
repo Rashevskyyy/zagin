@@ -1,4 +1,4 @@
-import { spriteStamp } from './world-pixellab/fx-sprites';
+import { paintDetail,paintNotice } from './world-pixellab/combat-detail/render';
 
 /** Visual vocabulary for the Crystalhorn. These cues never modify encounter rules. */
 type Ink = CanvasRenderingContext2D;
@@ -39,8 +39,7 @@ export function drawCrystalZone(g:Ink,kind:'spread'|'stack',x:number,y:number,r:
 export function drawCrystalCall(g:Ink,cue:CrystalCue,remaining:number,total:number,x:number,y:number,key='',state=''){
   const c=colors[cue], f=Math.max(0,Math.min(1,remaining/total));
   g.save();g.textAlign='center';g.textBaseline='middle';
-  g.fillStyle='rgba(15,13,22,.94)';g.fillRect(x-112,y,224,51);
-  g.strokeStyle=c.edge;g.lineWidth=1.5;g.strokeRect(x-112,y,224,51);
+  if(!paintNotice(g,x-112,y,224,51)){g.fillStyle='rgba(15,13,22,.94)';g.fillRect(x-112,y,224,51)}
   g.font='800 15px system-ui';g.fillStyle=c.ink;g.fillText(state||words[cue],x-10,y+21,145);
   if(key&&!state){g.fillStyle='#332732';g.fillRect(x-101,y+11,21,21);g.fillStyle=c.ink;g.font='750 12px system-ui';g.fillText(key,x-90,y+22);}
   g.font='800 13px system-ui';g.fillText(Math.max(0,remaining).toFixed(1),x+84,y+22);
@@ -53,11 +52,11 @@ export function crystalFracture(g:Ink,x:number,y:number,r:number,t:number,phase:
   g.save();
   const f=t/1.15,q=r*(.45+f*1.35);
   g.globalAlpha=(1-f)*.70;
-  spriteStamp(g,phase?'shadow':'ice',x,y,q*1.2,0,q*.61);
+  paintDetail(g,phase?'cast-violet':'shards',x,y,q*1.2,q*.61);
   for(let i=0;i<8;i++){
     const a=TAU*i/8,r0=q*(.45+(i%3)*.14);
     const px=x+Math.sin(a)*r0,py=y+Math.cos(a)*r0*.5-Math.sin(Math.PI*f)*32;
-    spriteStamp(g,'ice',px,py,(5+i%3*3)*(1+f),a);
+    paintDetail(g,'shards',px,py,(5+i%3*3)*(1+f),undefined,a);
   }
   g.restore();
 }

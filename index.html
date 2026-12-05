@@ -193,7 +193,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
   padding:4px 10px;background:#1a2934;color:#f2dfb6;border:1px solid #536a74;border-radius:4px;box-shadow:0 2px #0f1822;cursor:pointer}
 #campGoal[hidden]{display:none}
 .goal-lamp{width:22px;height:24px;display:inline-grid;place-items:center;filter:drop-shadow(0 1px 0 #111821)}
-.goal-lamp svg{width:22px;height:24px;fill:#ecc77d;shape-rendering:crispEdges}
+.goal-lamp img{width:22px;height:24px;object-fit:contain;image-rendering:pixelated}
 .goal-copy{min-width:0;display:grid;gap:2px}.goal-copy b{font-size:13px;color:#f4dfb8}
 .goal-copy small{color:#c3d6d7;font-size:12px;line-height:1.15}
 .goal-lights{display:flex;gap:4px}.goal-lights i{width:7px;height:10px;border:1px solid #637683;background:#16202b}
@@ -219,7 +219,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 .boon:hover,.boon:focus-visible{background:#314354;border-color:#f0c983}
 .boon:focus-visible,#campGoal:focus-visible{outline:2px solid #f3cb83;outline-offset:2px}
 .boon i{display:grid;place-items:center;color:#f4cc8b;background:#141e2d;border:1px solid #4a6374;width:39px;height:39px;font-style:normal}
-.boon svg{width:24px;height:24px;fill:currentColor;shape-rendering:crispEdges}
+.boon img{width:24px;height:24px;object-fit:contain;image-rendering:pixelated}
 .boon b{display:block;color:#f5dfb6;font-size:15px}.boon small{display:block;margin-top:3px;font-size:12px;line-height:1.25;color:#d0dce1}
 .boon-k{font-size:10px;color:#91acb8;text-align:right}
 @media (pointer:coarse){.boon-k{visibility:hidden}.boon{grid-template-columns:38px minmax(0,1fr);gap:8px}.boon i{width:36px;height:36px}.boon-k{display:none}}
@@ -265,7 +265,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 .hs-metric>span:last-child{grid-column:1/-1;color:#bdcbd3;font-size:11px;line-height:1.3}
 .sheet-ico{display:grid;place-items:center;width:34px;height:34px;background:#131d27;color:var(--stamp);
   border:1px solid #4a5b67;box-shadow:inset 0 0 0 2px #202f3b;border-radius:5px;flex-shrink:0}
-.sheet-ico svg{width:24px;height:24px}.hs-metric .sheet-ico{width:17px;height:20px;background:none;border:0;box-shadow:none}.hs-metric svg{width:16px;height:16px}
+.sheet-ico img{width:24px;height:24px;object-fit:contain;image-rendering:pixelated}.hs-metric .sheet-ico{width:17px;height:20px;background:none;border:0;box-shadow:none}.hs-metric img{width:16px;height:16px}
 .hs-tabs{gap:4px;border-bottom:1px solid #435868;padding-bottom:4px}.hs-tab{min-height:44px;padding:4px;font-size:clamp(11px,3.8vw,15px);font-weight:750}
 .hs-tab[aria-pressed=true]{color:#ffdfa3;background:#403324;border-color:#96784f}
 .hs-panel{display:flex;flex-direction:column;gap:9px}
@@ -334,7 +334,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
   color:var(--rx-edge);background:#0e1920;border-radius:4px}
 .rx-main{position:relative;display:grid;grid-template-columns:58px 1fr;align-items:center;gap:11px}
 .rx-rune{display:grid;place-items:center;width:58px;height:58px;background:#17242e;border:1px solid #58666b;border-radius:6px;box-shadow:inset 0 0 0 4px #21343f}
-.rx-rune svg{width:44px;height:44px;image-rendering:pixelated;color:var(--rx-edge)}
+.rx-rune img{width:44px;height:44px;object-fit:contain;image-rendering:pixelated}
 #rT{font-size:clamp(23px,6.6vw,34px);line-height:1.04;margin:0;color:#fff0d9;letter-spacing:-.025em}
 #rPlace{font-size:13px;font-weight:650;color:#c6d3db;margin-top:3px}
 .rx-score{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:13px}
@@ -369,7 +369,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 #res #rLoot .item{border-radius:8px}
 #res #rLoot .empty{color:var(--mut)}
 #res .mrow{background:#1b2935}
-@media(min-width:560px){.rx-banner{padding:17px 19px}.rx-main{grid-template-columns:70px 1fr}.rx-rune{width:68px;height:68px}.rx-rune svg{width:52px;height:52px}}
+@media(min-width:560px){.rx-banner{padding:17px 19px}.rx-main{grid-template-columns:70px 1fr}.rx-rune{width:68px;height:68px}.rx-rune img{width:52px;height:52px}}
 @media(prefers-reduced-motion:reduce){#res .item.rev{animation:none}}
 /* One portrait screen per decision; long records and item details stay secondary. */
 #heroes{--bg:#101821;--ink:#f6eadb;--mut:#bdcbd3;--line:#3a515f;--pnl:#192833;--pnl2:#22323e;--gold:#efd098;
@@ -432,7 +432,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 #res .rx-banner{padding:9px 10px}
 #res .rx-main{grid-template-columns:44px minmax(0,1fr);gap:8px}
 #res .rx-rune{width:44px;height:44px}
-#res .rx-rune svg{width:34px;height:34px}
+#res .rx-rune img{width:34px;height:34px}
 #res .rx-score{margin-top:7px}
 #res .rx-kicker{margin-bottom:5px}
 #res .rx-next{gap:5px;padding:8px 10px}

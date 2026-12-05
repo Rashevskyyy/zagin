@@ -32,3 +32,7 @@
   exports plus 72 native animations (idle, run, attack, cast). The runtime
   atlases are losslessly packaged by `tools/pack_pixellab_mobs.py`. The
   game mirrors south-east facing at draw time and keeps all combat rules.
+- `combat-detail` uses crops from the original hazard, signals, and trim
+  galleries `1796478639719`, `1796478640205`, and `1796478640666`.
+  Moving and clipping a sprite does not change hazard shapes, impact timing,
+  or accessibility. `tools/pack_pixellab_combat_signals.py` reproduces crops.

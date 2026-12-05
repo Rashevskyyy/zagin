@@ -13,6 +13,7 @@ import impact from './fx/impact.png';
 import water from './fx/water.png';
 
 const urls={shield,sun,dagger,arrow,flightArrow,fire,rune,hammer,break:breakFx,shadow,ice,impact,water};
+export const effectArt=urls;
 export type EffectSprite=keyof typeof urls;
 const art:Partial<Record<EffectSprite,HTMLImageElement>>={};
 if(typeof Image!=='undefined'){

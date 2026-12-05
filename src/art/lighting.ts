@@ -1,3 +1,4 @@
+import { paintDetail } from './world-pixellab/combat-detail/render';
 import { mk } from './paint';
 
 type Dungeon = 'mines' | 'temple' | 'crypt';
@@ -38,13 +39,13 @@ export function paintLighting(ctx: CanvasRenderingContext2D, dungeon: Dungeon, t
 
 export function drawMotes(ctx: CanvasRenderingContext2D, dungeon: Dungeon, top: number, height: number, time: number) {
   ctx.save();
-  ctx.fillStyle = dungeon === 'crypt' ? '#bce9ae' : dungeon === 'temple' ? '#a4dbe8' : '#f1ca98';
-  for (let i = 0; i < 16; i++) {
+
+  for (let i = 0; i < 9; i++) {
     const phase = i * 19.17;
     const x = (i * 97 + Math.sin(time * .29 + phase) * 13 + 540) % 540;
     const y = top + height - ((i * 137 + time * (4 + i % 4)) % height);
-    ctx.globalAlpha = .15 + .19 * (1 + Math.sin(time + phase));
-    ctx.fillRect(x, y, i % 3 ? 1.5 : 2.4, 2);
+    const key=dungeon==='mines'?'embers':dungeon==='temple'?'frost-patch':'shards';
+    paintDetail(ctx,key,x,y,i%3?5:7,undefined,phase,.16+.15*(1+Math.sin(time+phase)));
   }
   ctx.restore();
 }

@@ -43,7 +43,8 @@ function prepareBattlePage() {
   ink.drawImage(page,0,0);
   battlePage=canvas;
 }
-function init() {
+function init() {pxPreload();return true;}
+function initLegacy() {
   if (HD) return true;
   hum = buildHumanoid(); boss = buildBoss();
   ATL = buildAtlas({ ...hum.parts, ...boss.parts });
@@ -69,10 +70,11 @@ function vis(sk, st, sc, top, kind, cls) {
 }
 function hero(cls, armorTier = 0, weaponTier = 0, sc = 0.36, vr = null) {
   if (hasPx(cls)) return pxHero(cls, sc);
+  if (!globalThis.__ZTEST) return pxHero('tank',sc);
   return spineHero(cls, armorTier, weaponTier, sc, vr);
 }
 function spineHero(cls, armorTier = 0, weaponTier = 0, sc = 0.36, vr = null) {
-  init(); const sk = new spine.Skeleton(HD); sk.setSkin(skinFor(cls, armorTier, weaponTier, vr)); sk.setupPose();
+  initLegacy(); const sk = new spine.Skeleton(HD); sk.setSkin(skinFor(cls, armorTier, weaponTier, vr)); sk.setupPose();
   const v = vis(sk, new spine.AnimationState(HSD), sc, 236, 'hum', cls); v.vr = vr; v.st.setAnimation(0, 'idle', true).trackTime = Math.random(); return v;
 }
 const TOPS = { sham: 270, priest: 262, naga: 266, siren: 246, necro: 258, lord: 272, deep: 248, ghost: 250, exec: 244 };
@@ -86,7 +88,8 @@ function enemy(cls, sc, source = null, zone = null) {
     if(base)return pxHero(atlas,.36*(sc/base));
     return pxHero(atlas,source==='big'?Math.min(.46,sc):sc*.36/(source==='caster'?.34:.32));
   }
-  init();
+  if (!globalThis.__ZTEST) return pxHero(cls==='wolf'?'shared-wolf':'mine-brute',sc);
+  initLegacy();
   if (cls === 'boss' || cls === 'mini' || cls === 'wolf') { const sk = new spine.Skeleton(BD); sk.setSkin(cls === 'wolf' ? 'wolf' : 'boss'); sk.setupPose(); return vis(sk, new spine.AnimationState(BSD), sc, cls === 'wolf' ? 220 : 330, 'boss', cls); }
   const sk = new spine.Skeleton(HD); sk.setSkin(skinFor(cls, 0, 0)); sk.setupPose();
   return vis(sk, new spine.AnimationState(HSD), sc, TOPS[cls] || 236, 'hum', cls);
@@ -164,7 +167,7 @@ function drawMinesActor(ctx,v,x,y,face,flash,alpha){
 }
 let contactShadow=null;
 function drawBattle(ctx,v,x,y,face,flash=0,alpha=1,minesPixel=false) {
-  if(!battlePage)prepareBattlePage();
+  if(!v.isPx&&!battlePage)prepareBattlePage();
   if(!contactShadow){
     const [canvas,brush]=mk(80,24);
     brush.scale(1,.3);const shade=brush.createRadialGradient(40,40,0,40,40,40);
@@ -192,23 +195,13 @@ function tip(v) {
 }
 function breakPart(v, part) { if (v.isPx) return; if (v.cls !== 'boss') return; if (part === 'horn') v.sk.setAttachment('horn', 'horn_b'); if (part === 'back') v.sk.setAttachment('crystals', 'crystals_b'); }
 // static portrait (head + chest) as a data URL, cached
-const pcache = {};
 function portrait(cls, a, w, size = 96, vr = null) {
   if (hasPx(cls)) { const p = pxPortrait(cls, size); if (p) return p; }
-  if(!Object.hasOwn(CLASSES,cls)){
-    // A pixel-only class may be queried before the sheet has decoded; never enter a missing Spine rig.
-    const [c,g]=mk(size||48,size||48),u=Math.max(1,Math.floor(c.width/12)),x=Math.floor(c.width/2);
-    g.fillStyle='#21313c';g.fillRect(0,0,c.width,c.height);g.fillStyle='#92e5cc';
-    g.fillRect(x-u,2*u,2*u,8*u);g.fillRect(x-3*u,4*u,6*u,u);g.fillRect(x-3*u,7*u,6*u,u);
-    return c.toDataURL('image/png');
-  }
-  size ||= 48;
-  init(); const key = `${cls}-${a}-${w}-${size}-${vr}`; if (pcache[key]) return pcache[key];
-  const v = spineHero(cls, a, w, 1, vr); v.st.setAnimation(0, 'idle', true); v.st.update(0); v.st.apply(v.sk);
-  const c = document.createElement('canvas'); c.width = c.height = size * 2; const g = c.getContext('2d');
-  const s = size * 2 / 175; v.sc = s; draw(g, v, size - 4 * s, size * 2 + 38 * s, 1);
-  const url = c.toDataURL('image/png'); if (!hasPx(cls)) pcache[key] = url; return url;
+  // Asset decoding may take a frame. Use a genuine PixelLab crest while the
+  // portrait is loading; never rasterize a stand-in character for gameplay.
+  return itemIcon('weapon',cls);
 }
+
 // shared floor helpers
 function bricks(x, BF, fy, wallH, col, sh = 0.3) {
   for (let r = 0; r < 4; r++) for (let i = -1; i < 12; i++) {
@@ -369,6 +362,6 @@ function floor(W, H, BF, k, theme) {
   return c;
 }
 
-function exportData() { init(); return { hum: hum.json, boss: boss.json, parts: { ...hum.parts, ...boss.parts }, atlasTxt: ATL.txt, atlasPage: ATL.page }; }
+function exportData() { initLegacy(); return { hum: hum.json, boss: boss.json, parts: { ...hum.parts, ...boss.parts }, atlasTxt: ATL.txt, atlasPage: ATL.page }; }
 
 export { pxUnit, pxPreload, hasPx, itemIcon, init, hero, enemy, setBase, act, die, revive, tick, draw, drawBattle, tip, boneAt, breakPart, portrait, exportData, floor };

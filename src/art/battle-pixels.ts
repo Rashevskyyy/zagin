@@ -1,3 +1,4 @@
+import { paintDetail } from './world-pixellab/combat-detail/render';
 import { spriteStamp, type EffectSprite } from './world-pixellab/fx-sprites';
 import { paintUltimate, type UltStamp } from './ultimate-vfx';
 
@@ -57,7 +58,9 @@ export function battleGrid(g:CanvasRenderingContext2D){
   }
   const sprite=(name:EffectSprite,a:number,b:number,w:number,r=0,h=0)=>
     spriteStamp(g,name,x(a),y(b),w*m.a,r,h*m.d);
-  return {dot,line,gem,arc,sprite,end:()=>g.restore()};
+  const detail=(name:Parameters<typeof paintDetail>[1],a:number,b:number,w:number,r=0,h?:number)=>
+    paintDetail(g,name,x(a),y(b),w*m.a,h==null?undefined:h*m.d,r);
+  return {dot,line,gem,arc,sprite,detail,end:()=>g.restore()};
 }
 function arrowTip(p:ReturnType<typeof battleGrid>,x:number,y:number,ang:number,big=false){
   const width=big?38:29;
@@ -80,7 +83,7 @@ export function crystalGround(g:CanvasRenderingContext2D, effects:Fx[]){
       arrowTip(p,x,y,Math.PI*.40+(f.ang||0),false);
     }else if(f.k==='cleave'){
       const r=f.r*(.65+.35*k);g.globalAlpha=(1-k)*.62;
-      p.sprite('dagger',x+Math.cos(f.a)*r*.63,y+Math.sin(f.a)*r*.63,r*.9,f.a);
+      p.detail('cleave',x+Math.cos(f.a)*r*.63,y+Math.sin(f.a)*r*.63,r*.9,f.a);
 
     }
   }
@@ -112,13 +115,9 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
       g.globalAlpha=Math.min(1,fade*2.6);p.sprite('impact',x,y,Math.max(14,Math.min(54,f.r*1.35))*(.55+.45*k));
       break;
     case 'beam':case 'kick':case 'zap':{
-      const name:EffectSprite=f.k==='zap'?'ice':f.k==='kick'?'break':'rune';
       const dx=f.x2-f.x1,dy=f.y2-f.y1,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);
-      const n=Math.min(9,Math.max(2,Math.ceil(len/24)));
-      for(let i=1;i<=n;i++){
-        const t=i/n;g.globalAlpha=fade*(.40+.48*t);
-        p.sprite(name,f.x1+dx*t,f.y1+dy*t,Math.max(10,Math.min(33,len/n+7)),ang,11);
-      }
+      g.globalAlpha=fade*.88;
+      p.detail('lightning',f.x1+dx/2,f.y1+dy/2,Math.max(3,len),ang,Math.min(24,7+len*.067));
       g.globalAlpha=fade;p.sprite('impact',f.x2,f.y2,22);
 
       break;
@@ -154,9 +153,9 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
       const by=foot(b),top=by-(b.v?.top||64);
       g.globalAlpha=fade*.78;
       if(f.k==='shieldup'){
-        p.sprite('shield',b.x,top-10-19*k,26+7*k);
+        p.detail('ward',b.x,top-10-19*k,26+7*k);
       }else if(f.k==='bubble'){
-        p.sprite('shield',b.x,by-(by-top)*.47,46,0,58);
+        p.detail('ward',b.x,by-(by-top)*.47,36,0,46);
       }else{
         const h=12+70*eased(k);
         p.sprite('rune',b.x,by-h/2,36,0,h);
@@ -170,7 +169,7 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
     case 'spike':{
       const h=35*f.s*Math.min(1,k*6);
       g.globalAlpha=Math.min(1,fade*3);
-      p.sprite('ice',x,y-h*.50,Math.max(8,h*.64),0,h);
+      p.detail('bone',x,y-h*.50,Math.max(4,h*.38),0,h);
       break;
 
     }
