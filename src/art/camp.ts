@@ -200,7 +200,7 @@ function firePit(p:Pen){
   p.poly('#94644a',[-8,-1],[-5,-4],[7,1],[9,3],[5,4]);
   p.poly('#ab7450',[-8,2],[5,-4],[8,-3],[7,-1],[-5,4]);
 }
-export function paintCamp(L:Camp, k:number, col:string, viewport=L.W){
+export function paintCamp(L:Camp, k:number, col:string, viewport=L.W,journey=0){
   const w=Math.ceil(viewport/PX),h=Math.ceil(L.H/PX),mid=(w-L.W/PX)/2;
   const left=-mid,right=w-mid;
   const [canvas,g]=mk(w,h),p=pen(g,mid),at=(b:{x:number,y:number})=>p.at(b.x/PX,b.y/PX,L.k);
@@ -265,7 +265,13 @@ export function paintCamp(L:Camp, k:number, col:string, viewport=L.W){
     pine(p.at(x+side*7,y+Math.round(h*.29),1.2+noise(i,81)*.56),'#23363d','#13272e');
     if(i%3===0)crystal(p.at(x-side*9,y+Math.round(h*.28),.38),'#4c747d');
   }
-  ruins(at(L.gate),col);gate(at(L.gate),col);monument(at(L.obelisk));board(at(L.board));
+  ruins(at(L.gate),col);gate(at(L.gate),col);
+  for(let i=0;i<Math.min(3,journey);i++){
+    const q=at(L.gate).at([-45,45,0][i],i===2?-86:7,i===2?.75:1);
+    q.rect('#362a35',-5,0,10,2);q.rect('#77554a',-3,-1,6,2);lantern(q);
+    q.rect('#ffcf89',-1,-5,2,2);
+  }
+  monument(at(L.obelisk));board(at(L.board));
   forge(at(L.forge));platform(at(L.fire));firePit(at(L.fire));vault(at(L.vault));
   tent(at(L.tents).at(-14,-4,.79),'#709cbe');
   tent(at(L.tents).at(17,0,.92),'#b77664');

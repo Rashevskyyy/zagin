@@ -188,6 +188,42 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
   .ctr .pw{font-size:12px}
   #camp #optBtn{width:34px;min-height:38px}
 }
+/* A destination in camp and two short decisions on the route. */
+#campGoal{width:min(100%,624px);margin-inline:auto;min-height:44px;display:grid;grid-template-columns:31px minmax(0,1fr) auto;align-items:center;text-align:left;gap:8px;
+  padding:4px 10px;background:#1a2934;color:#f2dfb6;border:1px solid #536a74;border-radius:4px;box-shadow:0 2px #0f1822;cursor:pointer}
+#campGoal[hidden]{display:none}
+.goal-lamp{width:22px;height:24px;display:inline-grid;place-items:center;filter:drop-shadow(0 1px 0 #111821)}
+.goal-lamp svg{width:22px;height:24px;fill:#ecc77d;shape-rendering:crispEdges}
+.goal-copy{min-width:0;display:grid;gap:2px}.goal-copy b{font-size:13px;color:#f4dfb8}
+.goal-copy small{color:#c3d6d7;font-size:12px;line-height:1.15}
+.goal-lights{display:flex;gap:4px}.goal-lights i{width:7px;height:10px;border:1px solid #637683;background:#16202b}
+.goal-lights .lit{background:#e8bc78;border-color:#ffe0a2}
+#journey{background:linear-gradient(180deg,#223749,#131923 380px);--line:#4b6170}
+#journey h2{color:#efd8ad;margin:0}.journey-intro{margin:0;color:#bdcfd5;font-size:14px;line-height:1.45}
+.journey-row{padding:10px 12px;border:1px solid #3c5265;border-left:3px solid #445869;border-radius:4px;background:#1b2634;display:grid;gap:4px}
+.journey-row.current{border-left-color:#e6b875;background:#273545}.journey-row.done{border-left-color:#80c8b3}
+.journey-row small{color:#b4c7cf;font-size:12px}.journey-row b{color:#f5e1b8;font-size:16px}
+.journey-row p{margin:0;font-size:14px;color:#e5e6e2}.journey-row em{font-size:12px;font-style:normal;color:#e9c685}
+.route-reward{margin:4px 0;padding:10px 12px;border:1px solid #4f6577;border-radius:5px;background:#1a2936;color:#e7dfd0;font-size:14px}
+.route-reward p{margin:4px 0}.route-reward strong{color:#f6cb83}.route-reward small{color:#b8cbd2}
+#draftOverlay{position:fixed;inset:0;z-index:26;display:grid;place-items:center;padding:12px;
+  background:#080e18db;overflow-y:auto;overscroll-behavior:contain}
+#draftOverlay[hidden]{display:none}
+.draft-panel{box-sizing:border-box;width:min(100%,565px);padding:19px;border:1px solid #82929c;border-top:3px solid #dcb271;border-radius:6px;
+  background:linear-gradient(155deg,#293b48,#171f2d 68%);box-shadow:0 15px 50px #090e16;text-align:left}
+.draft-kicker{display:flex;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:.1em;color:#9ebdc5}
+.draft-panel h2{margin:5px 0;font-size:clamp(22px,6vw,32px);line-height:1.13;color:#f5dba9}
+.draft-panel>p{margin:8px 0 14px;font-size:13px;color:#cadade}
+#draftOptions{display:grid;gap:8px}
+.boon{display:grid;grid-template-columns:41px minmax(0,1fr) 12px;align-items:center;gap:10px;text-align:left;min-height:64px;width:100%;padding:8px 10px;border:1px solid #596f80;border-radius:4px;background:#253241;color:#eedfc6;cursor:pointer}
+.boon:hover,.boon:focus-visible{background:#314354;border-color:#f0c983}
+.boon:focus-visible,#campGoal:focus-visible{outline:2px solid #f3cb83;outline-offset:2px}
+.boon i{display:grid;place-items:center;color:#f4cc8b;background:#141e2d;border:1px solid #4a6374;width:39px;height:39px;font-style:normal}
+.boon svg{width:24px;height:24px;fill:currentColor;shape-rendering:crispEdges}
+.boon b{display:block;color:#f5dfb6;font-size:15px}.boon small{display:block;margin-top:3px;font-size:12px;line-height:1.25;color:#d0dce1}
+.boon-k{font-size:10px;color:#91acb8;text-align:right}
+@media (pointer:coarse){.boon-k{visibility:hidden}.boon{grid-template-columns:38px minmax(0,1fr);gap:8px}.boon i{width:36px;height:36px}.boon-k{display:none}}
+@media (max-height:430px){#draftOverlay{place-items:start center}.draft-panel{margin:auto}}
 .wka{font-size:13px;color:var(--mut);text-align:center}
 .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .tile{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;border:0;border-radius:14px;padding:14px;background:var(--pnl);box-shadow:0 0 0 2px var(--line);min-height:86px}
@@ -247,7 +283,23 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="screen on" id="camp">
 <canvas id="campCv" aria-hidden="true"></canvas>
 <div class="ctop"><div><p class="mats" id="mats"></p></div><h1 class="camp-title"><small>ZAGIN</small>Табір загону</h1><div class="ctr"><span class="pw" id="power"></span><button class="sm ic" id="optBtn" type="button" aria-label="Налаштування">⚙</button></div></div>
-<div class="cbot"><nav id="spots" aria-label="Табір загону"></nav><div class="gorow"><button class="btn" id="goQuick" type="button">В данж</button><button class="sm ic" id="gateBtn" type="button" aria-label="Обрати данж і рівень">⇄</button></div></div>
+<div class="cbot"><nav id="spots" aria-label="Табір загону"></nav><button id="campGoal" type="button" aria-label="Відкрити Світло Брами"></button><div class="gorow"><button class="btn" id="goQuick" type="button">В данж</button><button class="sm ic" id="gateBtn" type="button" aria-label="Обрати данж і рівень">⇄</button></div></div>
+</div>
+
+<div class="screen" id="journey"><div class="wrap">
+<button class="sm back" type="button" data-back>← Табір</button>
+<h2>Світло Брами</h2>
+<p class="journey-intro">Запали три ліхтарі та стань Вартою Копалень. Наступний крок є в таборі. Немає щоденного ліміту чи плати за спробу.</p>
+<div id="journeySteps" class="wrap"></div>
+</div></div>
+
+<div id="draftOverlay" role="dialog" aria-modal="true" aria-labelledby="draftTitle" aria-describedby="draftDesc" hidden>
+<section class="draft-panel">
+<div class="draft-kicker"><span id="draftStep"></span><span>ТАЙМЕР ЗУПИНЕНО</span></div>
+<h2 id="draftTitle">Вибери підсилення</h2>
+<p id="draftDesc">Візьми одне. Воно діє тільки в цьому забігу.</p>
+<div id="draftOptions"></div>
+</section>
 </div>
 
 <div class="screen" id="hub"><div class="wrap">
@@ -335,6 +387,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 <div class="screen" id="res"><div class="wrap">
 <h2 id="rT" style="margin:0"></h2>
 <p id="rS"></p>
+<div id="rJourney" class="route-reward" hidden></div>
 <div id="rHook" class="hook"></div>
 <div class="rbtns"><button class="btn" id="revBtn" type="button">Реванш</button><button class="btn" id="nextBtn" type="button">Далі</button><button class="sm" id="toHub" type="button">До табору</button></div>
 <div class="tabs"><button class="sm pri" id="tbLoot" type="button">Лут</button><button class="sm" id="tbLog" type="button">Лог бою</button></div>
