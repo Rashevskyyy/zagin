@@ -1,0 +1,265 @@
+{
+ "mines": {
+  "src": {
+   "main": "assets/px-src/backdrops/mines.png",
+   "floor": "assets/px-src/backdrops/mines-floor.png"
+  },
+  "seam": 222,
+  "lip": 475,
+  "bands": [
+   {
+    "rows": [
+     0,
+     472
+    ]
+   },
+   {
+    "src": "floor",
+    "rows": [
+     24,
+     276
+    ],
+    "cols": [
+     8,
+     392
+    ]
+   },
+   {
+    "rows": [
+     330,
+     472
+    ],
+    "flip": true
+   },
+   {
+    "rows": [
+     444,
+     688
+    ]
+   }
+  ]
+ },
+ "temple": {
+  "src": {
+   "main": "assets/px-src/backdrops/temple.png"
+  },
+  "seam": 206,
+  "lip": 494,
+  "bands": [
+   {
+    "rows": [
+     0,
+     394
+    ]
+   },
+   {
+    "rows": [
+     311,
+     364
+    ],
+    "flip": true
+   },
+   {
+    "rows": [
+     254,
+     306
+    ],
+    "flip": false
+   },
+   {
+    "rows": [
+     340,
+     394
+    ],
+    "flip": true
+   },
+   {
+    "rows": [
+     282,
+     335
+    ],
+    "flip": true
+   },
+   {
+    "rows": [
+     311,
+     364
+    ],
+    "flip": false
+   },
+   {
+    "rows": [
+     254,
+     306
+    ],
+    "flip": true
+   },
+   {
+    "rows": [
+     340,
+     394
+    ],
+    "flip": false
+   },
+   {
+    "rows": [
+     311,
+     364
+    ],
+    "flip": true
+   },
+   {
+    "rows": [
+     254,
+     306
+    ],
+    "flip": false
+   },
+   {
+    "rows": [
+     340,
+     394
+    ],
+    "flip": true
+   },
+   {
+    "rows": [
+     311,
+     364
+    ],
+    "flip": false
+   },
+   {
+    "rows": [
+     370,
+     688
+    ]
+   }
+  ]
+ },
+ "crypt": {
+  "src": {
+   "main": "assets/px-src/backdrops/crypt.png"
+  },
+  "seam": 206,
+  "lip": 462,
+  "bands": [
+   {
+    "rows": [
+     0,
+     377
+    ]
+   },
+   {
+    "rows": [
+     296,
+     349
+    ],
+    "flip": false,
+    "sides": 296
+   },
+   {
+    "rows": [
+     268,
+     320
+    ],
+    "flip": true,
+    "sides": 296
+   },
+   {
+    "rows": [
+     296,
+     349
+    ],
+    "flip": true,
+    "sides": 296
+   },
+   {
+    "rows": [
+     353,
+     405
+    ],
+    "flip": false,
+    "sides": 296
+   },
+   {
+    "rows": [
+     296,
+     349
+    ],
+    "flip": false,
+    "sides": 296
+   },
+   {
+    "rows": [
+     268,
+     320
+    ],
+    "flip": false,
+    "sides": 296
+   },
+   {
+    "rows": [
+     296,
+     349
+    ],
+    "flip": true,
+    "sides": 296
+   },
+   {
+    "rows": [
+     353,
+     405
+    ],
+    "flip": true,
+    "sides": 296
+   },
+   {
+    "rows": [
+     296,
+     349
+    ],
+    "flip": false,
+    "sides": 296
+   },
+   {
+    "rows": [
+     268,
+     320
+    ],
+    "flip": true,
+    "sides": 296
+   },
+   {
+    "rows": [
+     296,
+     349
+    ],
+    "flip": true,
+    "sides": 296
+   },
+   {
+    "rows": [
+     353,
+     405
+    ],
+    "flip": false,
+    "sides": 296
+   },
+   {
+    "rows": [
+     296,
+     349
+    ],
+    "flip": false,
+    "sides": 296
+   },
+   {
+    "rows": [
+     353,
+     688
+    ]
+   }
+  ]
+ }
+}

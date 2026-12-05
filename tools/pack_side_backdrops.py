@@ -1,0 +1,102 @@
+"""Pack the side-on PixelLab battle backdrops into tall columns for the battle field.
+
+Each source in assets/px-src/backdrops/ is an unmodified PixelLab image: a back wall on top, an
+open floor and a foreground lip at the bottom. Phones show a taller battle field than the painted
+floor, so the column is assembled from row bands of the sources (optionally mirrored), listed in
+tools/side_backdrops.json. Consecutive bands overlap by 24 rows and are split along the path of
+smallest colour difference; for slab floors the overlaps are centred on mortar lines, so the
+courses continue naturally. No pixels are drawn by code, only re-arranged.
+
+Output: src/art/world-pixellab/side-<dun>.png and side-backdrops.ts.
+usage: python3 tools/pack_side_backdrops.py
+"""
+import json
+from pathlib import Path
+import numpy as np
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parent.parent
+CFG = json.loads((ROOT / 'tools/side_backdrops.json').read_text())
+O = 24
+
+def seam(top, bot):
+    d = ((top[..., :3] - bot[..., :3]) ** 2).sum(-1).astype(np.float64)
+    d = d + 0.5 * (np.roll(d, 1, 1) + np.roll(d, -1, 1))
+    h, w = d.shape
+    cost = d.copy(); back = np.zeros((h, w), np.int32)
+    for x in range(1, w):
+        prev = cost[:, x - 1]
+        cand = np.stack([np.r_[np.inf, prev[:-1]], prev, np.r_[prev[1:], np.inf]])
+        k = cand.argmin(0); cost[:, x] += cand[k, np.arange(h)]; back[:, x] = np.arange(h) + k - 1
+    cost[:2, -1] += 1e12; cost[-2:, -1] += 1e12
+    path = np.zeros(w, np.int32); path[-1] = cost[:, -1].argmin()
+    for x in range(w - 1, 0, -1): path[x - 1] = back[path[x], x]
+    return path
+
+def join(a, b):
+    """a ⋈ b: a's last O rows and b's first O rows overlap, cut along the seam."""
+    p = seam(a[-O:], b[:O])
+    blend = np.where((np.arange(O)[:, None] < p[None, :])[..., None], a[-O:], b[:O])
+    return np.concatenate([a[:-O], blend, b[O:]], 0)
+
+def seam_v(err):
+    """err: (h, w) -> per-row column of a top-to-bottom minimal path."""
+    h, w = err.shape; cost = err.astype(np.float64).copy(); back = np.zeros((h, w), np.int32)
+    for y in range(1, h):
+        prev = cost[y - 1]
+        cand = np.stack([np.r_[np.inf, prev[:-1]], prev, np.r_[prev[1:], np.inf]])
+        k = cand.argmin(0); cost[y] += cand[k, np.arange(w)]; back[y] = np.arange(w) + k - 1
+    path = np.zeros(h, np.int32); path[-1] = cost[-1].argmin()
+    for y in range(h - 1, 0, -1): path[y - 1] = back[y, path[y]]
+    return path
+
+def clean_sides(band, src, row0, sw=60, ov=14):
+    """Replace a band's side strips with a clean right edge of src (mirrored on the left), so
+    clutter at the walls does not repeat with every inserted course."""
+    h, W = band.shape[:2]
+    side = src[row0:row0 + h, W - sw:W]
+    out = band.copy()
+    e = ((band[:, W - sw:W - sw + ov] - side[:, :ov]) ** 2).sum(-1); p = seam_v(e)
+    for y in range(h): out[y, W - sw + p[y]:] = side[y, p[y]:]
+    sl = side[:, ::-1]
+    e = ((sl[:, sw - ov:] - band[:, sw - ov:sw]) ** 2).sum(-1); p = seam_v(e)
+    for y in range(h): out[y, :sw - ov + p[y]] = sl[y, :sw - ov + p[y]]
+    return out
+
+meta = {}
+for dun, c in CFG.items():
+    srcs = {k: np.array(Image.open(ROOT / v).convert('RGB')).astype(np.int32) for k, v in c['src'].items()}
+    col = None; start = 0
+    for s in c['bands']:
+        img = srcs[s.get('src', 'main')]
+        band = img[s['rows'][0]:s['rows'][1], slice(*s['cols']) if 'cols' in s else slice(None)]
+        if s.get('flip'): band = band[:, ::-1]
+        if 'sides' in s: band = clean_sides(band, srcs['main'], s['sides'])
+        start = 0 if col is None else len(col) - O
+        col = band if col is None else join(col, band)
+    # Every pixel takes the nearest colour of the main source, so generated extensions share its palette.
+    pal0 = np.unique(srcs['main'].reshape(-1, 3), axis=0)
+    flat = col.reshape(-1, 3); d = ((flat[:, None, :] - pal0[None, :, :]) ** 2).sum(-1)
+    col = pal0[d.argmin(1)].reshape(col.shape)
+    last = c['bands'][-1]
+    lip = start + c['lip'] - last['rows'][0]
+    out = ROOT / f'src/art/world-pixellab/side-{dun}.png'
+    pal = np.unique(col.reshape(-1, 3), axis=0)
+    if len(pal) <= 256:
+        lut = {tuple(v): i for i, v in enumerate(pal)}
+        ind = np.array([[lut[tuple(p)] for p in row] for row in col], np.uint8)
+        img = Image.fromarray(ind, 'P'); img.putpalette(pal.astype(np.uint8).flatten().tolist())
+    else:
+        img = Image.fromarray(col.astype(np.uint8), 'RGB')
+    img.save(out, optimize=True)
+    hx = lambda p: '#%02x%02x%02x' % tuple(int(v) for v in p)
+    meta[dun] = {'w': int(col.shape[1]), 'h': int(col.shape[0]), 'seam': c['seam'], 'lip': int(lip),
+                 'fill': [hx(col[0, 0]), hx(col[-1, 0])]}
+    print(dun, out.name, col.shape[1], 'x', col.shape[0], 'colours', len(pal), meta[dun], 'floor', lip - c['seam'])
+
+ts = ROOT / 'src/art/world-pixellab/side-backdrops.ts'
+ts.write_text('// Generated by tools/pack_side_backdrops.py from tools/side_backdrops.json.\n'
+              '// seam: wall base row (drawn at the top of the walkable field); lip: first row of the\n'
+              '// foreground edge; fill: colours above and below the column.\n'
+              'export const SIDE_BACKDROPS = ' + json.dumps(meta, separators=(',', ':')) + ' as const;\n')
+print('wrote', ts.name)

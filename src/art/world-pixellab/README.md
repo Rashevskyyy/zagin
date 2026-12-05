@@ -12,8 +12,14 @@
 
 - `courtyard.png` is a single original PixelLab Creator scene replacing the
   old camp collage. The layout maps gameplay hit areas to landmarks in the PNG.
-- `mines-room.png`, `temple-room.png`, `crypt-room.png` are original
-  PixelLab Creator arena backgrounds. Layout and collision geometry are unchanged.
+- `side-mines.png`, `side-temple.png`, `side-crypt.png` are the side-on battle
+  backdrops: original PixelLab images in `assets/px-src/backdrops/` (back wall, open
+  floor, foreground lip; the mines also have a separately generated floor stretch in
+  the same palette). `tools/pack_side_backdrops.py` assembles each tall column from
+  row bands of those images, joined along minimal-difference seams (slab floors on
+  their mortar lines), so the floor reaches below the lowest lane on tall phones.
+  The column is drawn 1:1 with the hero pixel; its wall base sits at the top of the
+  walkable field. Layout and collision geometry are unchanged.
 - `fire-sheet.png`, `gear-sheet.png`, and `fx-sheet.png` are original
   sheets. Corresponding folders contain unchanged crops made with
   `tools/pack_pixellab_props.py`. Motion and event timing remain game code.
