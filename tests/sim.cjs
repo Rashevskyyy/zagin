@@ -13,7 +13,12 @@ if(process.env.TAL!=null){const G=X.getG(),T=X.TALENTS;G.maxLvl=99;G.tal={};for(
 function gear(L,r){const G=X.getG();if(r==='w'){for(const h of X.ORDER){G.eq[h]={weapon:X.starter(h,'weapon'),armor:X.starter(h,'armor'),trinket:null}}return}for(const h of X.ORDER)for(const sl of X.SLOTS){let it;do{it=X.genItem(Math.max(1,L),'mob',h)}while(it.slot!==sl||it.r!==r);G.eq[h][sl]=it}}
 function run(L,policy){X.start(L);let res=null,lastMark=null,lastSoak=null,lastSpike=null,react=0;
   for(let i=0;i<60*400;i++){T+=16.7;const S=X.getS();if(!S)break;
-    if(policy!=='afk'){if(S.enemies.some(e=>!e.dead&&e.cast&&e.cast.kick&&e.cast.t>0.5))X.kick();for(let k=0;k<5;k++)if(S.heroes[k].ult>=1)X.useUlt(k);if(S.room===2&&S.heroLeft>0)X.heroism()}
+    if(policy!=='afk'){if(S.enemies.some(e=>!e.dead&&e.cast&&e.cast.kick&&e.cast.t>0.5))X.kick();
+      // A smart leader keeps the tank's defensive ultimate for the Crystalhorn's ram and holds it.
+      const keep=policy==='smart'&&S.dun==='mines'&&S.room===S.rooms.length-1;
+      for(let k=0;k<5;k++){const h=S.heroes[k];if(h.ult>=1&&!(keep&&h.R==='tank'&&(h.ultId==='wall'||h.ultId==='mountain')))X.useUlt(k)}
+      if(keep){const hc=X.hornCue();if(hc&&X.holdOption(hc))X.holdRam()}
+      if(S.room===2&&S.heroLeft>0)X.heroism()}
     if(policy==='smart'){ // human-like 0.5s reaction
       if(S.marks.length&&S.marks[0]!==lastMark){if((react+=1)>30){X.command('spread');lastMark=S.marks[0];react=0}}
       else if(S.soaks.length&&S.soaks[0]!==lastSoak){if((react+=1)>30){X.command('stack');lastSoak=S.soaks[0];react=0}}

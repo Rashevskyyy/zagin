@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { withinTide,tideSteps,FINAL_TACTICS } from './art/finale-cues';
 import { hornContains,sidestepHorn } from './art/crystal-tactics';
+import { paintCommandButton } from './art/command-button';
 import { approachSlot,stackBar } from './art/combat-spacing';
 import { FOLIO_ART } from './art/ui-pixellab/folio';
 import { spriteStamp } from './art/world-pixellab/fx-sprites';
@@ -14,14 +15,14 @@ import { pxTipAt } from './art/pixel';
 import { arenaAssetsRevision, arenaUrl, drawArenaSprite, drawArenaGrid } from './art/world-pixellab/arena-sprites';
 import { buildCryptRoute } from './data/crypt-route';
 import { STORY, FINALE_REWARD, storyCount, storyAdvance } from './data/campaign';
-import { paintTempleWave,paintTempleCue,paintTempleHits } from './art/temple-combat';
+import { paintTempleWave,paintTempleHits } from './art/temple-combat';
 import { buildTempleRoute } from './data/temple-route';
 import { TRAIL, PERKS, journeyRank, advanceJourney, perkOffer } from './data/mines-journey';
 import { buildMinesRoute,MINES_EXPANSION_LEVEL,MINES_EXPANSION_TIME } from './data/mines-route';
 import { ULT_CHARGE_SECONDS, PARTY_CARD_HEIGHT, paintCardsBase, paintActionPlate, paintPartyCard, ultStatus } from './art/hud-cards';
 import { battleGrid, crystalFX, crystalGround, pixelZone, pixelCone, pixelDash, pixelRing, pixelNumber, pixelText } from './art/battle-pixels';
 import { ULT_VFX } from './art/ultimate-vfx';
-import { drawCrystalZone, drawCrystalCall, drawCrystalCommand, drawCrystalOutcome, paintHornZone, crystalFracture } from './art/crystal-encounter';
+import { drawCrystalZone, drawCrystalOutcome, paintHornZone, crystalFracture } from './art/crystal-encounter';
 // Game: items, save, camp UI, combat simulation, rendering, input.
 import { drawMotes } from './art/lighting';
 import * as ZC from './art/visuals';
@@ -34,6 +35,7 @@ export function boot(){
 const $=id=>document.getElementById(id);
 const cv=$('game');let cx=cv.getContext('2d');
 const W=540,BF={x:12,y:116,w:516,h:632};let H=960;
+const ULT_TAGS=new Set(Object.values(ULTS).map(u=>u.n)); // damage tagged with an ultimate's name
 const rand=(a,b)=>a+Math.random()*(b-a),ri=n=>Math.floor(Math.random()*n),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const adiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d};
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -1120,6 +1122,8 @@ function dealDmg(e,d,src,o){
   if(e.immune){if(!o.quiet&&Math.random()<0.25)num(e.x+rand(-12,12),e.y-e.r-10,'імун','#c2bbdb');return 0}
   if(e.shellUp>0)d*=0.2;
   if(e.vuln>0||e.masterFrayUntil>S.t)d*=1+Math.max(e.vuln>0?(e.vulnK||.5):0,e.masterFrayUntil>S.t?(e.masterFrayAbs||0):0);
+  if(src&&src.st&&ULT_TAGS.has(o.tag||curTag)&&(S.ultPre?S.ultPre.has(e):e.stun>0)){d*=HOLD_ULT;
+    if(!(S.t-(e.ultMarkAt??-9)<.6)){e.ultMarkAt=S.t;S.nums.push({x:e.x,y:e.y-e.r-48,txt:'ВЛУЧНО ×'+HOLD_ULT,c:'#ffcf4a',t:0,lbl:true})}}
   if(!src||!src.st){}else if(S.buff.dmg>0)d*=1.3;
   if(e.elite===undefined&&!e.d.boss&&S.enemies.some(o=>o!==e&&!o.dead&&o.elite&&o.elite.includes('ward')&&dist(o,e)<150))d*=0.5;
   if(src&&src.st){d*=S.hero>0?1.3:1;if(src.tl&&src.tl.has('enrage')&&src.hp<src.max*0.5)d*=1.25;if(src.ultT>0&&src.ultId==='berserk')d*=1.6;if(e.d.boss)d*=src.st.boss;if(e.hp<e.max*0.35)d*=src.st.exec;
@@ -1192,7 +1196,7 @@ function markUltimate(h,ut,foes){
   else if(u==='sunflare'||u==='deathmark'||u==='volley')ultStamp(h,ut||h,u==='deathmark');
   else ultStamp(h,h,u!=='pack');
 }
-function doUlt(h){sfx('ult');sfx('u_'+h.ultId);va(h,h.v?.isPx?'cast':ATKA(h));const foes=alive(S.enemies);curTag=h.ultN;h.castFx=0.6;if(!ZV)ring(h.x,h.y,70,'#ffcf4a');lg('Ульта: '+h.ultN+' ('+h.d.n+')',h.d.c);
+function doUlt(h){sfx('ult');sfx('u_'+h.ultId);va(h,h.v?.isPx?'cast':ATKA(h));const foes=alive(S.enemies);curTag=h.ultN;S.ultPre=new Set(foes.filter(e=>e.stun>0));h.castFx=0.6;if(!ZV)ring(h.x,h.y,70,'#ffcf4a');lg('Ульта: '+h.ultN+' ('+h.d.n+')',h.d.c);
     const ut=h.tgt&&!h.tgt.dead?h.tgt:foes.find(e=>e.d.boss)||foes[0];
   markUltimate(h,ut,foes);
   if(h.ultId==='runenova'){
@@ -1232,7 +1236,7 @@ function doUlt(h){sfx('ult');sfx('u_'+h.ultId);va(h,h.v?.isPx?'cast':ATKA(h));co
   if(h.ultId==='mountain'){h.stoneT=6*h.tf.ultd;if(h.tl.has('mountainWard'))for(const o of alive(S.heroes))talentWard(h,o,.16,'mountainWard');for(const e of foes){if(!e.d.caster){e.taunted=true;e.tgt=h}if(h.tl.has('quake')&&!e.d.boss&&!e.d.fore&&!e.d.static&&dist(e,h)<170)e.stun=Math.max(e.stun||0,2)}if(ZV){vxWave(h.x,footY(h),'#c9a46a',3,190);vxBurst(h.x,bodyY(h),['#b8a58a','#8a7a64'],20,260,{p:{sh:'shard',vr:8}})}}
   if(h.ultId==='downpour'){for(const o of alive(S.heroes)){if(h.tl.has('downWard')&&o.hp<o.max*.5)talentWard(h,o,.16,'downWard');healHero(h,o,o.max*.35,'Злива');o.fear=0;o.charm=null;o.hot=h.tl.has('downHot')?8:4;o.hotFrom=h.role;o.hotTag='Злива';o.hotR=(h.tl.has('downHot')?0.03:0.02)*h.st.heal;}}
   if(h.ultId==='meteor'&&foes.length){let best=foes[0],bc=-1;for(const e of foes){const c=foes.filter(o=>dist(o,e)<85).length;if(c>bc){bc=c;best=e}}S.meteor={x:best.x,y:best.y,t:0.8,src:h,crater:h.tl.has('crater')};if(h.tl.has('meteor2'))S.later.push({t:1.5,f:()=>{const fs=alive(S.enemies).filter(e=>!e.d.static);if(!fs.length||h.dead)return;let b2=fs[0],c2=-1;for(const e of fs){const c=fs.filter(o=>dist(o,e)<85).length;if(c>c2){c2=c;b2=e}}S.meteor={x:b2.x,y:b2.y,t:0.8,src:h};}});}
-  if(!ZV)burst(h.x,h.y,'#ffcf4a',14,200);curTag=null}
+  if(!ZV)burst(h.x,h.y,'#ffcf4a',14,200);curTag=null;S.ultPre=null}
 function useUlt(i){const h=S&&S.heroes[i];if(!h||h.dead||h.ult<1||S.phase!=='fight'||S.over)return;{const sp=curSp();if(sp&&!(h.bub||h.stun>0||h.fear>0))sp.ults++}if(h.bub||h.stun>0||h.fear>0){say(h.d.n+' під контролем — ульта пізніше','#8fd8ff');return}h.ult=0;doUlt(h);fireMastery(h,'ultimate',h.tgt);
   for(const o of alive(S.heroes))if(o!==h&&o.tl.has('unison')&&!o.talRoom.unison&&o.ult<1){o.talRoom.unison=true;o.ult=Math.min(1,o.ult+.25);procTalent(o,'unison')}
   if(hasBoon('echo')&&!S.echoUsed.has(h.role)){S.echoUsed.add(h.role);h.ult=Math.min(1,h.ult+.22);num(h.x,bodyY(h)-16,'+22% ульти','#a7dfe0',true)}if(h.st.myth.has('crown'))S.later.push({t:1,f:()=>{if(!h.dead)doUlt(h)}})}
@@ -1291,7 +1295,7 @@ function command(k){if(!S||S.phase!=='fight'||S.over||S.cmdCd>0||k==='dodge'&&(!
     const c=hornCue();if(!c)return false;
     const plans=sidestepHorn(hs,c.source,c.source.ab,BF,(p,r)=>S.zones.some(z=>!z.boom&&Math.hypot(p.x-z.x,p.y-z.y)<z.r+r));
     if(!plans.length)return false;
-    for(const [h,p] of plans){h.mv={...p,hold:Math.max(.35,c.time+.12)};h.hold=0;h.kickOrder=null}
+    for(const [h,p] of plans){h.mv={...p,hold:Math.max(.35,c.time+.12),horn:true};h.hold=0;h.kickOrder=null}
     S.cmdCd=.45;return true;
   }
   S.cmdCd=0.8;
@@ -1536,7 +1540,10 @@ function heroAttack(h,t,haste){
   else land();
 }
 
-function coneHit(e,ab,mul){sfx('boom');if(ZV){if(e.d.boss&&e.t!=='boss'){vxAdd({k:'cleave',x:e.x,y:e.y,a:ab.a,w:ab.w,r:ab.r,l:0.4});const wc=e.t==='naga'?['#bfe9ff','#ffffff','#4fb8ff']:['#e6d6ff','#b48cff','#9dffb5'];for(let i=0;i<22;i++){const a=ab.a+rand(-ab.w,ab.w),r=rand(e.r,ab.r);vpart(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r,Math.cos(a)*rand(40,120),-rand(30,110),rand(0.4,0.8),wc[i%3],rand(2,4),{drag:2})}}else if(e.d.boss){for(let i=0;i<16;i++){const a=ab.a+rand(-ab.w,ab.w),r=rand(e.r+10,ab.r);vxAdd({k:'spike',x:e.x+Math.cos(a)*r,y:e.y+Math.sin(a)*r+8,l:0.95,t:-(r/ab.r)*0.12,s:rand(0.7,1.25)})}}else vxAdd({k:'cleave',x:e.x,y:e.y,a:ab.a,w:ab.w,r:ab.r,l:0.3})}const hit=alive(S.heroes).filter(h=>hornContains(h,e,ab,h.r));
+function coneHit(e,ab,mul){
+  const guard=e.d.boss&&e.t==='boss'&&ab.k==='cone'&&isFinale()?tankH():null;
+  if(guard&&!guard.dead&&holding(guard)&&hornContains(guard,e,ab,guard.r+12)){holdRamHit(e,ab,guard);return}
+  sfx('boom');if(ZV){if(e.d.boss&&e.t!=='boss'){vxAdd({k:'cleave',x:e.x,y:e.y,a:ab.a,w:ab.w,r:ab.r,l:0.4});const wc=e.t==='naga'?['#bfe9ff','#ffffff','#4fb8ff']:['#e6d6ff','#b48cff','#9dffb5'];for(let i=0;i<22;i++){const a=ab.a+rand(-ab.w,ab.w),r=rand(e.r,ab.r);vpart(e.x+Math.cos(a)*r,e.y+Math.sin(a)*r,Math.cos(a)*rand(40,120),-rand(30,110),rand(0.4,0.8),wc[i%3],rand(2,4),{drag:2})}}else if(e.d.boss){for(let i=0;i<16;i++){const a=ab.a+rand(-ab.w,ab.w),r=rand(e.r+10,ab.r);vxAdd({k:'spike',x:e.x+Math.cos(a)*r,y:e.y+Math.sin(a)*r+8,l:0.95,t:-(r/ab.r)*0.12,s:rand(0.7,1.25)})}}else vxAdd({k:'cleave',x:e.x,y:e.y,a:ab.a,w:ab.w,r:ab.r,l:0.3})}const hit=alive(S.heroes).filter(h=>hornContains(h,e,ab,h.r));
   if(e.d.boss&&ab.k==='cone'&&isFinale()){
     const name=e.t==='boss'?'horn':e.t==='naga'?'tail':'scythe';
     crystalResult(name,!hit.length,hit.length?'Зачепило героїв: '+hit.length:'Загін вийшов із сектора');
@@ -1550,7 +1557,7 @@ function enemyUpdate(e,dt){
   const heroes=alive(S.heroes).filter(h=>!h.bub);if(!heroes.length)return;
   const mul=S.dmgMul*e.bol*(S.t>S.limit+60?1+0.03*(S.t-S.limit-60):1)*(S.afx.includes('rage')&&e.hp<e.max*0.3?1.4:1)*(!e.d.boss&&!e.d.fore&&S.afx.includes('fort')?1.2:1);
   if(e.shellUp>0){e.shellUp-=dt;e.hp=Math.min(e.max,e.hp+e.max*0.03*dt)}
-  if(e.stun>0){e.stun-=dt;return}
+  if(e.stun>0){e.stun-=dt;if(ZV&&S.ramWindow?.e===e){e.starT=(e.starT||0)-dt;if(e.starT<=0){e.starT=.45;vxAdd({k:'stars',x:e.x,y:bodyY(e)-e.r*.6,l:.45,c:'#ffe066',n:6,R:26})}}return}
   if(e.ritual){ritualTick(e,dt);return}
   if(e.cast){e.cast.t+=dt*sl;if(e.cast.t>=e.cast.dur){const c=e.cast;e.cast=null;e.castCd=1.1;castDone(e,c,mul)}
     if(e.d.caster||e.cast)return}
@@ -1643,7 +1650,9 @@ function bossTick(e,dt,t,heroes,mul){const L=S.L,d=e.d;
     if(!S.tut&&(!e.last||e.last==='cone'||e.last==='raise')&&o.some(k=>k!=='cone'&&k!=='raise'))o=o.filter(k=>k!=='cone'&&k!=='raise');
     let k=e.opening&&o.includes(e.opening)?e.opening:o[ri(o.length)];e.opening=null;if(S.tut&&!S.tut.done.mark&&o.includes('marks'))k='marks';else if(S.tut&&!S.tut.done.soak&&o.includes('soak'))k='soak';
     e.last=k;e.abil=rand(3.8,4.6);
-    if(k==='cone'){const C=d.cone;e.a=Math.atan2(t.y-e.y,t.x-e.x);e.ab={k,t:0,tel:1.3,a:e.a,r:e.parts&&e.parts.horn.broken?115:C.r,w:C.w,pct:Math.min(1.2,0.7+0.03*(L-1)),tpct:0.25+0.01*(L-1),nm:C.n};say(C.n+'!','#ff8a96');return true}
+    if(k==='cone'){const C=d.cone;e.a=Math.atan2(t.y-e.y,t.x-e.x);e.ab={k,t:0,tel:1.3,a:e.a,r:e.parts&&e.parts.horn.broken?115:C.r,w:C.w,pct:Math.min(1.2,0.7+0.03*(L-1)),tpct:0.25+0.01*(L-1),nm:C.n};
+      if(e.t==='boss'&&isFinale()&&holdGuard()){const g=holdGuard();S.slowT=Math.max(S.slowT||0,.8);if((g.ult>=1||holding(g))&&fresh('hold')){say(g.d.n+' може втримати удар: «Тримати» внизу','#ffcf4a');seen('hold');return true}}
+      say(C.n+'!','#ff8a96');return true}
     if(k==='marks'){va(e,'roar');const cnt=(L>=6?3:2)-(e.parts&&e.parts.back.broken?1:0),pool=heroes.slice().sort(()=>Math.random()-0.5).slice(0,cnt);for(const h of pool)S.marks.push({h,t:0,tel:2.4});say(fresh('mark')?'Мітки! Тапни мітку — розійтись':'Мітки!','#c99bff');seen('mark');S.slowT=0.8;sfx(S.dun==='mines'?'crystal_spread':'mark')}
     if(k==='soak'){va(e,'roar');const c=partyC();let x=c.x,y=c.y,tries=0;do{const a=rand(0,6.283),r=rand(110,170);x=clamp(c.x+Math.cos(a)*r,BF.x+90,BF.x+BF.w-90);y=clamp(c.y+Math.sin(a)*r,BF.y+120,BF.y+BF.h-90);tries++}while(tries<8&&Math.hypot(x-e.x,y-e.y)<120);S.soaks.push({x,y,r:78,t:0,tel:3.0});say(fresh('soak')?'Уламок! Тапни його — збір':'Уламок!','#ffcf4a');seen('soak');S.slowT=0.8;sfx(S.dun==='mines'?'crystal_stack':'soak')}
     if(k==='shout'){e.cast={k:'shout',n:'Кришталевий рев',t:0,dur:3.0,kick:true};S.slowT=0.8;sfx('shout');return true}
@@ -2047,7 +2056,7 @@ cv.addEventListener('pointerdown',e=>{
   if(hitRect(p,pauseRect(),7)){pauseGame();return}
   if(p.y>=CARD.y&&p.y<=CARD.y+CARD.h){const i=Math.floor((p.x-CARD.x0)/(CARD.w+CARD.gap));if(i>=0&&i<5&&hitRect(p,cardRect(i)))useUlt(i);return}
   if(hitRect(p,HB(),5)){heroism();return}
-  const cue=combatUrgency();if(cue&&hitRect(p,urgentRect(),11)){actOnCue(cue);return}
+  const cue=combatUrgency();if(cue){const ho=holdOption(cue);if(ho&&hitRect(p,holdRect(),6)){holdRam();return}if(hitRect(p,mainRect(!!ho),11)){S.cmdPress={id:cue.action||cue.cue,at:S.t};actOnCue(cue);return}}
   if(p.y<BF.y||p.y>BF.y+BF.h)return;
   const h=alive(S.heroes).filter(o=>actorHit(o,p,16)).sort((a,b)=>actorDistance(a,p)-actorDistance(b,p))[0]||null;
   beginDrag(e,p,h)
@@ -2088,7 +2097,7 @@ addEventListener('keydown',e=>{
   }
   if(key==='Escape'||key==='KeyP'){e.preventDefault?.();pauseGame();return}
   if(S.userPaused)return;
-  if(m)useUlt(+m[1]-1);if(key==='KeyQ')kick();if(key==='KeyZ')command('spread');if(key==='KeyX')command('stack');if(key==='KeyR'){const cue=urgentActions().find(a=>a.cue==='evade'||a.cue==='horn');actOnCue(cue)}if(key==='KeyF')actOnCue(urgentActions().find(a=>a.cue==='bubble'||a.cue==='phyl'));if(herokey)heroism()
+  if(m)useUlt(+m[1]-1);if(key==='KeyQ')kick();if(key==='KeyE')holdRam();if(key==='KeyZ')command('spread');if(key==='KeyX')command('stack');if(key==='KeyR'){const cue=urgentActions().find(a=>a.cue==='evade'||a.cue==='horn');actOnCue(cue)}if(key==='KeyF')actOnCue(urgentActions().find(a=>a.cue==='bubble'||a.cue==='phyl'));if(herokey)heroism()
 });
 
 /* ================= drawing ================= */
@@ -2245,7 +2254,54 @@ function urgentActions(bossOnly=false){
 }
 function crystalUrgency(){return urgentActions(true)[0]}
 function combatUrgency(){return S&&S.phase==='fight'&&!S.over&&urgentActions()[0]||null}
-const urgentRect=()=>isFinale()?{x:12,y:CARD.y-81,w:365,h:67}:{x:74,y:CARD.y-66,w:224,h:51};
+// The bottom command button sits in the thumb zone over the cards. When the Crystalhorn rams and
+// the tank's defensive ultimate is ready, a second button offers the other answer: hold the ram.
+const urgentRect=()=>({x:12,y:CARD.y-66,w:369,h:56});
+const holdRect=()=>{const r=urgentRect();return{x:r.x+r.w-128,y:r.y,w:128,h:r.h}};
+const mainRect=split=>{const r=urgentRect();return split?{x:r.x,y:r.y,w:r.w-136,h:r.h}:r};
+const HOLD_WINDOW=4,HOLD_ULT=1.6;
+function holdGuard(){const t=tankH();return t&&!t.dead&&!t.bub&&!(t.stun>0)&&t.fear<=0&&(t.ultId==='wall'||t.ultId==='mountain')?t:null}
+function holding(t){return !!t&&(t.ultId==='wall'&&S.wall>0||t.stoneT>0)}
+function holdOption(cue){
+  if(!cue||cue.cue!=='horn'||!isCrystalEncounter())return null;
+  const t=holdGuard();if(!t)return null;
+  const on=holding(t);return on||t.ult>=1?{h:t,on}:null;
+}
+function holdRam(){
+  const cue=hornCue(),o=holdOption(cue);if(!o||!S||S.userPaused||S.tut?.step)return false;
+  if(!o.on)useUlt(S.heroes.indexOf(o.h));
+  for(const h of S.heroes)if(h.mv?.horn){h.mv=null;h.hold=0}
+  S.holdOrder={at:S.t};S.commandCue={id:'hold',at:S.t};S.cmdPress={id:'hold',at:S.t};return true;
+}
+// A held ram: the tank takes a fraction of the hit, nobody else is touched, and the boss reels.
+function holdRamHit(e,ab,g){
+  dmgHero(g,ab.tpct*g.max*.35,false,e,ab.nm||'Удар рогом');
+  e.stun=Math.max(e.stun||0,HOLD_WINDOW);e.vuln=Math.max(e.vuln||0,HOLD_WINDOW);e.vulnK=Math.max(e.vulnK||0,.5);
+  S.ramWindow={e,at:S.t,until:S.t+HOLD_WINDOW};S.holdOrder=null;S.mechOk++;banner=null;
+  crystalResult('horn',true,g.d.n+' утримав удар — вікно для атаки');
+  sfx('break');S.shake=Math.max(S.shake,5);
+  if(ZV){vxImpact('bash',g.x,bodyY(g));vxAdd({k:'stars',x:e.x,y:bodyY(e)-e.r*.4,l:.5,c:'#ffe066',n:12,R:46})}
+  S.nums.push({x:e.x,y:e.y-e.r-34,txt:'ОГЛУШЕНО',c:'#ffcf4a',t:0,lbl:true});
+}
+const cmdPressed=id=>S.cmdPress&&S.cmdPress.id===id?Math.max(0,1-(S.t-S.cmdPress.at)/.16):0;
+function commandView(cue,ho){
+  const order=S.commandCue,queued=cue.actor&&S.heroes.some(h=>h.kickOrder===cue.actor);
+  const moving=order&&order.id===cue.action&&(S.t-order.at<.55||alive(S.heroes).some(h=>h.mv));
+  const kind=cue.cue==='interrupt'||cue.cue==='horn'||cue.cue==='spread'||cue.cue==='stack'||cue.cue==='bubble'||cue.cue==='phyl'?cue.cue:
+    cue.action==='dodge'?'wave':S.dun==='crypt'?'spikes':'evade';
+  const v={kind,caption:crystalCueText(cue),state:'',remaining:cue.time,total:cue.total,key:keyHints?cue.key:'',pressed:cmdPressed(cue.action||cue.cue),now:S.t};
+  if(kind==='interrupt'){
+    const k=kickerFor(cue.actor),hero=k.k||alive(S.heroes).filter(h=>h.d.kick).sort((a,b)=>a.kickCd-b.kickCd)[0];
+    v.caption=cue.actor.cast.n+(hero?' · '+hero.d.n:'');v.face=hero?.pt||null;v.faceInk=hero?.d.c;
+    v.verb=k.state==='ok'?'ПЕРЕРВАТИ':'У ЧЕРГУ';if(queued)v.state='Переривання в черзі';
+  }else if(kind==='horn'){
+    v.caption=cue.source.ab.nm||cue.source.d.cone.n;
+    if(ho?.on||S.holdOrder&&S.t-S.holdOrder.at<2)v.state=(ho?.h.d.n||'Танк')+' тримає удар';
+    else if(moving)v.state='Загін виходить із сектора';
+  }else if((kind==='bubble'||kind==='phyl')&&cue.actor.mark)v.state='Загін атакує';
+  else if(moving)v.state='Загін виконує наказ';
+  return v;
+}
 function actOnCue(cue){if(!cue||!S||S.userPaused||S.tut?.step||S.pendingBoon)return;
   if(cue.cue==='bubble'||cue.cue==='phyl'){if(cue.actor&&!cue.actor.dead&&!cue.actor.mark)toggleMark(cue.actor)}
   else if(cue.actor)interrupt(cue.actor);
@@ -2376,27 +2432,19 @@ function drawHUD(){
       if(on)for(const [x,y] of [[b.x-e,b.y-e],[b.x+b.w+e,b.y-e],[b.x-e,b.y+b.h+e],[b.x+b.w+e,b.y+b.h+e]])p.star(x,y,2,'#fff6d6','#ffcf4a');
       p.end()}
     txt(hr?'ГЕРОЇЗМ '+Math.ceil(S.hero)+'с':ha?'ГЕРОЇЗМ':'витрачено',b.x+b.w/2,b.y+26,hr||ha?16:12,hr?'#2a1a00':ha?'#fff6d6':'#aeb4bb','center',800)}
+  if(S.ramWindow&&S.ramWindow.until>S.t&&!S.ramWindow.e.dead&&!S.over&&!S.userPaused){
+    const w=S.ramWindow,left=w.until-S.t,y=BF.y+92;cx.save();cx.globalAlpha=clamp(Math.min((S.t-w.at)/.12,left/.25),0,1);
+    txt('ВІКНО · '+left.toFixed(1)+' с',W/2,y,17,'#ffcf4a','center',850);txt('+50% шкоди · ульти ×'+HOLD_ULT,W/2,y+18,12,'#ffe9b0','center',750);cx.restore()}
   const cue=combatUrgency(),beat=S.crystalBeat;
   if(beat?.victory&&!S.tut?.step&&!S.userPaused&&S.t-beat.t<1.6){
     const y=BF.y+250;cx.save();cx.globalAlpha=S.over?Math.min(1,S.over/.32):Math.min(1,(1.6-S.t+beat.t)/.3);
     rr(W/2-160,y,320,58,8);cx.fillStyle='rgba(20,15,26,.93)';cx.fill();cx.strokeStyle='#cfa975';cx.stroke();
     txt('Кристалоріг повалений',W/2,y+36,21,'#ffe4ad','center',800);cx.restore();
   }else if(cue&&!S.tut?.step&&!S.userPaused&&!S.over){
-    const r=urgentRect(),queued=cue.actor&&S.heroes.some(h=>h.kickOrder===cue.actor),order=S.commandCue;
-    const state=queued?'У ЧЕРЗІ':order&&order.id===cue.action&&S.t-order.at<.5?'НАКАЗ ПОДАНО':'';
-    if(!isFinale()&&(S.dun==='temple'||S.dun==='crypt')){
-      const id=cue.cue==='bubble'||cue.cue==='phyl'?cue.cue:cue.action==='dodge'?'dodge':cue.action==='scatter'?'scatter':cue.actor?.cast?.k;
-      const t=['bubble','phyl','dodge','scatter','song','mend','shell','raise','exec','nova'].includes(id)?id:'interrupt';
-      const dstate=cue.action==='dodge'&&S.wave?.told?'Загін рухається':state;
-      paintTempleCue(cx,r,t,cue.time,cue.total,keyHints?cue.key:'',dstate,FONT);
-    }else if(isFinale()){
-      const moving=order&&order.id===cue.action&&(S.t-order.at<.55||alive(S.heroes).some(h=>h.mv));
-      const kind=cue.action==='dodge'?'wave':cue.action==='scatter'&&S.dun==='crypt'?'spikes':cue.cue;
-      const title=cue.cue==='interrupt'?cue.actor.cast.n.toUpperCase():cue.cue==='horn'?(cue.source.ab.nm||cue.source.d.cone.n).toUpperCase():undefined;
-      const focused=(kind==='bubble'||kind==='phyl')&&cue.actor.mark;
-      drawCrystalCommand(cx,r,kind,cue.time,cue.total,crystalCueText(cue),keyHints?cue.key:'',
-        focused?'Загін атакує · '+crystalCueText(cue):queued?'Переривання в черзі':moving?'Загін виконує наказ':'',title);
-    }else drawCrystalCall(cx,cue.cue,cue.time,cue.total,r.x+r.w/2,r.y,keyHints?cue.key:'',state);
+    const ho=holdOption(cue);
+    paintCommandButton(cx,mainRect(!!ho),commandView(cue,ho),FONT);
+    if(ho)paintCommandButton(cx,holdRect(),{kind:'hold',caption:ho.on?'Тримаємо удар':'Тримати удар',verb:ho.h.ultN,
+      state:ho.on?'Вікно після удару':'',remaining:cue.time,total:cue.total,face:ho.h.pt,faceInk:ho.h.d.c,ready:!ho.on,now:S.t,pressed:cmdPressed('hold')},FONT);
   }
   else if(!isFinale()&&S.dun==='temple'&&S.templeNotice&&!S.over&&!S.userPaused&&!S.tut?.step&&S.t-S.templeNotice.at<1.38){
     const n=S.templeNotice,x=W/2,y=CARD.y-69,t=S.t-n.at;
@@ -2431,7 +2479,7 @@ function drawHUD(){
       cx.save();cx.globalAlpha=clamp(Math.min(age/.09,(.86-age)/.19),0,1);
       txt(S.ultBeat.name,W/2,y,16,S.ultBeat.color,'center',800);cx.restore()}
   }
-  if(banner&&!cue&&!(beat?.victory&&S.t-beat.t<1.6)&&!(beat?.phase&&S.t-beat.t<1.13)){const a=banner.t<0.15?banner.t/0.15:banner.t>2?(2.4-banner.t)/0.4:1;cx.globalAlpha=clamp(a,0,1);txt(banner.txt,W/2,BF.y+76,18,banner.c,'center',800);cx.globalAlpha=1}
+  if(banner&&!cue&&!(S.ramWindow&&S.ramWindow.until>S.t)&&!(beat?.victory&&S.t-beat.t<1.6)&&!(beat?.phase&&S.t-beat.t<1.13)){const a=banner.t<0.15?banner.t/0.15:banner.t>2?(2.4-banner.t)/0.4:1;cx.globalAlpha=clamp(a,0,1);txt(banner.txt,W/2,BF.y+76,18,banner.c,'center',800);cx.globalAlpha=1}
 }
 function draw(){
   const screen=cx;
@@ -2517,5 +2565,5 @@ function loop(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(document.
 bindAudio({G:()=>G,mode:()=>mode,S:()=>S,rooms:()=>S?S.rooms.length-1:4,camp:()=>campOn,dun:()=>S?S.dun:G.dun});
 if(globalThis.__ZTEST)$('testTools').hidden=false;
 renderHub();requestAnimationFrame(loop);
-if(globalThis.__ZTEST)globalThis.__T={withinTide,tideSteps,startRitual,startWave,startSpikes,trapBubble,hornContains,sidestepHorn,hornCue,castDone,approachSlot,stackBar,enemyUpdate,separate,shot,vxTick,visTick,EDEF,routeLimit,fireMastery,chosenMastery,crystalFX,useObj,genRun,runClock,fastFinish,ultStatus,crystalUrgency,combatUrgency,urgentRect,actOnCue,pickBoon,journeyRank,perkOffer,advanceJourney,vxImpact,vxAdd,dealDmg,sfx,TALENTS,activeRune,showGearInfo,loadoutScore,trySkill,castSkills,dmgHero,healHero,doUlt,heroAttack,totemsTick,upCost,canPay,pay,eip,partyPow,mark:toggleMark,DUNGEONS,setDun:id=>{G.dun=id},start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER:CLASS_IDS,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
+if(globalThis.__ZTEST)globalThis.__T={holdRam,holdOption,holdRect,urgentRect,mainRect,commandView,toScreen:(x,y)=>({x:ox+x*sc,y:oy+y*sc}),withinTide,tideSteps,startRitual,startWave,startSpikes,trapBubble,hornContains,sidestepHorn,hornCue,castDone,approachSlot,stackBar,enemyUpdate,separate,shot,vxTick,visTick,EDEF,routeLimit,fireMastery,chosenMastery,crystalFX,useObj,genRun,runClock,fastFinish,ultStatus,crystalUrgency,combatUrgency,urgentRect,actOnCue,pickBoon,journeyRank,perkOffer,advanceJourney,vxImpact,vxAdd,dealDmg,sfx,TALENTS,activeRune,showGearInfo,loadoutScore,trySkill,castSkills,dmgHero,healHero,doUlt,heroAttack,totemsTick,upCost,canPay,pay,eip,partyPow,mark:toggleMark,DUNGEONS,setDun:id=>{G.dun=id},start,genItem,getG:()=>G,getS:()=>S,kick,useUlt,heroism,command,ORDER:CLASS_IDS,SLOTS,starter,spawnRoom,HB,CARD,BF,itemScore,cmpHtml,equipBest,bestFor,toC:(x,y)=>({x:x*sc+ox,y:y*sc+oy}),ZV:()=>ZV,footY,bodyY,save};
 }
