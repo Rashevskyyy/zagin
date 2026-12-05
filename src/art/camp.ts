@@ -24,9 +24,9 @@ function art(n:Art){const im=images[n];return im?.complete&&im.naturalWidth?im:n
 
 export function campLayout(H:number,topY=118,botY=H-214){
   const W=540;
-  const sh=Math.max(356,Math.min(730,botY-topY+16));
+  const sh=Math.max(246,Math.min(730,botY-topY+16));
   const sy=topY-18;
-  const k=Math.max(.65,Math.min(1,sh/565));
+  const k=Math.max(.50,Math.min(1,sh/565));
   const B=(x:number,y:number,w:number,h:number)=>({x:x*W,y:sy+y*sh,w:w*W,h:h*sh});
   const fire={x:W*.509,y:sy+sh*.685};
   return {
@@ -57,14 +57,16 @@ export function paintCamp(L:Camp,k:number,_col:string,viewport=L.W,_journey=0){
   g.fillStyle='#141b22';g.fillRect(0,0,cv.width,cv.height);
   if(!im)return cv;
   g.imageSmoothingEnabled=false;
-  // Continue the scene edges on very wide displays. The native courtyard stays
-  // centred and intact, even when the controls have a different aspect ratio.
-  const scale=Math.max(cv.width/im.width,cv.height/im.height);
-  g.globalAlpha=.42;
-  g.drawImage(im,Math.round((cv.width-im.width*scale)/2),Math.round((cv.height-im.height*scale)/2),Math.ceil(im.width*scale),Math.ceil(im.height*scale));
-  g.globalAlpha=1;
-  const w=Math.round(L.W*k),h=Math.round(L.sh*k);
-  g.drawImage(im,Math.floor((cv.width-w)/2),Math.round(L.sy*k),w,h);
+  const w=Math.min(cv.width,Math.round(L.W*k)),h=Math.round(L.sh*k);
+  const x=Math.floor((cv.width-w)/2),y=Math.round(L.sy*k);
+  // Mobile uses one edge-to-edge scene. On wide screens extend only the
+  // outer pixels of that scene, never put another full courtyard behind it.
+  if(x>0) {
+    const rim=Math.max(1,Math.floor(im.width*.08));
+    g.drawImage(im,0,0,rim,im.height,0,y,x,h);
+    g.drawImage(im,im.width-rim,0,rim,im.height,x+w,y,cv.width-x-w,h);
+  }
+  g.drawImage(im,x,y,w,h);
   return cv;
 }
 export function drawFlames(g:CanvasRenderingContext2D,L:Camp,t:number,sparks:Array<{x:number;y:number;t:number;l:number}>){

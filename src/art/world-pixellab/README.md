@@ -20,3 +20,7 @@
 - Three animated dungeon boss atlases live in `src/art/px/lab-bosses`,
   packed from PixelLab's native 96 px character exports using
   `tools/pack_pixellab_bosses.py`.
+- `fx/flight-arrow.png` is a lossless 48×11 crop from PixelLab Creator's
+  original projectile gallery sheet (gallery:1796476321091, x=72, y=5).
+  The arrow is positioned by its tip and rotated with the flight direction;
+  the former green flare remains a separate VFX motif.

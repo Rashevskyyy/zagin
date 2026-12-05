@@ -93,7 +93,11 @@ export function pxDraw(ctx, v, x, y, face = 1, flash = 0, alpha = 1) {
   ctx.imageSmoothingEnabled = sm; ctx.restore();
 }
 // weapon point (sword hand) in world space, from where the sprite was last drawn
-export function pxTip(v) { const s = snap(v.m.scale * v.k), [tx, ty] = v.m.tip ?? [16, -22]; return { x: v.lx + (v.lf || 1) * tx * s, y: v.ly + ty * s }; }
+export function pxTipAt(v,x,y,face,point=v.m.tip ?? [16,-22]) {
+  const scale=snap(v.m.scale*v.k);
+  return {x:x+face*point[0]*scale,y:y+point[1]*scale};
+}
+export function pxTip(v) { return pxTipAt(v,v.lx,v.ly,v.lf||1); }
 const pcache = {};
 export function pxPortrait(cls, size = 96) {
   const key = cls + '-' + size; if (pcache[key]) return pcache[key];

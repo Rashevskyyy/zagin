@@ -17,6 +17,7 @@ type Fx = {
   r:number; R:number; a:number; w:number; s:number; face:number; sz:number;
   n:number; rot:number; ang:number; x1:number;y1:number;x2:number;y2:number;
   stamp?:UltStamp; crys?:boolean; c1?:string; c2?:string; big?:boolean; proj?:number; hit?:boolean;
+  launch?:unknown;
   b?:{x:number;dead:boolean;v?:{top:number}};
 };
 type Particle = {x:number;y:number;t:number;l:number;s:number;sh:string;c:string;r:number};
@@ -60,6 +61,11 @@ export function battleGrid(g:CanvasRenderingContext2D){
     spriteStamp(g,name,x(a),y(b),w*m.a,r,h*m.d);
   return {dot,line,gem,arc,sprite,end:()=>g.restore()};
 }
+function arrowTip(p:ReturnType<typeof battleGrid>,x:number,y:number,ang:number,big=false){
+  const width=big?38:29;
+  const offset=width*.46;
+  p.sprite('flightArrow',x-Math.cos(ang)*offset,y-Math.sin(ang)*offset,width,ang);
+}
 export function crystalGround(g:CanvasRenderingContext2D, effects:Fx[]){
   const p=battleGrid(g);
   for(const f of effects){
@@ -75,7 +81,7 @@ export function crystalGround(g:CanvasRenderingContext2D, effects:Fx[]){
       p.arc(x,y,r,r*.44,pale,1,Math.PI*.2,Math.PI*.67);
     }else if(f.k==='stuck'){
       g.globalAlpha=Math.min(1,(1-k)*3);
-      p.line(x,y,x-9,y-14,'#dbc9ac');p.dot(x-9,y-14,'#92c79d',2,1);
+      arrowTip(p,x,y,Math.PI*.40+(f.ang||0),false);
     }else if(f.k==='cleave'){
       const r=f.r*(.65+.35*k);g.globalAlpha=(1-k)*.38;
       p.arc(x,y,r,r,f.c||'#e3aa7e',2,f.a-f.w,f.a+f.w);
@@ -88,12 +94,13 @@ export function crystalFX(g:CanvasRenderingContext2D,effects:Fx[],particles:Part
   const p=battleGrid(g);
   const ray=(x:number,y:number,ang:number,r:number):Point=>[x+Math.cos(ang)*r,y+Math.sin(ang)*r];
   function bolt(x:number,y:number,ang:number,kind:string,big=false){
-    const motif:EffectSprite=kind==='arrow'||kind==='aimed'?'arrow':kind==='frost'||kind==='fall'?'ice':
+    if(kind==='arrow'||kind==='aimed'){arrowTip(p,x,y,ang,big||kind==='aimed');return;}
+    const motif:EffectSprite=kind==='frost'||kind==='fall'?'ice':
       kind==='fire'?'fire':kind==='shadow'?'shadow':kind==='heal'?'rune':'sun';
-    p.sprite(motif,x,y,big?52:34,ang+((motif==='arrow'||motif==='shadow')?-.68:0),big?27:18);
+    p.sprite(motif,x,y,big?34:23,ang+(motif==='shadow'?-.68:0),big?22:14);
   }
   for(const f of effects){
-    if(f.t<0)continue;const k=clamp(f.t/f.l), fade=1-k,x=f.x,y=f.y;
+    if(f.t<0||f.launch)continue;const k=clamp(f.t/f.l), fade=1-k,x=f.x,y=f.y;
     g.globalAlpha=1;
     if(f.proj&&proj[f.k]){bolt(x,y,f.ang,f.k,f.big||f.k==='aimed');continue}
     switch(f.k){

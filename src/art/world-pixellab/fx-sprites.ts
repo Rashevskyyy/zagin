@@ -2,6 +2,7 @@ import shield from './fx/shield.png';
 import sun from './fx/sun.png';
 import dagger from './fx/dagger.png';
 import arrow from './fx/arrow.png';
+import flightArrow from './fx/flight-arrow.png';
 import fire from './fx/fire.png';
 import rune from './fx/rune.png';
 import hammer from './fx/hammer.png';
@@ -11,7 +12,7 @@ import ice from './fx/ice.png';
 import impact from './fx/impact.png';
 import water from './fx/water.png';
 
-const urls={shield,sun,dagger,arrow,fire,rune,hammer,break:breakFx,shadow,ice,impact,water};
+const urls={shield,sun,dagger,arrow,flightArrow,fire,rune,hammer,break:breakFx,shadow,ice,impact,water};
 export type EffectSprite=keyof typeof urls;
 const art:Partial<Record<EffectSprite,HTMLImageElement>>={};
 if(typeof Image!=='undefined'){
