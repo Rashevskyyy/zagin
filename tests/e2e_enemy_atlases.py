@@ -12,7 +12,7 @@ let rng=9127;Math.random=()=>{rng=(Math.imul(rng,1664525)+1013904223)>>>0;return
 sets=[
     ("temple",[("deep",.32),("siren",.33),("netter",.31),("turtle",.44),("priest",.47),("naga",.60)]),
     ("crypt",[("skel",.32),("necro",.34),("ghost",.31),("ghoul",.44),("exec",.48),("lord",.60)]),
-    ("mine",[("fore",.48),("crys",.17)]),
+    ("mine",[("fore",.48),("crys",.17),("brute",.32),("caster",.34),("stalker",.32),("big",.43)]),
     ("shared",[("goblin",.28),("wolf",.15)]),
 ]
 with sync_playwright() as pw:
@@ -36,11 +36,13 @@ with sync_playwright() as pw:
           if(!v.isPx||v.cls!==zone+'-'+name){result.push([name,v.cls,'wrong class']);continue}
           const img=new Image();img.src=v.m.src;await img.decode();
           const hash=new Set(),poses=[];
-          for(const base of ['idle','run','cast']){
-            V.setBase(v,base);
+          for(const base of ['idle','run','attack','cast']){
+            V.setBase(v,base==='attack'?'idle':base);
+            if(base==='attack')V.act(v,'attack',1);
             const variation=new Set();
             for(let f=0;f<v.m.anims[base].n;f++){
               v.t=(f+.1)/v.m.anims[base].fps;
+              if(base==='attack')v.ot=v.t;
               ctx.clearRect(0,0,c.width,c.height);V.draw(ctx,v,150,225,1,0,1);
               const pixels=ctx.getImageData(0,0,c.width,c.height).data;
               let h=0,painted=0,soft=0;
@@ -50,7 +52,7 @@ with sync_playwright() as pw:
               }
               if(painted>25&&soft===0)variation.add(h);
             }
-            poses.push(variation.size);for(const h of variation)hash.add(h);
+            v.one=null;poses.push(variation.size);for(const h of variation)hash.add(h);
           }
           V.setBase(v,'idle');v.t=0;
           ctx.clearRect(0,0,c.width,c.height);V.draw(ctx,v,150,225,1,0,1);
@@ -62,7 +64,7 @@ with sync_playwright() as pw:
       }
       window.enemySheet=sheet.toDataURL();return result;
     }""",sets)
-    assert len(checks)==16 and all(len(v)==4 and min(v[2])>=2 and v[3]>=5 for v in checks),checks
+    assert len(checks)==20 and all(len(v)==4 and min(v[2])>=2 and v[3]>=5 for v in checks),checks
     import base64
     (out/"Zagin-Enemies.png").write_bytes(base64.b64decode(page.evaluate("()=>enemySheet.split(',')[1]")))
     for name,i,foe,prefix in [("mines",2,"fore","mine"),("temple",4,"naga","temple"),("crypt",4,"lord","crypt")]:
@@ -73,4 +75,4 @@ with sync_playwright() as pw:
         assert result==f"{prefix}-{foe}",(name,result)
         page.screenshot(path=out/f"{name}.png")
     assert not errors,errors
-    print("16 native pixel enemy/companion atlases: visible multi-pose movement/cast, hard alpha, 3 mobile arenas.")
+    print("20 native enemy/companion atlases: visible idle, movement, attack and cast, hard alpha, 3 mobile arenas.")

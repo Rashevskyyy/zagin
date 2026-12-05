@@ -28,3 +28,7 @@
   (gallery:1796475725433). Sprites under `encounter/` are lossless rectangular
   crops. Only progress/target indicators, countdowns and layout are rendered
   live. Their positions, hit areas and game rules are unchanged.
+- Ordinary enemies and companions use 18 native 64 px PixelLab character
+  exports plus 72 native animations (idle, run, attack, cast). The runtime
+  atlases are losslessly packaged by `tools/pack_pixellab_mobs.py`. The
+  game mirrors south-east facing at draw time and keeps all combat rules.
