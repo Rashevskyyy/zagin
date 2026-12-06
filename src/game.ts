@@ -12,7 +12,7 @@ import { paintDetail,paintNotice } from './art/world-pixellab/combat-detail/rend
 import { paintEncounterSprite } from './art/world-pixellab/encounter-sprites';
 import { actionCue, delayForCue } from './art/action-cues';
 import { pxTipAt } from './art/pixel';
-import { arenaAssetsRevision, arenaUrl, drawArenaSprite, drawArenaGrid } from './art/world-pixellab/arena-sprites';
+import { arenaAssetsRevision, drawArenaSprite, drawArenaGrid } from './art/world-pixellab/arena-sprites';
 import { buildCryptRoute } from './data/crypt-route';
 import { STORY, FINALE_REWARD, storyCount, storyAdvance } from './data/campaign';
 import { paintTempleWave,paintTempleHits } from './art/temple-combat';
@@ -297,7 +297,9 @@ function renderHub(){
   rollTime();
   $('power').textContent='Сила '+partyPow();$('power2').textContent='Сила загону '+partyPow();$('lvN').textContent=L;$('lvM').disabled=L<=1;$('lvP').disabled=L>=G.maxLvl;
   const af=afxFor(L);
-  {const pw=partyPow(),rp=recPow(L);$('lvInfo').innerHTML=`<span class="kv">⏱ ${mmss(routeLimit(L,G.dun,!G.tut))}</span>${G.dun==='mines'&&G.tut&&L>=MINES_EXPANSION_LEVEL?'<span class="kv">7 кімнат</span>':''}<span class="kv${pw<rp?' low':''}">сила ${pw} / ${rp}</span>`+af.map(a=>`<button class="afx" type="button" data-afx="${a.id}" style="color:${a.c}">${a.n}</button>`).join('')}
+  {const pw=partyPow(),rp=recPow(L),rooms=G.dun==='mines'&&G.tut&&L>=MINES_EXPANSION_LEVEL?' <small>· 7 кімнат</small>':'';
+    $('lvInfo').innerHTML=`<span class="kv" aria-label="Таймер"><i class="gi" data-i="time"></i>${mmss(routeLimit(L,G.dun,!G.tut))}${rooms}</span><span class="kv${pw<rp?' low':''}" aria-label="Сила загону / рекомендована"><i class="gi" data-i="power"></i>${pw} <small>/ ${rp}</small></span>`;
+    $('afxRow').innerHTML=af.map(a=>`<button class="afx" type="button" data-afx="${a.id}" style="--ac:${a.c}"><i class="gi" data-i="afx-${a.id}"></i>${a.n}</button>`).join('')}
   $('partyCount').textContent=G.party.length+' / 5 у загоні';
   $('party').innerHTML=CLASS_IDS.map(r=>{
     const d=CLS[r],spec=SPECS[G.spec[r]],active=G.party.includes(r),unlocked=heroUnlocked(r),free=talFree(r);
@@ -469,6 +471,35 @@ function drawCamp(dt){if(!campOn||!campL||!ZV)return;campT+=dt;const L=campL,d=r
     ccx.fillStyle='rgba(0,0,0,.28)';ccx.fillRect(o.s.x-23*L.k,o.s.y,46*L.k,6*L.k);ccx.fillRect(o.s.x-16*L.k,o.s.y+6*L.k,32*L.k,3*L.k);
     ZV.draw(ccx,h.v,o.s.x,o.s.y,o.s.x<L.fire.x?1:-1)}
   if(!flames)drawFlames(ccx,L,campT,campSparks)}
+/* ---------- dungeon gate: the chosen dungeon's boss and two of its crew, alive in their own arena ---------- */
+// One art pixel is one buffer pixel, enlarged by a whole number, like the battle grid.
+const GATE_CREW={mines:[['boss',420,262],['brute',252,294],['caster',228,208]],
+  temple:[['naga',380,262],['deep',230,292],['siren',478,216]],
+  crypt:[['lord',366,262],['skel',230,292],['necro',478,208]]};
+let gateT=0,gateVis=null,gateBuf=null,gateBufCx=null,gateBg=null,gateBgKey='';
+function gateCrew(dun){if(gateVis&&gateVis.dun===dun)return gateVis.units;
+  gateVis={dun,units:(GATE_CREW[dun]||GATE_CREW.mines).map(([t,x,y],i)=>{const k=EVIS[t]||['gob',0.32],v=ZV.enemy(k[0],k[1],t,dun);v.face=-1;ZV.setBase(v,'idle');ZV.tick(v,Math.random()*2);return{t,v,x,y,next:2+i*1.7}})};
+  return gateVis.units}
+function drawGate(dt){
+  const c=$('gateCv');if(!ZV||!c||!c.getContext||typeof document.createElement!=='function')return;
+  const cw=c.clientWidth,ch=c.clientHeight;if(!cw||!ch)return;
+  const d=renderDensity(innerWidth,innerHeight),dun=gateDun().id;gateT+=dt;
+  if(c.width!==Math.round(cw*d)||c.height!==Math.round(ch*d)){c.width=Math.round(cw*d);c.height=Math.round(ch*d)}
+  // n device px per art px, picked so about 290 world units fit across; then one art px is one buffer px
+  const n=Math.max(2,Math.round(1.45*d*cw/380)),sc=n/(1.45*d),u=1/1.45;
+  const bw=Math.ceil(c.width/n),bh=Math.ceil(c.height/n),Ww=cw/sc,Hh=ch/sc;
+  const x0=352-Ww/2,y0=Math.min(296-.66*Hh,166-.24*Hh);
+  if(!gateBuf||gateBuf.width!==bw||gateBuf.height!==bh){gateBuf=document.createElement('canvas');gateBuf.width=bw;gateBuf.height=bh;gateBufCx=gateBuf.getContext('2d')}
+  const seamY=Math.round(u*(166-y0)),centerX=Math.round(u*(270-x0)),key=[bw,bh,seamY,centerX,dun,arenaAssetsRevision()].join('/');
+  if(key!==gateBgKey){gateBgKey=key;gateBg=document.createElement('canvas');gateBg.width=bw;gateBg.height=bh;drawArenaGrid(gateBg.getContext('2d'),dun,bw,bh,seamY,centerX,Math.round(u*(75-y0)),0)}
+  const g=gateBufCx;g.setTransform(1,0,0,1,0,0);g.imageSmoothingEnabled=false;g.clearRect(0,0,bw,bh);g.drawImage(gateBg,0,0);
+  g.setTransform(u,0,0,u,-u*x0,-u*y0);ZV.pxUnit(u);
+  drawMotes(g,dun,y0,Hh,gateT);
+  const crew=gateCrew(dun);
+  for(const o of crew){o.next-=dt;if(o.next<=0){o.next=3.5+Math.random()*3;ZV.act(o.v,o.t==='caster'||o.t==='siren'||o.t==='necro'?'cast':'attack')}ZV.tick(o.v,dt)}
+  for(const o of crew.slice().sort((a,b)=>a.y-b.y))ZV.drawBattle(g,o.v,o.x,o.y,-1,0,1,o.v.isPx||dun==='mines');
+  const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.drawImage(gateBuf,0,0,bw*n,bh*n);
+}
 ccv.addEventListener('pointerdown',e=>{if(!campL)return;const x=(e.clientX-campOx)/campSc,y=e.clientY/campSc,L=campL;
   const hit=campHeroes.map((h,i)=>({h,s:L.seats[i%L.seats.length]})).find(o=>Math.abs(x-o.s.x)<30*L.k&&y<o.s.y+6&&y>o.s.y-o.h.v.top-6);if(hit){openHero(hit.h.r);sfx('click');return}
   const B=[['gate','hub'],['forge','forge'],['board','tasks'],['vault','vault'],['obelisk','board'],['tents','heroes']].find(([k])=>{const b=L[k];return x>b.x-b.w/2&&x<b.x+b.w/2&&y>b.y-b.h&&y<b.y+10});if(B)openPanel(B[1])});
@@ -480,15 +511,19 @@ $('clean2').addEventListener('click',cleanBag);
 $('devDay').addEventListener('click',()=>{G.dev.off=(G.dev.off||0)+1;save();renderHub();toast('Календар гри: +1 день')});
 $('devWeek').addEventListener('click',()=>{G.dev.off=(G.dev.off||0)+7;save();renderHub();toast('Календар гри: +1 тиждень')});
 $('devReset').addEventListener('click',()=>{G.dev.off=0;save();renderHub();toast('Календар гри: справжня дата')});
-function dunBg(id){return arenaUrl(id)}
-function renderDuns(){const d0=DUNGEONS.find(d=>d.id===G.dun)||DUNGEONS[0];
-  $('duns').innerHTML=DUNGEONS.map(d=>{const b=G.best[d.id],lock=!G.tut&&d.id!=='mines',on=(G.tut?d.id===G.dun:d.id==='mines'),bg=dunBg(d.id);
-    return`<button class="dun" type="button" role="radio" aria-checked="${on}" data-d="${d.id}" style="--dc:${d.c};${bg?`background-image:url(${bg})`:''}"${lock?' disabled':''}><i></i><b>${d.n}</b><small>${EDEF[d.boss].n}</small>${lock?'<span class="rec">після навчання</span>':b?'<span class="rec">★ '+b.L+(b.timed?' ✓':'')+'</span>':''}</button>`}).join('');
-  $('dunTip').textContent=(G.tut?d0:DUNGEONS[0]).tip}
+const DUN_SHORT={mines:'Копальні',temple:'Храм',crypt:'Склеп'};
+const gateDun=()=>(G.tut?DUNGEONS.find(d=>d.id===G.dun):null)||DUNGEONS[0];
+function renderDuns(){const d0=gateDun();
+  $('duns').innerHTML=DUNGEONS.map(d=>{const b=G.best[d.id],lock=!G.tut&&d.id!=='mines',on=d===d0;
+    return`<button class="dun" type="button" role="radio" aria-checked="${on}" aria-label="${esc(d.n)}" data-d="${d.id}" style="--dc:${d.c}"${lock?' disabled':''}><i class="gi" data-i="sig-${d.id}"></i><span><b>${DUN_SHORT[d.id]||d.n}</b><small>${lock?'після навчання':b?'★ '+b.L+(b.timed?' ✓':''):'новий'}</small></span></button>`}).join('');
+  $('dunTip').textContent=d0.tip;
+  $('gateName').textContent=d0.n;$('gateBoss').textContent='Бос · '+EDEF[d0.boss].n;
+  const b=G.best[d0.id];$('gateBest').hidden=!b;$('gateBest').innerHTML=b?`<i class="gi" data-i="medal"></i>${b.L}${b.timed?' ✓':''}`:'';
+  $('gateShow').style?.setProperty('--dc',d0.c);$('keyStone').style?.setProperty('--kc',d0.c);$('keyIcon').dataset.i='key-'+d0.id}
 $('duns').addEventListener('click',e=>{const b=e.target.closest('.dun');if(!b||b.disabled)return;G.dun=b.dataset.d;sfx('click');save();renderHub()});
 $('lvM').addEventListener('click',()=>{G.sel--;save();renderHub()});
 $('lvP').addEventListener('click',()=>{G.sel++;save();renderHub()});
-$('lvInfo').addEventListener('click',e=>{const b=e.target.closest('[data-afx]');if(!b)return;const a=AFX.find(x=>x.id===b.dataset.afx);if(a)toast(a.n+': '+a.d)});
+$('afxRow').addEventListener('click',e=>{const b=e.target.closest('[data-afx]');if(!b)return;const a=AFX.find(x=>x.id===b.dataset.afx);if(a)toast(a.n+': '+a.d)});
 function openHero(role,keepPage=false){
   if(!CLASS_IDS.includes(role))return;
   curHero=role;
@@ -2564,7 +2599,7 @@ function drawFrame(){
   if(S.userPaused){cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);drawPause()}
   else if(S.tut&&S.tut.step){cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);drawTut()}
 }
-function loop(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(document.hidden){requestAnimationFrame(loop);return}if(mode==='fight'&&S&&!S.paused&&!S.userPaused&&!S.pendingBoon)update(dt);musicTick();if(mode==='fight')draw();else if(campOn)drawCamp(dt);requestAnimationFrame(loop)}
+function loop(ts){const dt=Math.min(0.05,(ts-last)/1000||0);last=ts;if(document.hidden){requestAnimationFrame(loop);return}if(mode==='fight'&&S&&!S.paused&&!S.userPaused&&!S.pendingBoon)update(dt);musicTick();if(mode==='fight')draw();else if(campOn)drawCamp(dt);else if(panel==='hub')drawGate(dt);requestAnimationFrame(loop)}
 bindAudio({G:()=>G,mode:()=>mode,S:()=>S,rooms:()=>S?S.rooms.length-1:4,camp:()=>campOn,dun:()=>S?S.dun:G.dun});
 if(globalThis.__ZTEST)$('testTools').hidden=false;
 renderHub();requestAnimationFrame(loop);

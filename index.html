@@ -87,7 +87,7 @@ button:focus-visible{outline:3px solid var(--cy);outline-offset:3px}
 .dun b{font-size:13px;line-height:1.15;font-weight:800}
 .dun small{font-size:11px;color:var(--mut);line-height:1.2}
 .dun .rec{font-size:11px;font-weight:700;color:var(--gold)}
-.dun i{position:absolute;top:0;left:0;right:0;height:4px;background:var(--dc)}
+
 .dun[aria-checked="true"]{box-shadow:0 0 0 3px var(--dc),0 0 18px -2px var(--dc)}
 .dun:disabled{opacity:.45}
 .dtip{font-size:13px;color:var(--mut);margin-top:-2px}
@@ -179,8 +179,7 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 #camp #goQuick{border-radius:4px;min-height:46px;background:#ddb16a;box-shadow:0 3px 0 #8e6147,inset 0 0 0 1px #f4cf90;color:#281f25;font-size:16px}
 #camp #goQuick:hover{background:#f0c886}
 #camp :is(#optBtn,#gateBtn){border-radius:4px;background:#202d3e;box-shadow:0 0 0 1px #596b7d}
-#hub{padding:max(14px,env(safe-area-inset-top)) 14px 28px;background:linear-gradient(#162434,#101722 380px)}
-#hub .dcard,#hub .back,#hub .btn{border-radius:5px}
+#hub{padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 50% 0,#1c2b38 0,#0c121a 72%)}
 @media (max-width:620px){
   #spots{grid-template-columns:repeat(3,minmax(0,1fr))}
   .ctop{gap:4px;padding-inline:9px}
@@ -569,17 +568,21 @@ button.asp:not(:disabled):hover{box-shadow:0 0 0 2px #ffb35a}
 </section>
 </div>
 
-<div class="screen zpl-screen" id="hub"><div class="wrap">
-<button class="sm back" type="button" data-back>← Табір</button>
-<div class="top"><h2 style="margin:0">Брама данжів</h2></div>
-<div class="dcard">
+<div class="screen zpl-screen" id="hub"><div class="wrap gate">
+<div class="gate-top"><button class="sm back" type="button" data-back>← Табір</button><h2>Брама данжів</h2></div>
+<div class="gate-show" id="gateShow">
+<canvas id="gateCv" aria-hidden="true"></canvas>
+<div class="gate-cap"><small id="gateBoss"></small><b id="gateName"></b><span id="gateBest"></span></div>
+</div>
 <div class="duns" id="duns" role="radiogroup" aria-label="Вибір данжу"></div>
+<div class="dcard gate-key">
+<div class="lvl"><button id="lvM" type="button" aria-label="Нижчий ключ"><i class="gi" data-i="arrow" style="transform:scaleX(-1)"></i></button><div class="keystone" id="keyStone"><i class="gi" id="keyIcon" data-i="key-mines"></i><b id="lvN">1</b></div><button id="lvP" type="button" aria-label="Вищий ключ"><i class="gi" data-i="arrow"></i></button>
+<div class="kstats" id="lvInfo"></div></div>
+<div class="afxrow" id="afxRow"></div>
 <p class="dtip" id="dunTip"></p>
-<div class="lvl"><button id="lvM" type="button" aria-label="Нижчий рівень">−</button><div><b id="lvN">1</b><span>рівень</span></div><button id="lvP" type="button" aria-label="Вищий рівень">+</button></div>
-<p id="lvInfo"></p>
+</div>
 <button class="btn" id="go" type="button">В данж</button>
 <button class="sm" id="lastRun" type="button" hidden>Лог останнього забігу</button>
-</div>
 </div></div>
 
 <div class="screen zpl-screen" id="heroes"><div class="wrap">
