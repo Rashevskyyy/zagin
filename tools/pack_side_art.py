@@ -30,7 +30,7 @@ SRC = ROOT / 'assets/px-src/side'
 OUT = ROOT / 'src/art/px/side'
 ANIMS = ('idle', 'run', 'attack', 'cast', 'hurt')  # hurt is optional
 LOOPS = ('idle', 'run')
-SEAM_ROUGH = 1.2   # last->first change, relative to the clip's average frame step
+SEAM_ROUGH = 1.35  # last->first change, relative to the clip's average frame step
 
 
 def pose_distance(a, b):
@@ -72,12 +72,13 @@ def frames(folder):
 
 
 def save_png(im, path):
-    """Save losslessly; an atlas with at most 256 RGBA colours becomes an exact
-    indexed PNG (palette + per-entry alpha), which is several times smaller."""
+    """Save as an indexed PNG (palette + per-entry alpha), several times smaller than RGBA.
+    Atlases with at most 256 RGBA colours are stored exactly."""
     colors = im.getcolors(256)
     if colors is None:
-        im.save(path, optimize=True)
-        return
+        # A few generated clips add stray tints (spell sparks); fold them into 256 colours, undithered.
+        im = im.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert('RGBA')
+        colors = im.getcolors(256)
     rgba = [c for _, c in colors]
     index = {c: i for i, c in enumerate(rgba)}
     out = Image.new('P', im.size)

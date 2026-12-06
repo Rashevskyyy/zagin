@@ -29,7 +29,8 @@ const snap = s => unit > 0 ? Math.max(1, Math.round(s * unit)) / unit : s;
 
 export function pxHero(cls, sc = 0.36) {
   const m = setFor(cls), k = sc / 0.36; load(m);
-  return { isPx: true, kind: 'px', cls, m, k, base: 'idle', face: 1, spd: 0, px: null, py: null, top: m.height * m.scale * k, t: 0, one: null, oneFace: null, oneBash: false, ot: 0, dieT: 0, lx: 0, ly: 0 };
+  // Each actor gets its own phase and a slightly different tempo, so a squad never breathes in unison.
+  return { isPx: true, kind: 'px', cls, m, k, base: 'idle', face: 1, spd: 0, px: null, py: null, top: m.height * m.scale * k, t: Math.random() * 8, tempo: 0.9 + Math.random() * 0.2, one: null, oneFace: null, oneBash: false, ot: 0, dieT: 0, lx: 0, ly: 0 };
 }
 const BASES = { idle: 'idle', run: 'run', walk: 'run', cast: 'cast', stun: 'idle' };
 // Loop time at which `to` shows the pose closest to frame `fi` of clip `from` (packer's `near`),
@@ -52,7 +53,8 @@ export function pxAct(v, name, face = null) {
     v.hitT = 0.18;
     // A flinch clip (side-view art) plays only between other clips, at most every 1.4s,
     // so a tank under constant fire does not stutter.
-    if (v.m.anims.hurt && !v.one && !(v.hurtCd > 0)) { v.one = 'hurt'; v.oneFace = face; v.oneBash = false; v.ot = 0; v.hurtCd = 1.4; }
+    // The body is knocked back with the same budget, so a unit under fire does not jitter on every hit.
+    if (!v.one && !(v.hurtCd > 0)) { v.kickT = 0.18; v.hurtCd = 1.4; if (v.m.anims.hurt) { v.one = 'hurt'; v.oneFace = face; v.oneBash = false; v.ot = 0; } }
     return;
   }
   if (a && v.m.anims[a]) {
@@ -68,8 +70,10 @@ export function pxAct(v, name, face = null) {
 }
 export function pxDie(v) { pxSetBase(v, 'death'); }
 export function pxRevive(v) { v.base = 'idle'; v.t = 0; v.dieT = 0; v.one = null; }
+const RUN_REF = 110; // world units/s the run cycles are timed for; feet follow the actual speed
 export function pxTick(v, dt) {
-  v.t += dt * (v.stun ? 0.35 : 1); if (v.hitT > 0) v.hitT -= dt; if (v.hurtCd > 0) v.hurtCd -= dt;
+  const rate = v.base === 'run' && v.spd > 0 ? Math.max(0.75, Math.min(1.4, v.spd / RUN_REF)) : (v.tempo || 1);
+  v.t += dt * (v.stun ? 0.35 : 1) * rate; if (v.hitT > 0) v.hitT -= dt; if (v.kickT > 0) v.kickT -= dt; if (v.hurtCd > 0) v.hurtCd -= dt;
   if (v.one) { v.ot += dt; const a = v.m.anims[v.one]; if (v.ot * a.fps >= a.n) { const last = v.one; v.one = null; v.t = enterAt(v, last, a.n - 1, v.base); } }
   if (v.base === 'death') v.dieT += dt;
 }
@@ -88,7 +92,7 @@ export function pxDraw(ctx, v, x, y, face = 1, flash = 0, alpha = 1) {
   // the contact shadow comes from the caller (drawBattle in a fight, the camp draws its own)
   // Include the viewport origin (letterboxing can position it on a half-pixel)
   // and the hit recoil in the snap. Snapping only world x/y is not sufficient.
-  const transform = ctx.getTransform(), recoil = v.hitT > 0 ? -face * 2 * (v.hitT / 0.18) : 0;
+  const transform = ctx.getTransform(), recoil = v.kickT > 0 ? -face * 2 * (v.kickT / 0.18) : 0;
   ctx.translate(
     (Math.round(transform.e + (x + recoil) * unit) - transform.e) / unit,
     (Math.round(transform.f + y * unit) - transform.f) / unit,
