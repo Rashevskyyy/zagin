@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { withinTide,tideSteps,FINAL_TACTICS } from './art/finale-cues';
 import { hornContains,sidestepHorn } from './art/crystal-tactics';
-import { paintCommandPanel,commandPanelHeight } from './art/command-button';
+import { paintCommandPanel,commandPanelWidth,COMMAND_PANEL_H } from './art/command-button';
 import { approachSlot,stackBar } from './art/combat-spacing';
 import { FOLIO_ART } from './art/ui-pixellab/folio';
 import { spriteStamp } from './art/world-pixellab/fx-sprites';
@@ -2257,7 +2257,7 @@ function combatUrgency(){return S&&S.phase==='fight'&&!S.over&&urgentActions()[0
 // The threat panel sits over the cards and only informs: answers are taps on the threat itself.
 // When the Crystalhorn rams and the tank's defensive ultimate is ready, it also points at the
 // other answer, holding the ram, which is that ultimate on the tank's card.
-const urgentRect=(tall=false)=>{const h=tall?72:56;return{x:12,y:CARD.y-10-h,w:369,h}};
+const urgentRect=(w=369)=>({x:12,y:CARD.y-10-COMMAND_PANEL_H,w,h:COMMAND_PANEL_H});
 const HOLD_WINDOW=4,HOLD_ULT=1.6;
 // Where on the field the current threat can be tapped: the caster, the ram's sector, the circle,
 // the marked hero, the falling rock, the tide's band or the target to break.
@@ -2295,24 +2295,13 @@ function holdRamHit(e,ab,g){
   if(ZV){vxImpact('bash',g.x,bodyY(g));vxAdd({k:'stars',x:e.x,y:bodyY(e)-e.r*.4,l:.5,c:'#ffe066',n:12,R:46})}
   S.nums.push({x:e.x,y:e.y-e.r-34,txt:'ОГЛУШЕНО',c:'#ffcf4a',t:0,lbl:true});
 }
-function commandView(cue,ho){
-  const order=S.commandCue,queued=cue.actor&&S.heroes.some(h=>h.kickOrder===cue.actor);
-  const moving=order&&order.id===cue.action&&(S.t-order.at<.55||alive(S.heroes).some(h=>h.mv));
+function commandView(cue){
   const kind=cue.cue==='interrupt'||cue.cue==='horn'||cue.cue==='spread'||cue.cue==='stack'||cue.cue==='bubble'||cue.cue==='phyl'?cue.cue:
     cue.action==='dodge'?'wave':S.dun==='crypt'?'spikes':'evade';
-  const v={kind,caption:crystalCueText(cue),state:'',remaining:cue.time,total:cue.total,now:S.t};
-  if(kind==='interrupt'){
-    const k=kickerFor(cue.actor),hero=k.k||alive(S.heroes).filter(h=>h.d.kick).sort((a,b)=>a.kickCd-b.kickCd)[0];
-    v.caption=cue.actor.cast.n+(hero?' · '+(k.state==='ok'?hero.d.n+' переб’є':hero.d.n+' у черзі'):'');v.face=hero?.pt||null;v.faceInk=hero?.d.c;
-    if(queued)v.state=(hero?.d.n||'Герой')+' переб’є, щойно зможе';
-  }else if(kind==='horn'){
-    v.caption=cue.source.ab.nm||cue.source.d.cone.n;
-    if(ho?.on)v.state=ho.h.d.n+' тримає удар — загін на місці';
-    else if(moving)v.state='Загін виходить із сектора';
-    else if(ho)v.alt='або «'+ho.h.ultN+'» на картці: '+ho.h.d.n+' втримає удар';
-  }else if((kind==='bubble'||kind==='phyl')&&cue.actor.mark)v.state='Загін атакує';
-  else if(moving)v.state='Загін виконує наказ';
-  return v;
+  const name=kind==='interrupt'?cue.actor.cast.n:kind==='horn'?(cue.source.ab.nm||cue.source.d.cone.n):kind==='spread'?FINAL_TACTICS.spread.title:
+    kind==='stack'?FINAL_TACTICS.stack.title:kind==='wave'?FINAL_TACTICS.tide.title:kind==='spikes'?FINAL_TACTICS.spikes.title:
+    kind==='bubble'?'Водяна пастка':kind==='phyl'?'Філактерія':'Каменепад';
+  return{kind,name,remaining:cue.time,total:cue.total};
 }
 function actOnCue(cue){if(!cue||!S||S.userPaused||S.tut?.step||S.pendingBoon)return;
   if(cue.cue==='bubble'||cue.cue==='phyl'){if(cue.actor&&!cue.actor.dead&&!cue.actor.mark)toggleMark(cue.actor)}
@@ -2456,8 +2445,7 @@ function drawHUD(){
     rr(W/2-160,y,320,58,8);cx.fillStyle='rgba(20,15,26,.93)';cx.fill();cx.strokeStyle='#cfa975';cx.stroke();
     txt('Кристалоріг повалений',W/2,y+36,21,'#ffe4ad','center',800);cx.restore();
   }else if(cue&&!S.tut?.step&&!S.userPaused&&!S.over){
-    const v=commandView(cue,holdOption(cue));
-    paintCommandPanel(cx,urgentRect(commandPanelHeight(v)>56),v,FONT);
+    const v=commandView(cue);paintCommandPanel(cx,urgentRect(commandPanelWidth(cx,v,FONT,369)),v,FONT);
   }
   else if(!isFinale()&&S.dun==='temple'&&S.templeNotice&&!S.over&&!S.userPaused&&!S.tut?.step&&S.t-S.templeNotice.at<1.38){
     const n=S.templeNotice,x=W/2,y=CARD.y-69,t=S.t-n.at;
