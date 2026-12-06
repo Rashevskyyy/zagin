@@ -20,7 +20,7 @@ with sync_playwright() as pw:
         page.goto((ROOT/"dist/index.html").as_uri())
         page.wait_for_function('()=>__T?.ZV()')
         def cue():
-            p=page.evaluate("""()=>{const X=__T,b=X.urgentRect();return X.toC(b.x+b.w/2,b.y+b.h/2)}""")
+            p=page.evaluate("""()=>{const X=__T,q=X.cueTapPoint();return X.toC(q.x,q.y)}""")
             page.touchscreen.tap(p['x'],p['y'])
         def start(dungeon):
             page.evaluate("""d=>{

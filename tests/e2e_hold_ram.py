@@ -1,5 +1,6 @@
-"""Crystalhorn ram has two answers: the command button dodges, the hold button lets the tank's
-Shield Wall take the ram. A held ram stuns the boss, opens a damage window and boosts ultimates."""
+"""Crystalhorn ram has two answers, both taps: the ram's sector dodges it, the tank's card (Shield
+Wall) holds it. The panel above the cards only informs and ignores taps. A held ram stuns the boss,
+opens a damage window and boosts ultimates."""
 from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
@@ -8,8 +9,13 @@ ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/".test/hold-ram"
 OUT.mkdir(parents=True,exist_ok=True)
 
-def tap(page,rect):
-    c=page.evaluate(f"() => {{const r=__T.{rect}();return __T.toScreen(r.x+r.w/2,r.y+r.h/2)}}")
+def tap_rect(page,expr):
+    c=page.evaluate(f"() => {{const r={expr};return __T.toScreen(r.x+r.w/2,r.y+r.h/2)}}")
+    page.touchscreen.tap(c["x"],c["y"])
+
+def tap_sector(page):
+    c=page.evaluate("""() => {const h=__T.hornCue(),e=h.source,a=e.ab.a,d=e.ab.r*.62;
+      return __T.toScreen(e.x+Math.cos(a)*d,e.y+Math.sin(a)*d)}""")
     page.touchscreen.tap(c["x"],c["y"])
 
 def ram(page):
@@ -36,7 +42,11 @@ def main():
         assert option=={"ult":"wall","on":False}, option
         page.screenshot(path=OUT/"Ram-Choice.png")
         hp=page.evaluate("() => __T.getS().heroes.filter(h=>h.R!=='tank').map(h=>h.hp)")
-        tap(page,"holdRect")
+        tap_rect(page,"__T.urgentRect(true)")
+        page.wait_for_timeout(120)
+        idle=page.evaluate("() => {const S=__T.getS();return {wall:S.wall>0,moving:S.heroes.some(h=>h.mv)}}")
+        assert idle=={"wall":False,"moving":False}, f"the panel is information only: {idle}"
+        tap_rect(page,"__T.cardRect(__T.getS().heroes.findIndex(h=>h.R==='tank'))")
         assert page.evaluate("() => __T.getS().wall>0"), "hold should raise Shield Wall"
         page.wait_for_function("() => __T.getS().ramWindow",timeout=8000)
         state=page.evaluate("""() => {const S=__T.getS(),e=S.enemies.find(e=>e.d.boss);
@@ -50,12 +60,12 @@ def main():
         assert abs(bonus-1.6)<.02, bonus
 
         ram(page)
-        tap(page,"urgentRect")
+        tap_sector(page)
         page.wait_for_function("() => !__T.hornCue()",timeout=8000)
         dodge=page.evaluate("() => {const S=__T.getS();return {window:!!S.ramWindow,wall:S.wall>0}}")
         assert dodge=={"window":False,"wall":False}, dodge
         assert not errors, errors
-        print("Crystalhorn ram: hold blocks and opens the window, ultimates x1.6, dodge stays the safe answer.")
+        print("Crystalhorn ram: tank card holds and opens the window, ultimates x1.6, a tap on the sector dodges, the panel ignores taps.")
         browser.close()
 
 if __name__=="__main__":

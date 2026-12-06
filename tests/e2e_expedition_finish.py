@@ -30,7 +30,7 @@ with sync_playwright() as pw:
           a.cast={k:'big',n:'Тіньовий вибух',kick:true,dur:2.1,t:1};
           S.soaks.push({x:b.x,y:b.y+170,r:78,t:0,tel:3});
           frames(1);
-          const box=X.urgentRect();return X.toC(box.x+box.w/2,box.y+box.h/2);
+          const q=X.cueTapPoint();return X.toC(q.x,q.y);
         }""")
         assert page.evaluate("() => __T.combatUrgency().cue")=="interrupt"
         if w==390:
@@ -41,6 +41,7 @@ with sync_playwright() as pw:
             page.mouse.click(point["x"],point["y"])
         assert page.evaluate("() => __T.getS().kicks") == 1
         assert page.evaluate("() => __T.combatUrgency().cue")=="stack"
+        point=page.evaluate("() => {const q=__T.cueTapPoint();return __T.toC(q.x,q.y)}")
         if mobile:
             page.touchscreen.tap(point["x"],point["y"])
         else:
@@ -52,6 +53,7 @@ with sync_playwright() as pw:
           h.mv=null;frames(1);
         }""")
         assert page.evaluate("() => __T.combatUrgency().action") == "scatter"
+        point=page.evaluate("() => {const q=__T.cueTapPoint();return __T.toC(q.x,q.y)}")
         if mobile:
             page.touchscreen.tap(point["x"],point["y"])
         else:

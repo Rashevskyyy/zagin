@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         page.goto((root/'dist/index.html').as_uri())
         page.wait_for_function('()=>__T?.ZV()')
         def cue_tap():
-            point=page.evaluate("""()=>{const X=__T,b=X.urgentRect();return X.toC(b.x+b.w*.56,b.y+b.h*.55)}""")
+            point=page.evaluate("""()=>{const X=__T,q=X.cueTapPoint();return X.toC(q.x,q.y)}""")
             page.touchscreen.tap(point['x'],point['y'])
         page.evaluate("""()=>{
           const X=__T;X.getG().tut=true;X.start(3,{dun:'mines',seed:714});

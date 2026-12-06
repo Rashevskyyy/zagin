@@ -29,11 +29,10 @@ function label(g:CanvasRenderingContext2D,s:string,x:number,y:number,color:strin
   g.font=`750 ${size}px ${font}`;g.textAlign=align;g.fillStyle=color;
   g.fillText(s,x,y,max);
 }
-function abilityLines(g:CanvasRenderingContext2D,s:string,max:number,font:string){
-  g.font=`750 14px ${font}`;
-  if(g.measureText(s).width<=max)return [s];
-  const i=s.indexOf(' ');
-  return i>0?[s.slice(0,i),s.slice(i+1)]:[s];
+// The largest size from 14 down to 11.5 that keeps the name on one line inside the plate.
+function abilityFit(g:CanvasRenderingContext2D,s:string,max:number,font:string){
+  for(let size=14;size>=11.5;size-=.5){g.font=`750 ${size}px ${font}`;if(g.measureText(s).width<=max)return size;}
+  return 11.5;
 }
 function surface(g:CanvasRenderingContext2D,b:Rect,r:number,color:string,line:string){
   const {x,y,w,h}=b;
@@ -114,11 +113,12 @@ export function paintPartyCard(g:CanvasRenderingContext2D,b:Rect,h:Hero,index:nu
     g.fillStyle=state.kind==='blocked'?'#7b6770':'#88babd';
     g.fillRect(bt.x+4,bt.y+bt.h-4,Math.round((bt.w-8)*state.charge),2);
   }
-  const lines=abilityLines(g,h.ultN,bt.w-8,font);
-  lines.forEach((s,i)=>label(g,s,x+w/2,bt.y+(lines.length===1?20:14+i*13),
-    ready?'#231924':dead?'#a399a4':'#efe6db',14,font,bt.w-8));
-  const tag=ready?'ГОТОВО':dead?deadText.toUpperCase():state.kind==='blocked'?'ЗАБЛОКОВАНО':
+  // The plate's carved border takes ~10 units a side: long names shrink before they touch it.
+  // A ready plate is gold and carved deeper: the name alone, centred, says it can be pressed.
+  const inner=bt.w-(ready?30:24);
+  label(g,h.ultN,x+w/2,bt.y+(ready?bt.h/2+5:20),ready?'#231924':dead?'#a399a4':'#efe6db',abilityFit(g,h.ultN,inner,font),font,inner);
+  const tag=ready?'':dead?deadText.toUpperCase():state.kind==='blocked'?'ЗАБЛОКОВАНО':
     state.kind==='waiting'?'ОЧІКУЄ':state.remaining==null?'ЗАРЯД':state.remaining+' с';
-  label(g,tag,x+w/2,bt.y+bt.h-9,ready?'#4c352a':dead?'#ff9b94':state.kind==='blocked'?'#ffb8a4':'#b6dce1',12,font,bt.w-8);
+  if(tag)label(g,tag,x+w/2,bt.y+bt.h-9,ready?'#4c352a':dead?'#ff9b94':state.kind==='blocked'?'#ffb8a4':'#b6dce1',12,font,inner);
   g.restore();
 }
