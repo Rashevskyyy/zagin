@@ -3,7 +3,7 @@
   "pixellab_id": "04807039-ad69-4ea7-a619-029b489c2279",
   "fps": {
    "idle": 9,
-   "run": 12,
+   "run": 26,
    "attack": 9,
    "cast": 11,
    "hurt": 14
@@ -118,7 +118,7 @@
   "pixellab_id": "f3c53899-5492-487c-8b49-ad347f845b6f",
   "fps": {
    "idle": 10,
-   "run": 12,
+   "run": 26,
    "attack": 16,
    "cast": 13
   },

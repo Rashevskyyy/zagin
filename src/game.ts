@@ -315,7 +315,7 @@ function renderHub(){
   $('bagInfo').textContent='Сумка: '+G.bag.length+' / 80';$('mats').innerHTML=matsTxt();
   const any=CLASS_IDS.some(upgradeFor);$('bestAll').classList.toggle('hot',any);$('bestAll').classList.toggle('pri',any);$('bestAll').disabled=!any;
   $('go').textContent=G.tut?'В данж':'Почати навчальний забіг';$('tutBtn').hidden=!G.tut;
-  $('sfxBtn').textContent='Звук: '+(G.opts.sfx?'увімк.':'вимк.');$('musBtn').textContent='Музика: '+(G.opts.music?'увімк.':'вимк.');$('meterBtn').textContent='Лічильник шкоди: '+(G.opts.meter?'увімк.':'вимк.');
+  $('sfxBtn').textContent='Звук: '+(G.opts.sfx?'увімк.':'вимк.');if(ZV)$('skelBtn').textContent='Танк і громила: '+(ZV.skeletalOn()?'скелет (Spine)':'піксель');$('musBtn').textContent='Музика: '+(G.opts.music?'увімк.':'вимк.');$('meterBtn').textContent='Лічильник шкоди: '+(G.opts.meter?'увімк.':'вимк.');
   renderForge();renderTasks();renderVault();renderBoardHead();renderCamp();renderStory();
   show(panel);
 }
@@ -503,6 +503,7 @@ function drawGate(dt){
   for(const o of crew){o.next-=dt;if(o.next<=0){o.next=3.5+Math.random()*3;ZV.act(o.v,o.t==='caster'||o.t==='siren'||o.t==='necro'?'cast':'attack')}ZV.tick(o.v,dt)}
   for(const o of crew.slice().sort((a,b)=>a.y-b.y))ZV.drawBattle(g,o.v,o.x,o.y,-1,0,1,o.v.isPx||dun==='mines');
   const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.imageSmoothingEnabled=false;x.drawImage(gateBuf,0,0,bw*n,bh*n);
+  x.setTransform(d*sc,0,0,d*sc,-x0*d*sc,-y0*d*sc);ZV.spFlush(x);
 }
 ccv.addEventListener('pointerdown',e=>{if(!campL)return;const x=(e.clientX-campOx)/campSc,y=e.clientY/campSc,L=campL;
   const hit=campHeroes.map((h,i)=>({h,s:L.seats[i%L.seats.length]})).find(o=>Math.abs(x-o.s.x)<30*L.k&&y<o.s.y+6&&y>o.s.y-o.h.v.top-6);if(hit){openHero(hit.h.r);sfx('click');return}
@@ -753,6 +754,8 @@ $('shBest').addEventListener('click',()=>{const n=equipBest(curHero);save();rend
 $('sfxBtn').addEventListener('click',()=>{G.opts.sfx=!G.opts.sfx;applyVol();save();renderHub()});
 $('musBtn').addEventListener('click',()=>{G.opts.music=!G.opts.music;applyVol();save();renderHub()});
 $('meterBtn').addEventListener('click',()=>{G.opts.meter=!G.opts.meter;save();renderHub()});
+// Pilot: tank and brute as Spine skeletons instead of pixel frames (reloads so every actor is rebuilt).
+$('skelBtn').addEventListener('click',()=>{if(!ZV)return;ZV.setSkeletal(!ZV.skeletalOn());location.reload()});
 $('codexBtn').addEventListener('click',()=>{sfx('click');renderCodex()});$('cxBack').addEventListener('click',renderHub);
 document.addEventListener('click',e=>{if(e.target.closest('button'))sfx('click')});
 function renderCodex(){$('cxCount').textContent=G.codex.length+' / '+ASP.length;
@@ -2594,7 +2597,8 @@ function drawFrame(){
     cx.setTransform(1,0,0,1,0,0);cx.imageSmoothingEnabled=false;cx.drawImage(lo,0,0,bw*n,bh*n);cx.imageSmoothingEnabled=true;
     cx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);ZV.pxUnit(dpr*sc);
     cx.save();if(S.shake>0)cx.translate(shx,shy);
-  }
+    ZV.spFlush(cx);
+  }else if(ZV)ZV.spFlush(cx);
   if(ZV){barsAt.length=0;for(const h of S.heroes)ovHero(h);for(const e of S.enemies.slice().sort((a,b)=>Number(!!b.mark||!!b.cast)-Number(!!a.mark||!!a.cast)))ovEnemy(e)}
 
   for(const m of S.nums){if(ZV&&!m.vo){m.vo=1;m.y-=24}if(!pixelNum(m)){cx.globalAlpha=1-m.t/0.9;txt(m.txt,m.x,m.y-m.t*(m.lbl?20:36),m.lbl?14:m.big?19:14,m.c,'center',800)}}cx.globalAlpha=1;

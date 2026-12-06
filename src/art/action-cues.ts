@@ -6,6 +6,7 @@ const RELEASE:Record<string,{attack:number;cast:number}>={
   seer:{attack:3,cast:4},rune:{attack:4,cast:4},
 };
 export function actionCue(v:any,clip:'attack'|'cast'){
+  if(v?.isSp){const at=v.contact?.[clip==='cast'?'bash':'attack'];return at!=null?{clip,at}:null}
   if(!v?.isPx||!v.m?.anims?.[clip])return null;
   const a=v.m.anims[clip];
   const frame=Math.min(a.n-1,RELEASE[v.cls]?.[clip]??Math.floor(a.n*.45));
