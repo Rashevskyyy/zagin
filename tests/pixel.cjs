@@ -75,6 +75,26 @@ for (const cls of ['tank', 'heal', 'rogue', 'hunt', 'mage', 'seer', 'rune']) {
 }
 console.log('Seven PixelLab atlases, ranged attacks and casts passed');
 
+// Loops play in the packer's order and are entered at the closest pose, not at frame 0.
+{
+  let col; const rec = { ...ctx, drawImage(_, sx, sy) { col = sx / a.m.cw; row = sy / a.m.ch; } };
+  const a = pxHero('tank'), idle = a.m.anims.idle, atk = a.m.anims.attack;
+  assert.ok(idle.seq && idle.seq.length > idle.n, 'a rough idle seam breathes back and forth');
+  for (const [i, f] of idle.seq.entries()) if (i) assert.ok(Math.abs(f - idle.seq[i - 1]) === 1, 'idle never jumps across the loop');
+  pxAct(a, 'attack', 1); pxTick(a, atk.n / atk.fps + .01);
+  assert.equal(a.one, null);
+  pxDraw(rec, a, 100, 100, 1);
+  assert.equal(row, idle.row);
+  assert.equal(col, idle.seq[atk.near.idle[atk.n - 1]], 'after a strike, idle resumes at the pose closest to its last frame');
+  const run = a.m.anims.run;
+  pxTick(a, .2); pxDraw(rec, a, 100, 100, 1); const from = col;
+  assert.ok(Number.isInteger(from));
+  moduleStub.exports.pxSetBase(a, 'run'); pxDraw(rec, a, 100, 100, 1);
+  assert.equal(row, run.row);
+  assert.equal(col, (run.seq || [...Array(run.n).keys()])[idle.near.run[from]], 'idle to run starts from the matching stride');
+}
+console.log('Loops close smoothly and clips hand over at the nearest pose');
+
 setUnit(1.25);
 pxAct(v, 'hit');
 pxDraw(ctx, v, 15.375, 22.25);

@@ -32,10 +32,18 @@ export function pxHero(cls, sc = 0.36) {
   return { isPx: true, kind: 'px', cls, m, k, base: 'idle', face: 1, spd: 0, px: null, py: null, top: m.height * m.scale * k, t: 0, one: null, oneFace: null, oneBash: false, ot: 0, dieT: 0, lx: 0, ly: 0 };
 }
 const BASES = { idle: 'idle', run: 'run', walk: 'run', cast: 'cast', stun: 'idle' };
+// Loop time at which `to` shows the pose closest to frame `fi` of clip `from` (packer's `near`),
+// so idle and run pick up from the pose being left instead of snapping to their first frame.
+function enterAt(v, from, fi, to) {
+  const p = v.m.anims[from]?.near?.[to]?.[fi], a = v.m.anims[to];
+  return p == null || !a ? 0 : (p + 0.001) / a.fps;
+}
 export function pxSetBase(v, name) {
   if (v.base === 'death') { if (name === 'death') return; }
   if (name === 'death') { v.base = 'death'; v.dieT = 0; v.one = null; return; }
-  const b = BASES[name] && v.m.anims[BASES[name]] ? BASES[name] : 'idle'; if (v.base !== b) { v.base = b; v.t = 0; } v.stun = name === 'stun';
+  const b = BASES[name] && v.m.anims[BASES[name]] ? BASES[name] : 'idle';
+  if (v.base !== b) { const [an, fi] = frame(v); v.base = b; v.t = v.one ? 0 : enterAt(v, an, fi, b); }
+  v.stun = name === 'stun';
 }
 export function pxAct(v, name, face = null) {
   if (v.base === 'death') return;
@@ -62,13 +70,14 @@ export function pxDie(v) { pxSetBase(v, 'death'); }
 export function pxRevive(v) { v.base = 'idle'; v.t = 0; v.dieT = 0; v.one = null; }
 export function pxTick(v, dt) {
   v.t += dt * (v.stun ? 0.35 : 1); if (v.hitT > 0) v.hitT -= dt; if (v.hurtCd > 0) v.hurtCd -= dt;
-  if (v.one) { v.ot += dt; const a = v.m.anims[v.one]; if (v.ot * a.fps >= a.n) v.one = null; }
+  if (v.one) { v.ot += dt; const a = v.m.anims[v.one]; if (v.ot * a.fps >= a.n) { const last = v.one; v.one = null; v.t = enterAt(v, last, a.n - 1, v.base); } }
   if (v.base === 'death') v.dieT += dt;
 }
 function frame(v) {
   if (v.base === 'death') return ['idle', 0];
   if (v.one) { const a = v.m.anims[v.one]; return [v.one, Math.min(a.n - 1, Math.floor(v.ot * a.fps))]; }
-  const a = v.m.anims[v.base] || v.m.anims.idle; return [v.base in v.m.anims ? v.base : 'idle', Math.floor(v.t * a.fps) % a.n];
+  const an = v.base in v.m.anims ? v.base : 'idle', a = v.m.anims[an], q = a.seq, i = Math.floor(v.t * a.fps) % (q ? q.length : a.n);
+  return [an, q ? q[i] : i];
 }
 export function pxDraw(ctx, v, x, y, face = 1, flash = 0, alpha = 1) {
   if (v.one) face = v.oneFace ??= face;

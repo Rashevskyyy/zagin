@@ -10,17 +10,52 @@ canvas centre). `screen_height` is the on-screen height of the art the unit had
 before, so every unit keeps its size in battle; optional `frames` keeps only the listed
 frame indices of a clip; `scale` pins the pixel scale instead (animals, whose side
 profile is much lower than their old three-quarter view); `tip` pins the weapon point.
+
+PixelLab loops rarely close: the last frame is often far from the first, so a plain
+0..n-1 loop visibly restarts. Each loop therefore gets a playback order (`seq`): idle
+breathes back and forth when its seam is rough, a run drops up to two frames at its
+ends when that closes the stride cleanly (`loop: {"idle": "cycle"}` keeps the plain
+order). Every frame also records the closest pose in each loop (`near`), so the game
+enters idle or run from the pose it is leaving instead of from frame 0.
 """
 import json
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = ROOT / 'assets/px-src/side'
 OUT = ROOT / 'src/art/px/side'
 ANIMS = ('idle', 'run', 'attack', 'cast', 'hurt')  # hurt is optional
+LOOPS = ('idle', 'run')
+SEAM_ROUGH = 1.2   # last->first change, relative to the clip's average frame step
+
+
+def pose_distance(a, b):
+    """Mean RGBA change over pixels where either pose is drawn (silhouette changes count)."""
+    m = (a[..., 3] > 0) | (b[..., 3] > 0)
+    return float(np.abs(a - b)[m].sum()) / max(1, int(m.sum()))
+
+
+def loop_order(name, cells, mode=None):
+    n = len(cells)
+    steps = [pose_distance(cells[i], cells[i + 1]) for i in range(n - 1)]
+    step = sum(steps) / len(steps) or 1
+    seam = pose_distance(cells[-1], cells[0]) / step
+    if mode == 'cycle' or seam <= SEAM_ROUGH or n < 4:
+        return list(range(n))
+    if name == 'idle' or mode == 'pingpong':
+        return list(range(n)) + list(range(n - 2, 0, -1))
+    # run: keep the stride, but let it start or end up to two frames early if that closes it
+    best = (seam, 0, n - 1)
+    for a in range(3):
+        for b in range(n - 1, n - 4, -1):
+            if b - a + 1 >= n - 2:
+                best = min(best, (pose_distance(cells[b], cells[a]) / step, a, b))
+    r, a, b = best
+    return list(range(a, b + 1)) if r <= 1.0 and seam >= 1.3 else list(range(n))
 
 
 def frames(folder):
@@ -98,6 +133,20 @@ def pack_one(key, unit):
         anims[name] = {'row': r, 'n': len(rows[name]), 'fps': unit['fps'][name]}
     sheet.paste(portrait, (0, ch * len(rows)))
 
+    # Loop order and pose matching, measured on the aligned cells exactly as they are drawn.
+    cells = {name: [np.asarray(sheet.crop((cw * i, ch * r, cw * (i + 1), ch * (r + 1))), dtype=np.int16)
+                    for i in range(len(rows[name]))] for r, name in enumerate(rows)}
+    for name in LOOPS:
+        seq = loop_order(name, cells[name], unit.get('loop', {}).get(name))
+        if seq != list(range(len(rows[name]))):
+            anims[name]['seq'] = seq
+    for name in rows:
+        anims[name]['near'] = {
+            to: [min(range(len(anims[to].get('seq', range(anims[to]['n'])))),
+                     key=lambda p: pose_distance(c, cells[to][anims[to].get('seq', list(range(anims[to]['n'])))[p]]))
+                 for c in cells[name]]
+            for to in LOOPS if to != name}
+
     # Anchor: the lowest opaque row of the first idle frame, at the figure's horizontal centre
     # of mass. The game mirrors the sprite around this point when a unit turns, so a pivot at
     # the feet would swing a body, tail or shroud that leans off them across the screen.
@@ -135,7 +184,7 @@ def main(manifest):
         lines.append(f"import {key.replace('-', '_')} from './{key}.png';")
         m = entries[key]
         print(f"{key:14} cell {m['cw']}x{m['ch']} h{m['height']} x{m['scale']} tip {m['tip']} "
-              + ' '.join(f"{a}:{v['n']}" for a, v in m['anims'].items()))
+              + ' '.join(f"{a}:{v['n']}" + ('~' + str(len(v['seq'])) if 'seq' in v else '') for a, v in m['anims'].items()))
     lines.append('export const SIDE_SETS = {')
     for key, meta in entries.items():
         lines.append(f"  '{key}': {{src:{key.replace('-', '_')}, ...{json.dumps(meta, separators=(',', ':'))}}},")
