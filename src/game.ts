@@ -885,7 +885,7 @@ function vxImpact(k,x,y,o){o=o||{};
   else if(k==='heal'){const b=o.b,fy=b?footY(b):y+30;vxAdd({k:'ring',x,y:fy,r:8,R:30,l:0.35,c:'#7dffa0'});for(let i=0;i<7;i++)vpart(x+rand(-16,16),y+rand(-10,26),rand(-8,8),-rand(40,85),rand(0.5,0.8),i%2?'#9dffb0':'#e6ffe9',rand(3,4.5),{sh:'plus'})}
   else if(k==='shadow'){vxAdd({k:'flash',x,y,r:22,l:0.22,c:'170,110,255'});vxBurst(x,y,['#b48cff','#6b3fb0'],10,170);for(let i=0;i<4;i++)vpart(x,y,rand(-30,30),rand(-30,10),rand(0.5,0.8),'40,20,60',rand(6,10),{add:false,sh:'smoke',grow:14})}
   else if(k==='aimed'){vxAdd({k:'flash',x,y,r:30,l:0.25,c:'210,255,220'});vxAdd({k:'stars',x,y,l:0.25,c:'#e8ffe9',n:10,R:46});vxBurst(x,y,['#ffffff','#9dffb5'],14,260)}
-  else if(k==='kick'){vxAdd({k:'stars',x,y,l:0.32,c:'#ffe066',n:12,R:52});vxAdd({k:'flash',x,y,r:30,l:0.25,c:'120,240,240'});vxBurst(x,y,['#5fe0e0','#ffffff','#ffe066'],14,260);S.nums.push({x,y:y-34,txt:'ПЕРЕРВАНО',c:'#5fe0e0',t:0,lbl:true})}
+  else if(k==='kick'){vxAdd({k:'stars',x,y,l:0.32,c:'#ffe066',n:12,R:52});vxAdd({k:'flash',x,y,r:30,l:0.25,c:'120,240,240'});vxBurst(x,y,['#5fe0e0','#ffffff','#ffe066'],14,260)}
   else if(k==='bash'){vxAdd({k:'stars',x,y,l:0.28,c:'#cfe0ff',n:10,R:44});vxAdd({k:'ring',x,y:y+24,r:10,R:50,l:0.3,c:'#8fb0ff',w:4});vxBurst(x,y,['#ffffff','#8fb0ff'],10,220)}
   else if(k==='bubble'){vxAdd({k:'bubble',b:o.b,l:0.7})}
   else if(k==='zap'){vxBurst(x,y,['#ffffff','#bfeaff'],8,200)}
@@ -1249,7 +1249,7 @@ function doKick(k,e){
   if(e.t==='boss'&&e.cast?.k==='shout')crystalResult('interrupt',true,'Рев перервано');
   if(e.t==='naga'&&e.cast?.k==='song')crystalResult('song',true,'Пісню глибин перервано');
   if(e.t==='lord'&&e.cast?.k==='nova')crystalResult('nova',true,'Нову смерті перервано');
-  if(S.dun==='temple'){templeHit(e,'kick',k);templeNotice('ПЕРЕРВАНО: '+e.cast.n.toUpperCase());if(e.v)e.v.poseHoldUntil=performance.now()+65}
+  if(S.dun==='temple'){templeHit(e,'kick',k);if(e.v)e.v.poseHoldUntil=performance.now()+65}
   else impactPose(e,65,'139,241,231');sfx('kick');va(k,k.v?.isPx&&k.sk.some(sk=>sk.id==='bash')?'bash':k.d.kick==='melee'?'attack':'shoot',e);k.faceT=e;
   if(k.d.kick==='melee'){const a=Math.atan2(k.y-e.y,k.x-e.x),tx=e.x+Math.cos(a)*(e.r+k.r+4),ty=e.y+Math.sin(a)*(e.r+k.r+4);k.dashA={x0:k.x,y0:k.y,x1:tx,y1:ty,t:0};k.mv=null;k.hold=0;if(k.role==='rogue')k.focus=e}
   shot(k,e,'#5fe0e0',4);e.cast=null;e.castCd=2;if(e.d.boss)e.abil=Math.max(e.abil,2.5);
@@ -1260,7 +1260,7 @@ function doKick(k,e){
   if(k.tl.has('kickPet')&&targetable(e)){const old=k.tgt;k.tgt=e;if(trySkill(k,'sic')){k.skT[0]=k.sk[0].cd;procTalent(k,'kickPet',e)}k.tgt=old}
   fireMastery(k,'interrupt',e);
   if(hasBoon('watch')){k.ult=Math.min(1,k.ult+.22);num(k.x,bodyY(k)-12,'+22% ульти','#a7dfe0',true)}
-  S.kicks++;S.st.kicks[k.role]++;num(e.x,e.y-e.r-26,'ПЕРЕРВАНО','#5fe0e0',true);S.stop=0.06;burst(e.x,e.y,'#5fe0e0',12,220);ring(e.x,e.y,e.r+20,'#5fe0e0');
+  S.kicks++;S.st.kicks[k.role]++;S.stop=0.06;burst(e.x,e.y,'#5fe0e0',12,220);ring(e.x,e.y,e.r+20,'#5fe0e0');
 }
 function interrupt(e){
   if(!S||S.phase!=='fight'||S.over||!e||e.dead||!e.cast||!e.cast.kick)return;
@@ -1270,7 +1270,6 @@ function interrupt(e){
   if(!ks.length){say('Немає вільних перериваючих','#ff9b4a');return}
   const eta=h=>Math.max(h.kickCd,h.d.kick==='melee'?Math.max(0,dist(h,e)-e.r-h.r-280)/(h.d.speed*1.3):Math.max(0,dist(h,e)-320)/(h.d.speed*1.2));
   const k=ks.sort((a,b)=>eta(a)-eta(b))[0];k.kickOrder=e;
-  say(eta(k)<e.cast.dur-e.cast.t?k.d.n+' переб\'є, щойно зможе':k.d.n+' може не встигнути','#ffb35a');
 }
 function kick(){if(!S)return;const c=alive(S.enemies).filter(e=>e.cast&&e.cast.kick).sort((a,b)=>(a.cast.dur-a.cast.t)-(b.cast.dur-b.cast.t));
   const e=c.find(o=>kickerFor(o).state==='ok')||c[0];if(e)interrupt(e)}
@@ -2200,7 +2199,7 @@ function isCrystalEncounter(){return S?.dun==='mines'&&isFinale()}
 function crystalResult(key,good,text){
   if(!isFinale())return;
   const report=S.crystalReport||(S.crystalReport={}),record=report[key]||(report[key]={ok:0,miss:0});
-  record[good?'ok':'miss']++;S.crystalOutcome={key,good,text,at:S.t};
+  record[good?'ok':'miss']++;if(key!=='interrupt'&&key!=='song'&&key!=='nova')S.crystalOutcome={key,good,text,at:S.t};
 }
 function hornCue(){
   if(!isFinale())return null;

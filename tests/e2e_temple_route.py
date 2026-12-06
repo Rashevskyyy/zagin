@@ -53,8 +53,8 @@ with sync_playwright() as pw:
     assert page.evaluate("""() => {
       const S=__T.getS();
       for(let i=0;i<60&&!S.kicks;i++)testFrames(1);
-      return S.kicks===1&&S.templeHits.some(h=>h.kind==='kick')
-        &&S.templeNotice.good&&S.templeNotice.text.includes('ПЕРЕРВАНО');
+      // A kick is shown by its hit effect alone, without a caption.
+      return S.kicks===1&&S.templeHits.some(h=>h.kind==='kick')&&!S.templeNotice?.text?.includes('ПЕРЕРВАНО');
     }""")
 
     room(1)
