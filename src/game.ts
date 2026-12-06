@@ -7,7 +7,7 @@ import { FOLIO_ART } from './art/ui-pixellab/folio';
 import { spriteStamp } from './art/world-pixellab/fx-sprites';
 import { COMBAT_DETAIL as detailArt } from './art/world-pixellab/combat-detail/sprites';
 import { effectArt } from './art/world-pixellab/fx-sprites';
-import journeyLamp from './art/world-pixellab/fire/lantern.png';
+import lanternIcon from '../assets/px-src/gate-icons/lantern.png';
 import { paintDetail,paintNotice } from './art/world-pixellab/combat-detail/render';
 import { paintEncounterSprite } from './art/world-pixellab/encounter-sprites';
 import { actionCue, delayForCue } from './art/action-cues';
@@ -138,7 +138,7 @@ const canImprint=it=>['b','p','l'].includes(it.r)&&!it.myth&&ASP.some(a=>(a.h===
 const IMP={ore:15,cry:4,ess:1};
 function nounOf(it){if(it.noun)return it.noun;if(it.slot!=='trinket')return NOUN[it.slot][it.h][0];const w=it.name.split(' ');return it.r==='l'?w[0]:w[w.length-1].charAt(0).toUpperCase()+w[w.length-1].slice(1)}
 let toastT=0;function toast(t){const el=$('toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
-const matsTxt=()=>`<span class="mq" title="руда"><i class="mi ore"></i><b>${G.mat.ore}</b></span><span class="mq" title="кристали"><i class="mi cry"></i><b>${G.mat.cry}</b></span><span class="mq" title="есенції"><i class="mi ess"></i><b>${G.mat.ess}</b></span>`;
+const matsTxt=()=>`<span class="mq" title="руда"><i class="gi" data-i="ore"></i><b>${G.mat.ore}</b></span><span class="mq" title="кристали"><i class="gi" data-i="cry"></i><b>${G.mat.cry}</b></span><span class="mq" title="есенції"><i class="gi" data-i="ess"></i><b>${G.mat.ess}</b></span>`;
 function rerollAffix(it,i){const L=itemL(it),have=new Set(it.aff.map(a=>a.k));const pool=AFF.filter(a=>(!a.only||a.only.includes(it.h))&&!have.has(a.k));if(!pool.length)return;
   const a=pool[ri(pool.length)],g=it.r==='m',f=1+(L-1)*0.03;let v=rand(a.a,a.b)*f*(g?1.5:1);v=a.k==='leech'?Math.round(v*10)/10:Math.round(v);it.aff[i]={k:a.k,v,g};it.rr=(it.rr||0)+1}
 
@@ -322,7 +322,8 @@ function renderHub(){
 /* ---------- camp panels ---------- */
 function renderStory(){
   const n=storyCount(G.story),next=STORY[n],done=!next;
-  $('storyOpen').innerHTML=done?'<b>Кампанію завершено · 3/3</b>':'<b>Кампанія · '+n+'/3</b>'+(n?'<small>'+esc(next.n)+'</small>':'');
+  $('storyOpen').innerHTML='<i class="gi path-ic" data-i="seal"></i><span class="path-copy"><b>Кампанія</b><span class="path-row">'+pips(STORY.length,n,'seal')+'<small>'+(done?'3/3 ✓':n+'/3')+'</small></span></span>';
+  $('storyOpen').setAttribute?.('aria-label',done?'Кампанію завершено, 3 з 3':'Кампанія, '+n+' з 3'+(next?'. Далі: '+next.n:''));
   $('storySummary').textContent=done?'Брама знову світиться. Тепер випробуй загін на вищих ключах і збери інший білд.':'Збери три печатки. Наступний розділ відкриється після перемоги над босом.';
   $('storyStages').innerHTML=STORY.map((a,i)=>'<article class="story-stage" data-state="'+(i<n?'done':i===n?'active':'locked')+'"><small>'+a.tag+(i<n?' · ПРОЙДЕНО':i===n?' · КЛЮЧ '+a.level:' · ЗАЧИНЕНО')+'</small><b>'+a.n+'</b>'+(i===n?'<p>'+a.copy+'</p>':'')+'</article>').join('');
   $('storyGo').textContent=done?'До брами ключів':!G.tut?'Почати навчальний забіг':next.task;
@@ -407,7 +408,8 @@ function refreshCampNav(){
   if($('spots').dataset)$('spots').dataset.key=key;
   $('spots').innerHTML=SPOTS.map(([k,id,n,full])=>`<button class="spot${badge[k]?' hot':''}" type="button" data-p="${id}" data-landmark="${k}" title="${full}" aria-label="${full}${badge[k]?' (є оновлення)':''}"><i class="zpl-spot" data-icon="${k}" aria-hidden="true"></i><span>${n}</span>${badge[k]?`<i class="bd" aria-hidden="true">${typeof badge[k]==='number'&&badge[k]>1?badge[k]:badge[k]==='▲'?'▲':'!'}</i>`:''}</button>`).join('');
 }
-const JOURNEY_LAMP=`<span class="goal-lamp" aria-hidden="true"><img src="${journeyLamp}" alt=""></span>`;
+const JOURNEY_LAMP=`<span class="goal-lamp" aria-hidden="true"><img src="${lanternIcon}" alt=""></span>`;
+const pips=(n,lit,icon)=>`<span class="pips" aria-hidden="true">${Array.from({length:n},(_,i)=>`<i class="gi${i<lit?' lit':''}" data-i="${icon}"></i>`).join('')}</span>`;
 const BOON_ART={watch:detailArt.warning,breath:effectArt.water,reserve:detailArt.lightning,
   shell:detailArt.ward,echo:detailArt['cast-azure'],climax:detailArt.radiance};
 function getJourneyRank(){return journeyRank(G.minesJourney,!!G.best?.mines?.L)}
@@ -416,7 +418,7 @@ function renderJourney(){
   const camp=$('campGoal');
   const label=next?next.title:'Варта Копалень';
   const sub=next?['Пройди Копальні','Зламай частину боса · ключ 3+','Пройди ключ 5+ вчасно з двома підсиленнями'][rank]:'Світло Брами відновлено';
-  camp.innerHTML=JOURNEY_LAMP+`<span class="goal-copy"><b>Світло Брами · ${rank}/3</b><small>${sub}</small></span><span class="goal-lights" aria-hidden="true">${TRAIL.map((_,i)=>`<i class="${i<rank?'lit':''}"></i>`).join('')}</span>`;
+  camp.innerHTML=JOURNEY_LAMP+`<span class="path-copy"><b>Світло Брами</b><span class="path-row">${pips(TRAIL.length,rank,'lantern')}<small>${rank}/3</small></span></span>`;
   camp.setAttribute?.('aria-label',`Світло Брами, ${rank} з 3. ${label}. ${sub}. Відкрити шлях.`);
   $('journeySteps').innerHTML=TRAIL.map((stage,i)=>`<article class="journey-row ${i<rank?'done':i===rank?'current':''}"><small>${i<rank?'ЗАПАЛЕНО':i===rank?'НАСТУПНА МЕТА':'ПОПЕРЕДУ'} · ${i+1}/3</small><b>${stage.title}</b><p>${stage.goal}</p><em>${stage.reward}</em></article>`).join('');
 }
@@ -449,7 +451,9 @@ $('draftOptions').addEventListener('click',e=>{const b=e.target.closest('[data-b
 function renderCamp(){if(!$('camp'))return;$('mats').innerHTML=matsTxt();
   const d=DUNGEONS.find(x=>x.id===G.dun)||DUNGEONS[0];
   $('goQuick').textContent=G.tut?'Вирушити':'Почати навчальний забіг';
-  $('campDestination').hidden=!G.tut;const title=$('campDestination').querySelector?.('b');if(title)title.textContent=d.n+' · ключ '+G.sel;
+  const title=$('campDestination').querySelector?.('b');if(title)title.textContent=d.n;
+  $('destLvl').textContent='Ключ '+G.sel;$('destSig').dataset.i='sig-'+d.id;$('destKey').dataset.i='key-'+d.id;
+  $('gateBtn').setAttribute?.('aria-label','Наступний похід: '+d.n+', ключ '+G.sel+'. Обрати данж і рівень');
   $('gateBtn').hidden=!G.tut;
 
   refreshCampNav();renderJourney();campResize()}

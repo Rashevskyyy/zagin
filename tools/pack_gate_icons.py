@@ -1,4 +1,4 @@
-"""Pack the PixelLab gate icons (assets/px-src/gate-icons/*.png, 32x32) into one strip for CSS.
+"""Pack the PixelLab gate and camp icons (assets/px-src/gate-icons/*.png, 32x32) into one strip for CSS.
 
 The pixels are the original PixelLab output, unchanged. The order below is the CSS sprite order
 (`.gi[data-i=...]` in src/art/ui-pixellab/skin.css).
@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / 'assets/px-src/gate-icons'
 OUT = ROOT / 'src/art/ui-pixellab/gate-icons.png'
 ORDER = ['key-mines', 'key-temple', 'key-crypt', 'time', 'power', 'sig-mines', 'sig-temple', 'sig-crypt',
-         'afx-corr', 'afx-rage', 'afx-bolster', 'afx-expl', 'afx-tyr', 'afx-fort', 'medal', 'arrow']
+         'afx-corr', 'afx-rage', 'afx-bolster', 'afx-expl', 'afx-tyr', 'afx-fort', 'medal', 'arrow',
+         'lantern', 'seal', 'ore', 'cry', 'ess', 'scroll', 'compass', 'portal']
 
 def main():
     sheet = Image.new('RGBA', (32 * len(ORDER), 32), (0, 0, 0, 0))

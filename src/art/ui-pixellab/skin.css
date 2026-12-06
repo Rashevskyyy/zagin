@@ -113,23 +113,31 @@
 }
 
 /* ---------- Dungeon gate: one framed diorama of the chosen dungeon, the key, and the way in ---------- */
-.gi{display:inline-block;flex:none;width:16px;height:16px;background:url('./gate-icons.png') no-repeat 0 0/1600% 100%;image-rendering:pixelated;vertical-align:-3px}
+.gi{display:inline-block;flex:none;width:16px;height:16px;background:url('./gate-icons.png') no-repeat 0 0/2400% 100%;image-rendering:pixelated;vertical-align:-3px}
 .gi[data-i=key-mines]{background-position:0.0000% 0}
-.gi[data-i=key-temple]{background-position:6.6667% 0}
-.gi[data-i=key-crypt]{background-position:13.3333% 0}
-.gi[data-i=time]{background-position:20.0000% 0}
-.gi[data-i=power]{background-position:26.6667% 0}
-.gi[data-i=sig-mines]{background-position:33.3333% 0}
-.gi[data-i=sig-temple]{background-position:40.0000% 0}
-.gi[data-i=sig-crypt]{background-position:46.6667% 0}
-.gi[data-i=afx-corr]{background-position:53.3333% 0}
-.gi[data-i=afx-rage]{background-position:60.0000% 0}
-.gi[data-i=afx-bolster]{background-position:66.6667% 0}
-.gi[data-i=afx-expl]{background-position:73.3333% 0}
-.gi[data-i=afx-tyr]{background-position:80.0000% 0}
-.gi[data-i=afx-fort]{background-position:86.6667% 0}
-.gi[data-i=medal]{background-position:93.3333% 0}
-.gi[data-i=arrow]{background-position:100.0000% 0}
+.gi[data-i=key-temple]{background-position:4.3478% 0}
+.gi[data-i=key-crypt]{background-position:8.6957% 0}
+.gi[data-i=time]{background-position:13.0435% 0}
+.gi[data-i=power]{background-position:17.3913% 0}
+.gi[data-i=sig-mines]{background-position:21.7391% 0}
+.gi[data-i=sig-temple]{background-position:26.0870% 0}
+.gi[data-i=sig-crypt]{background-position:30.4348% 0}
+.gi[data-i=afx-corr]{background-position:34.7826% 0}
+.gi[data-i=afx-rage]{background-position:39.1304% 0}
+.gi[data-i=afx-bolster]{background-position:43.4783% 0}
+.gi[data-i=afx-expl]{background-position:47.8261% 0}
+.gi[data-i=afx-tyr]{background-position:52.1739% 0}
+.gi[data-i=afx-fort]{background-position:56.5217% 0}
+.gi[data-i=medal]{background-position:60.8696% 0}
+.gi[data-i=arrow]{background-position:65.2174% 0}
+.gi[data-i=lantern]{background-position:69.5652% 0}
+.gi[data-i=seal]{background-position:73.9130% 0}
+.gi[data-i=ore]{background-position:78.2609% 0}
+.gi[data-i=cry]{background-position:82.6087% 0}
+.gi[data-i=ess]{background-position:86.9565% 0}
+.gi[data-i=scroll]{background-position:91.3043% 0}
+.gi[data-i=compass]{background-position:95.6522% 0}
+.gi[data-i=portal]{background-position:100.0000% 0}
 #hub .gate{min-height:100%;max-width:520px;gap:8px}
 #hub .gate-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
 #hub .gate-top .back{justify-self:start;min-height:40px;white-space:nowrap}
@@ -174,3 +182,30 @@
 #hub #lastRun{align-self:center;min-height:36px}
 @media (max-width:370px){#hub .gate-top{grid-template-columns:auto 1fr}#hub .gate-top h2{text-align:center}#hub .lvl{grid-template-columns:48px auto 48px}#hub .dun{padding:4px 5px;gap:4px}#hub .dun b{font-size:12px}#hub .kstats{grid-column:1/-1;flex-direction:row;justify-content:space-between}#hub .gate-top h2{font-size:17px}}
 @media (max-height:700px){#hub .gate-show{min-height:190px}#hub .gate-cap{padding-bottom:10px}#hub .gate{gap:6px}}
+
+/* ---------- Camp command bar: two progress plaques and one expedition bar ---------- */
+.mq .gi{width:16px;height:16px}
+#camp .cbot .camp-paths{gap:6px}
+#camp .cbot :is(#campGoal,#storyOpen){display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:7px;min-height:50px;padding:4px 9px;text-align:left;background:#0f1a22de;color:#f4dfb8}
+#camp .cbot :is(.goal-lamp,.path-ic),#camp .cbot .goal-lamp img{width:32px;height:32px}
+#camp .cbot .path-ic{filter:drop-shadow(0 1px #05070a)}
+#camp .cbot .path-copy{display:grid;gap:4px;min-width:0}
+#camp .cbot .path-copy b{font:800 12.5px/1.1 system-ui,sans-serif;color:#f4dfb8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#camp .cbot .path-row{display:flex;align-items:center;gap:6px}
+#camp .cbot .pips{display:flex;gap:1px}
+#camp .cbot .pips .gi{width:16px;height:16px;filter:grayscale(1) brightness(.55);opacity:.75}
+#camp .cbot .pips .gi.lit{filter:drop-shadow(0 0 3px #ffb34799)}
+#camp .cbot .path-row small{font:800 11px/1 system-ui,sans-serif;color:#c9b38e;white-space:nowrap}
+#camp .cbot .gorow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:6px;margin-top:0}
+#camp .cbot #gateBtn{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:center;gap:7px;width:auto;min-height:58px;padding:4px 9px;text-align:left;background:#0f1a22e6;font-size:inherit}
+#camp .cbot #gateBtn[hidden]{display:none}
+#camp .cbot #gateBtn>.gi:first-child{width:32px;height:32px;filter:drop-shadow(0 1px #05070a)}
+#camp .cbot #gateBtn .camp-destination{display:grid;gap:2px;min-width:0;grid-column:auto}
+#camp .cbot #gateBtn .camp-destination small{font:800 9px/1 system-ui,sans-serif;letter-spacing:.14em;color:#dcbb86}
+#camp .cbot #gateBtn .camp-destination b{font:800 13px/1.15 system-ui,sans-serif;color:#f6e6c6;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#camp .cbot #gateBtn em{display:flex;align-items:center;gap:4px;font:800 12px/1 system-ui,sans-serif;font-style:normal;color:#ffe0a2}
+#camp .cbot #gateBtn em .gi{width:16px;height:16px}
+#camp .cbot #goQuick{grid-column:auto;min-height:58px;font:800 19px/1 system-ui,sans-serif;letter-spacing:.04em}
+#camp .cbot #gateBtn[hidden]+#goQuick{grid-column:1/-1}
+@media (max-width:359px){#camp .cbot :is(#campGoal,#storyOpen){grid-template-columns:16px minmax(0,1fr);gap:5px;padding:4px 6px}#camp .cbot :is(.goal-lamp,.path-ic),#camp .cbot .goal-lamp img{width:16px;height:16px}#camp .cbot #goQuick{font-size:15px;letter-spacing:0;padding-inline:6px}#camp .cbot #gateBtn{gap:5px;padding:4px 6px}}
+#sheet .gear-misc .mats{gap:7px}#sheet .gear-misc .mq{gap:3px}
