@@ -761,7 +761,10 @@ function visMove(o,dt){const v=o.v;if(v.px==null){v.px=o.x;v.py=o.y}const dx=o.x
   const k=dt>0?Math.min(1,dt*6):0;v.vx=(v.vx||0)+((dt>0?dx/dt:0)-(v.vx||0))*k;v.vy=(v.vy||0)+((dt>0?dy/dt:0)-(v.vy||0))*k;
   let f=0;
   if(Math.abs(v.vx)>25&&Math.abs(v.vx)>Math.abs(v.vy)*.5)f=Math.sign(v.vx);
-  else{const t=o.faceT&&!o.faceT.dead?o.faceT:o.tgt&&!o.tgt.dead?o.tgt:null;if(t)f=faceTo(o,t)}
+  else{let t=o.faceT&&!o.faceT.dead?o.faceT:o.tgt&&!o.tgt.dead?o.tgt:null;
+    // Casters at the back have no melee target: they still face the nearest unit of the other side.
+    if(!t&&S){const other=o.role?alive(S.enemies).filter(e=>!e.d.static):alive(S.heroes);if(other.length)t=nearest(o,other)}
+    if(t)f=faceTo(o,t)}
   turn(v,f)}
 function visTick(dt){if(!ZV||!S)return;
   for(const h of S.heroes){if(!h.v){const q=G.eq[h.role]||{};h.v=ZV.hero(h.role,tierOf(q.armor),tierOf(q.weapon),0.36,h.sp.wv||null);h.pt=new Image();h.pt.src=ptFor(h.role,0)}
@@ -769,7 +772,7 @@ function visTick(dt){if(!ZV||!S)return;
     if(h.dead){if(v.base!=='death')ZV.die(v)}else{if(v.base==='death')ZV.revive(v);ZV.setBase(v,h.bub||h.stun>0?'stun':v.spd>(v.base==='run'?15:26)?'run':'idle')}
     ZV.tick(v,dt)}
   for(const q of S.pets||[]){if(!q.v)q.v=ZV.enemy('wolf',0.15,'wolf',S.dun);visMove(q,dt);ZV.setBase(q.v,q.v.spd>18?'walk':'idle');ZV.tick(q.v,dt)}
-  for(const e of S.enemies){if(e.d.static)continue;if(!e.v){const k=EVIS[e.t]||['gob',0.32];e.v=ZV.enemy(k[0],k[1]*(e.elite?1.18:1),e.t,S.dun)}const v=e.v;
+  for(const e of S.enemies){if(e.d.static)continue;if(!e.v){const k=EVIS[e.t]||['gob',0.32];e.v=ZV.enemy(k[0],k[1]*(e.elite?1.18:1),e.t,S.dun);if(!e.d.boss)e.v.face=-1}const v=e.v;
     if(e.dead){if(v.base!=='death'){ZV.die(v);e.deadAt=S.t}if(S.t-e.deadAt<1.7)ZV.tick(v,dt);continue}
     visMove(e,dt);
     if(e.stun>0){if(v.kind==='boss'){if(!v.stunned){v.stunned=true;ZV.act(v,'stagger')}ZV.setBase(v,'idle')}else ZV.setBase(v,'stun')}
